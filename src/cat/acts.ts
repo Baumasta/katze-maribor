@@ -14,6 +14,10 @@ export const ACTS = {
   lurk: { T: 0, f: (t, P) => { P.lowF = 0.035; P.lowH = 0.012; P.wig = S(t * 15) * smooth(0.25, 0.7, t) * (0.65 + 0.35 * S(t * 2.3)); P.tail = -0.15; P.hP = 0.05; } },
   /** Strecken nach langem Sitzen: vorne tief, Pfoten nach vorn, Po hoch, dabei gähnen */
   stretch: { T: 2.6, f: (t, P) => { const k = smooth(0.1, 0.8, t) * smooth(2.6, 1.9, t); P.lowF = 0.058 * k; P.lowH = -0.012 * k; P.hP = 0.3 * k; P.tail = 0.5 * k; P.shut = smooth(0.7, 1.1, t) * smooth(2.1, 1.7, t); P.loose[1] = P.loose[3] = k; P.paw[1] = [0.042, 0.008, 0.128 + 0.075 * k]; P.paw[3] = [-0.042, 0.008, 0.128 + 0.075 * k]; } },
+  /** andere Katze begrüßen: Nase an Nase, Schwanz hoch */
+  nose: { T: 2.2, lock: true, f: (t, P) => { const k = smooth(0, 0.35, t) * smooth(2.2, 1.7, t); P.lowF = 0.012 * k; P.hP = (0.1 + S(t * 6) * 0.05) * k; P.hR = S(t * 3.1) * 0.12 * k; P.tail = 0.85 * k; P.shut = 0.6 * smooth(0.7, 1.1, t) * smooth(1.9, 1.5, t); } },
+  /** Schlaf auf der Seite in der Sonne */
+  nap: { T: 0, f: (t, P) => { const k = smooth(0, 0.9, t); tuck(P, k); P.lowF = P.lowH = 0.05 * k; lie(P, 1.42 * k); P.arch = S(t * 1.5) * 0.004; P.hP = 0.1 * k; P.hR = -0.35 * k; P.shut = k; P.tail = -0.1 + (S(t * 0.7) > 0.96 ? 0.15 : 0); } },
   /** Maus zwischen den Pfoten halten */
   hold: { T: 1.5, lock: true, f: (t, P) => { const k = smooth(0, 0.2, t) * smooth(1.5, 1.2, t); P.lowF = 0.045 * k; P.hP = -0.5 * k; P.hR = S(t * 5) * 0.12 * k; P.tail = 0.5 * k; P.loose[1] = P.loose[3] = k; P.paw[1] = [0.042, 0.022 + 0.006 * S(t * 9), 0.232]; P.paw[3] = [-0.042, 0.022 - 0.006 * S(t * 9), 0.232]; } },
   /** mit der Pfote anstupsen */

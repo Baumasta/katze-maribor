@@ -52,6 +52,8 @@ export class City {
     for (const [f, load] of Object.entries(files)) { const key = f.match(/([-\d]+_[-\d]+)\.json/)![1], [i, j] = key.split('_').map(Number); this.tiles.push({ key, i, j, load, state: 0, objs: [] }); }
   }
   private *mesh(g: Geo, mat: THREE.Material, cast: boolean, to: THREE.Object3D[]) { if (!g.i.length) return; const o = new THREE.Mesh(yield* g.steps(), mat); o.castShadow = cast; o.receiveShadow = true; o.matrixAutoUpdate = false; to.push(o); }
+  /** Kachel an dieser Stelle fertig aufgebaut? */
+  ringAt(x: number, z: number) { const i = Math.floor(x / base.tile), j = Math.floor(z / base.tile); return this.tiles.some((t) => t.i === i && t.j === j && t.state === 3); }
   private dist(t: Tile, x: number, z: number) { const s = base.tile, dx = Math.max(t.i * s - x, 0, x - (t.i + 1) * s), dz = Math.max(t.j * s - z, 0, z - (t.j + 1) * s); return Math.hypot(dx, dz); }
   private *build(t: Tile): Generator {
     const m = t.data, col = this.col, gg = new Geo(), sg = new Geo(), mg = new Geo(), dg = new Geo(); for (const g of [gg, sg, mg, dg]) g.H = relief; m.ground ??= {}; for (const k of LISTS) m[k] ??= [];

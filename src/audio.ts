@@ -78,13 +78,13 @@ export class Sounds {
     if (on === 'grass') { this.hit(rnd(2600, 4200), 0.7, 0.07, g * 0.9, 0, pan, 'bandpass', 0.015); this.hit(260, 0.8, 0.05, g * 0.7, 0, pan); }
     else if (on === 'gravel') { for (let i = 0; i < 3; i++) this.hit(rnd(1800, 5200), 3, 0.025, g * 1.4, i * rnd(0.008, 0.022), pan); this.hit(400, 1, 0.04, g, 0, pan); }
     else if (on === 'roof') { this.hit(rnd(480, 620), 5, 0.06, g * 2.4, 0, pan); this.hit(1500, 2, 0.02, g, 0, pan); }
-    else if (on === 'snow') { this.hit(rnd(900, 1500), 1.2, 0.1, g * 1.6, 0, pan, 'bandpass', 0.03); this.hit(3200, 2, 0.05, g * 0.5, 0.03, pan); }
+    else if (on === 'snow') { this.hit(rnd(900, 1500), 1.2, 0.1, g * 0.8, 0, pan, 'bandpass', 0.03); this.hit(2600, 2, 0.05, g * 0.2, 0.03, pan); }
     else if (on === 'wet') { this.hit(rnd(900, 1700), 1.4, 0.09, g * 2, 0, pan); this.tone([rnd(500, 700), rnd(900, 1300)], 0.05, g * 0.5, 0.02, pan); }
     else if (on === 'bark') { this.hit(rnd(1500, 2600), 2, 0.05, g * 2, 0, pan); this.hit(3800, 3, 0.03, g, 0.02, pan); }
     else { const s = on === 'stone' ? 1.25 : 1; this.hit(rnd(300, 380) * s, 1.2, 0.045, g * 1.5, 0, pan); this.hit(rnd(1900, 2500) * s, 2, 0.012, g * 0.55, 0, pan); } }
   /** Schritt eines Menschen: tiefer und deutlicher als die Pfoten */
-  walk(grass: boolean, g: number, pan: number, kid = false) { return this.play(grass ? 'schritt_gras' : 'schritt_stein', g, pan, (kid ? 1.15 : 0.92) * rnd(0.94, 1.06), 0, 4200); }
-  thud(k: number, on: string) { this.hit(160, 0.9, 0.12, 1.1 * k, 0, 0, 'lowpass'); this.step(on, 0.9 * k); }
+  walk(grass: boolean, g: number, pan: number, kid = false, soft = false) { if (soft) return this.play('schritt_gras', g * 0.45, pan, (kid ? 0.95 : 0.78) * rnd(0.94, 1.06), 0, 1500); return this.play(grass ? 'schritt_gras' : 'schritt_stein', g, pan, (kid ? 1.15 : 0.92) * rnd(0.94, 1.06), 0, 4200); }
+  thud(k: number, on: string) { this.hit(on === 'snow' ? 110 : 160, 0.9, 0.12, (on === 'snow' ? 0.5 : 1.1) * k, 0, 0, 'lowpass'); this.step(on, 0.9 * k); }
   splash(k: number, pan = 0) { if (this.play('wasser', 0.18 + 0.42 * k, pan, rnd(0.85, 1))) { this.play('wasser', 0.3 * k, -pan, rnd(0.95, 1.1), 0.16); return; } this.hit(700, 0.6, 0.35 + k * 0.3, 0.32 * k, 0, pan, 'bandpass', 0.01); this.hit(3200, 0.5, 0.5 + k * 0.4, 0.13 * k, 0.03, pan, 'highpass', 0.04); for (let i = 0; i < 5 + k * 5; i++) this.drop(0.06 * k, 0.1 + R() * 0.6, pan); }
   drop(g: number, t = 0, pan = 0) { const f = rnd(500, 1500); this.tone([f, f * rnd(1.5, 2.3)], rnd(0.03, 0.07), g, t, pan, 'sine', 0.004); }
   shake() { for (let i = 0; i < 16; i++) { this.hit(rnd(1200, 2600), 1, 0.03, 0.06, i * 0.055, i % 2 ? 0.3 : -0.3); if (i % 3 === 0) this.drop(0.015, i * 0.055 + 0.1); } }
@@ -134,7 +134,7 @@ export class Audio {
   }
   private feet = new WeakMap<object, number>();
   /** Schritte der Menschen und Schulkinder in der Nähe, im Takt ihrer Beine */
-  private walkers(s: Sounds, cat: Cat, yaw: number) { if (!s.takes.schritt_stein) return; const go = (L: { x: number; z: number; ph: number; amp: number }[], kid: boolean) => { for (const m of L) { const k = Math.floor(m.ph / Math.PI), o = this.feet.get(m); this.feet.set(m, k); if (o === undefined || o === k || m.amp < 0.25) continue; const a = this.at(m.x, m.z, cat, yaw); if (a.d > 13) continue; s.walk(!this.mood.inside && this.city.col.grass.has(m.x, m.z), (kid ? 0.2 : 0.3) * Math.min(1, m.amp) * (1 - a.d / 13) ** 1.6, a.pan, kid); } }; if (!this.mood.inside) go(this.life.people.men, false); go(this.life.pupils.kids, true); }
+  private walkers(s: Sounds, cat: Cat, yaw: number) { if (!s.takes.schritt_stein) return; const go = (L: { x: number; z: number; ph: number; amp: number }[], kid: boolean) => { for (const m of L) { const k = Math.floor(m.ph / Math.PI), o = this.feet.get(m); this.feet.set(m, k); if (o === undefined || o === k || m.amp < 0.25) continue; const a = this.at(m.x, m.z, cat, yaw); if (a.d > 13) continue; s.walk(!this.mood.inside && this.city.col.grass.has(m.x, m.z), (kid ? 0.2 : 0.3) * Math.min(1, m.amp) * (1 - a.d / 13) ** 1.6, a.pan, kid, !this.mood.inside && this.mood.snow > 0.4); } }; if (!this.mood.inside) go(this.life.people.men, false); go(this.life.pupils.kids, true); }
   /** nähere Kirche schlägt */
   ring(cat: Cat, yaw: number, n: number) { if (!this.s) return; const a = this.at(DOM[0], DOM[1], cat, yaw), b = this.at(BAZ[0], BAZ[1], cat, yaw), k = a.d < b.d ? a : b, f = a.d < b.d ? DOM[2] : BAZ[2], g = 0.16 / (1 + (k.d / 130) ** 1.25) + 0.006; for (let i = 0; i < n; i++) this.s.bell(f, g, i * 2.1 + 0.05, k.pan); }
 }

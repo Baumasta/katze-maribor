@@ -39,7 +39,7 @@ export class Weather {
   get eyes() { return this.night * (1 - 0.3 * this.fog); }
   update(dt: number, fp: boolean) {
     this.time += dt; if (this.clock === 'auto') this.hour = (this.hour + (dt / 60) * (this.hour > 21.5 || this.hour < 5 ? 1.8 : 1)) % 24; // eine Spielstunde je Minute, nachts schneller
-    if (this.sky === 'auto' && (this.left -= dt) < 0) { const r = Math.random(), o = this.kind; this.kind = r < (o === 'sun' ? 0.2 : 0.62) ? 'sun' : r < 0.8 ? 'rain' : r < 0.91 ? 'fog' : 'snow'; this.left = this.kind === 'sun' ? 240 + Math.random() * 200 : 130 + Math.random() * 110; }
+    if (this.sky === 'auto' && (this.left -= dt) < 0) { const r = Math.random(), o = this.kind, w = [11, 0, 1].includes(new Date().getMonth()); /* im Winter schneit es statt zu regnen */ this.kind = w ? (r < (o === 'sun' ? 0.15 : 0.45) ? 'sun' : r < 0.88 ? 'snow' : 'fog') : r < (o === 'sun' ? 0.2 : 0.62) ? 'sun' : r < 0.8 ? 'rain' : r < 0.91 ? 'fog' : 'snow'; this.left = this.kind === 'sun' ? 240 + Math.random() * 200 : 130 + Math.random() * 110; }
     const k = this.kind, to = (v: number, w: number, s: number) => v + clamp(w - v, -dt / s, dt / s); this.cloud = to(this.cloud, k === 'sun' ? 0 : 1, 22); this.rain = to(this.rain, k === 'rain' && this.cloud > 0.7 ? 1 : 0, 16); this.snowing = to(this.snowing, k === 'snow' && this.cloud > 0.7 ? 1 : 0, 16); this.fog = to(this.fog, k === 'fog' ? 1 : 0, 30); this.cover = to(this.cover, this.snowing > 0.3 ? 1 : 0, 75); this.wet = to(this.wet, this.rain > 0.2 ? 1 : this.cover > 0.1 && k !== 'snow' ? 0.8 : k === 'fog' ? 0.35 : 0, this.rain > 0.2 ? 25 : 90); this.apply(dt, fp);
   }
   /** Tageslicht für die Seite „Katze“, ohne das laufende Wetter zu ändern */

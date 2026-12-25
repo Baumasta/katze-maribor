@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
 <meta name="theme-color" content="#b9cfe0" />
 <meta name="mobile-web-app-capable" content="yes" />
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>🐈</text></svg>" />
+<link rel="icon" href="./app/symbol.svg" type="image/svg+xml" />
 <title>Katze in Maribor</title>
 </head>
 <body>
@@ -23,10 +23,13 @@
   <button id="bJump" data-t="jump">Springen</button>
   <button id="bMeow" data-t="meow">Miau</button>
   <div id="mini" hidden><i id="mArrow" hidden>▲</i><div><b id="mText"></b><small id="mHint"></small></div><button id="mQuit" data-ta="quit">✕</button></div>
+  <div id="hunt" hidden><i id="sArrow">▲</i><div><b id="sDist"></b><small id="sHint"></small></div><button id="sQuit" data-ta="sPause">✕</button></div>
+  <div id="tale" role="dialog" hidden><small id="sWho"></small><p id="sText"></p><div class="row3"><button id="sOk" data-t="gotIt">Verstanden</button></div></div>
   <div id="combo" hidden></div>
   <div id="tricks" role="dialog" data-ta="tricks" hidden><div></div></div>
   <div id="tip" role="dialog" hidden><small id="tNo"></small><p id="tText"></p><div class="row3"><button id="tSkip" data-t="skip">Überspringen</button><button id="tNext">Weiter</button></div></div>
   <button id="bAct" class="act" hidden></button>
+  <button id="bRace" class="act" data-t="aRace" hidden>Wettlauf</button>
   <button id="bCatch" class="act" data-t="catch" hidden>Fangen</button>
   <div id="alt" hidden><i></i><b id="altN"></b></div>
   <button id="bClimb" class="act" data-t="climb" hidden>Klettern</button>
@@ -48,11 +51,14 @@
       <button id="bPlay" data-t="play">Spielen</button>
       <button class="sub" data-page="pgTravel" data-t="travel">Schnellreise</button>
       <button class="sub" data-page="pgGoals" data-t="goals">Aufgaben</button>
+      <button class="sub" data-page="pgStory" data-t="story">Geschichte</button>
       <button class="sub" data-page="pgMini" data-t="minis">Minispiele</button>
       <button class="sub" data-page="pgCat" data-t="myCat">Katze gestalten</button>
       <button class="sub" data-page="pgSet" data-t="settings">Einstellungen</button>
       <button class="sub" data-page="pgInfo" data-t="info">Info</button>
+      <button class="sub" id="bApp" data-t="app" hidden>Als App installieren</button>
     </div>
+    <p class="help" id="appHint" role="status" hidden></p>
     <p class="help"><span data-t="help1"></span><br /><span data-t="help2"></span></p>
     <p class="osm"><span data-t="osm">Kartendaten:</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-t="osmLink">© OpenStreetMap-Mitwirkende</a><br /><span data-t="dem">Höhendaten: Copernicus DEM (ESA)</span></p>
   </section>
@@ -65,8 +71,15 @@
     <div id="rank"></div>
     <h3 data-t="hMice">Mäuse</h3><div id="mice" class="tags"></div><p class="help" data-t="miceTip"></p>
     <ul id="goals"></ul>
+    <h3 data-t="hFriends">Katzen der Stadt</h3><div id="friends" class="tags"></div><p class="help" data-t="friendTip"></p>
     <h3 data-t="hFinds">Entdeckungen</h3><div id="finds" class="tags"></div>
     <p class="help" data-t="gInfo"></p>
+  </section>
+  <section id="pgStory" class="page" hidden>
+    <header><button class="back" data-ta="back">‹</button><h2 data-t="sTitle">Das verlorene Kätzchen</h2></header>
+    <p id="sState"></p><p id="sGoal"></p>
+    <div class="row3"><button id="sGo" class="opt">Starten</button><button id="sNew" class="opt" data-t="sDrop" hidden>Abbrechen</button></div>
+    <p class="help" data-t="sInfo"></p>
   </section>
   <section id="pgMini" class="page" hidden>
     <header><button class="back" data-ta="back">‹</button><h2 data-t="minis">Minispiele</h2></header>
@@ -97,6 +110,7 @@
     <div class="rows">
       <label><span data-t="clock">Tageszeit</span> <select id="oClock"></select></label>
       <label><span data-t="sky">Wetter</span> <select id="oSky"></select></label>
+      <label><span data-t="fair">Adventmarkt</span> <select id="oFair"></select></label>
       <label><span data-t="slowmo">Zeitlupe bei Kombos</span> <input type="checkbox" id="oSlow" /></label>
       <label><span data-t="vol">Lautstärke</span> <input type="range" id="oVol" min="0" max="100" /></label>
       <label><span data-t="mute">Stumm</span> <input type="checkbox" id="oMute" /></label>
