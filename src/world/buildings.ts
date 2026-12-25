@@ -1,8 +1,9 @@
 import { Shade } from './shade';
-import { Geo, L, RGB, rgb, V3, WHITE } from './geo';
+import { Geo, Void, L, RGB, rgb, V3, WHITE } from './geo';
 import { hash2, lerp } from '../util';
 import type { Collision, Facet } from '../collision';
 import { relief } from './relief';
+import { GLOW } from './env';
 import { isSchool, schoolEdge } from './school';
 import { buildHouse24, dressNeighbours } from './house24';
 
@@ -33,13 +34,13 @@ export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, f
     const plain = b.c === 'h22' ? L.rough : L.plaster, plinth = b.s === 3 ? 0 : b.s === 0 ? 0.65 : 0.4;
     const base = m > 0 ? m : 0, gfH = b.s === 0 ? 4.0 : b.c === 'izum' ? 3.6 : 3.1, floors = Math.max(1, b.n);
     const edges = b.e.split('|'), once = new Set<string>();
-    rings.forEach((r, ri) => {
+    for (const [ri, r] of rings.entries()) {
       const n = r.length / 2; let frontDone = false;
       // längste Straßenkante bekommt die Haustür
       let best = -1, bl = 0; for (let i = 0; i < n; i++) if (edges[ri][i] === '3') { const l = Math.hypot(r[(i * 2 + 2) % r.length] - r[i * 2], r[(i * 2 + 3) % r.length] - r[i * 2 + 1]); if (l > bl) { bl = l; best = i; } }
       if (best < 0) for (let i = 0; i < n; i++) { const l = Math.hypot(r[(i * 2 + 2) % r.length] - r[i * 2], r[(i * 2 + 3) % r.length] - r[i * 2 + 1]); if (l > bl && edges[ri][i] === '0') { bl = l; best = i; } }
       for (let i = 0; i < n; i++) {
-        let f = edges[ri][i]; if (f === '4') { if (seat.hi - seat.lo < 0.25) continue; f = '1'; }
+        if (!(D instanceof Void)) yield; let f = edges[ri][i]; if (f === '4') { if (seat.hi - seat.lo < 0.25) continue; f = '1'; }
         const ax = r[i * 2], az = r[i * 2 + 1], bx = r[(i * 2 + 2) % r.length], bz = r[(i * 2 + 3) % r.length], len = Math.hypot(bx - ax, bz - az); if (len < 0.05) continue;
         const dx = (bx - ax) / len, dz = (bz - az) / len, nx = dz, nz = -dx; // nach außen
         // s läuft von außen gesehen links (B) nach rechts (A)
@@ -72,6 +73,9 @@ export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, f
                 if (fl > 0 && h1 < (r0[1] > 330 ? 0.34 : 0.17)) { const f0 = p0 + 0.12, f1 = p1 - 0.12, R3 = (ya: number, yb2: number, da: number, db: number, l2: number, c2: RGB) => { D.quad(P(f0, ya, db), P(f1, ya, db), P(f1, yb2, db), P(f0, yb2, db), l2, c2, [0, 0, 1.4, 0.2]); D.quad(P(f0, yb2, db), P(f1, yb2, db), P(f1, yb2, da), P(f0, yb2, da), l2, c2, [0, 0, 1.4, 0.2]); D.quad(P(f1, ya, db), P(f1, ya, da), P(f1, yb2, da), P(f1, yb2, db), l2, c2, [0, 0, 0.2, 0.2]); D.quad(P(f0, ya, da), P(f0, ya, db), P(f0, yb2, db), P(f0, yb2, da), l2, c2, [0, 0, 0.2, 0.2]); }; R3(yb + 0.03, yb + 0.17, 0.02, 0.18, L.plain, rgb('#7c4a34')); R3(yb + 0.17, yb + 0.3, 0.0, 0.22, L.hedge, rgb('#cfe0b0')); const fc = rgb(['#d8323c', '#e86aa0', '#f2c13a'][Math.floor(h1 * 60) % 3]); for (let e = 0; e < 7; e++) { const x = f0 + 0.08 + ((f1 - f0 - 0.16) * e) / 6, yy = yb + 0.24 + hash2(e, h1 * 99) * 0.08; D.quad(P(x - 0.035, yy, 0.235), P(x + 0.035, yy, 0.235), P(x + 0.035, yy + 0.07, 0.225), P(x - 0.035, yy + 0.07, 0.225), L.plain, fc); } } }
               const bx = (p: number, e: number, ya: number, yb2: number, da: number, db: number, l2: number, c2: RGB) => { D.quad(P(p, ya, db), P(e, ya, db), P(e, yb2, db), P(p, yb2, db), l2, c2, [0, 0, (e - p) / 2, (yb2 - ya) / 2]); D.quad(P(p, yb2, db), P(e, yb2, db), P(e, yb2, da), P(p, yb2, da), l2, c2, [0, 0, (e - p) / 2, 0.1]); D.quad(P(p, ya, da), P(e, ya, da), P(e, ya, db), P(p, ya, db), l2, mul(c2, 0.62), [0, 0, (e - p) / 2, 0.1]); D.quad(P(e, ya, db), P(e, ya, da), P(e, yb2, da), P(e, yb2, db), l2, c2, [0, 0, 0.1, 0.1]); D.quad(P(p, ya, da), P(p, ya, db), P(p, yb2, db), P(p, yb2, da), l2, c2, [0, 0, 0.1, 0.1]); };
               if (fl < 4 && !b.g && (l === L.histWin || l === L.histGF)) { const yt = y + (y1 - y) * 0.785, p0 = s0 + bw * 0.285, p1 = s0 + bw * 0.715; bx(p0 + 0.03, p1 - 0.03, yt - 0.05, yt + 0.02, 0, 0.07, L.plaster, WHITEW); bx(p0 - 0.03, p1 + 0.03, yt + 0.02, yt + 0.075, 0, 0.14, L.plaster, WHITEW); } // Verdachung
+              if (!D.lite && fl < 4 && !b.g && (l === L.histWin || l === L.histWin2 || l === L.histGF)) { const h0 = y + (y1 - y) * 0.185, h9 = y + (y1 - y) * 0.765, w0 = l === L.histGF ? 0.29 : 0.278; for (const a of [w0, 1 - w0 - 0.042]) { bx(s0 + bw * a, s0 + bw * (a + 0.042), h0, h9, 0, 0.055, L.plaster, WHITEW); if (fl) bx(s0 + bw * (a - 0.006), s0 + bw * (a + 0.048), y + (y1 - y) * 0.09, h0 - 0.1, 0, 0.1, L.plaster, WHITEW); } if (l === L.histWin) bx(s0 + bw * 0.47, s0 + bw * 0.53, h9 - 0.06, h9 + 0.17, 0, 0.12, L.plaster, WHITEW); } // Gewände, Konsolen, Schlussstein
+              if (fl === 0 && (l === L.histDoor || l === L.modEntry)) { const c0 = s0 + bw * (l === L.histDoor ? 0.2 : 0.06), I = rgb('#2c2e30'); bx(c0 + 0.03, c0 + 0.09, 2.42, 2.5, 0, 0.16, L.plain, I); bx(c0 - 0.03, c0 + 0.15, 2.38, 2.42, 0.03, 0.21, L.plain, I); bx(c0, c0 + 0.12, 2.12, 2.38, 0.06, 0.18, L.plain + GLOW, rgb('#ffe2b0')); bx(c0 + 0.01, c0 + 0.11, 2.08, 2.12, 0.07, 0.17, L.plain, I); // Wandleuchte
+                if (l === L.modEntry) for (let e = 0; e < 4; e++) { const X = c0 - 0.06 + (e % 2) * 0.29, Y2 = 1.05 + (e >> 1) * 0.22; bx(X, X + 0.27, Y2, Y2 + 0.2, 0, 0.11, L.plain, rgb('#a9adb0')); bx(X + 0.03, X + 0.24, Y2 + 0.135, Y2 + 0.155, 0.11, 0.115, L.plain, rgb('#22242a')); bx(X + 0.06, X + 0.16, Y2 + 0.05, Y2 + 0.09, 0.11, 0.114, L.plain, rgb('#f0efe8')); } else { bx(c0 - 0.1, c0 + 0.2, 1.12, 1.5, 0, 0.12, L.plain, rgb('#3f5a48')); bx(c0 - 0.06, c0 + 0.16, 1.4, 1.425, 0.12, 0.125, L.plain, I); bx(c0 - 0.12, c0 + 0.22, 1.5, 1.53, 0, 0.14, L.plain, rgb('#334a3b')); } } // Briefkästen
               if (fl === 0 && (l === L.histDoor || l === L.modEntry)) { const hist = l === L.histDoor, m0 = s0 + bw * (hist ? 0.53 : 0.505), M = rgb(hist ? '#b8924a' : '#c3c7ca'), n0 = s0 + bw * (hist ? 0.79 : 0.85), kn = Math.min(12, Math.max(4, floors * 2)); bx(m0, m0 + 0.045, 1.12, 1.36, -0.02, 0.012, L.plain, M); bx(m0 + 0.012, m0 + 0.15, 1.265, 1.29, 0.03, 0.055, L.plain, M); bx(m0 + 0.012, m0 + 0.034, 1.265, 1.29, 0, 0.055, L.plain, M); // Türgriff
                 bx(n0, n0 + 0.17, 1.38, 1.44 + kn * 0.0175, 0, 0.022, L.plain, rgb('#b9b6ae')); bx(n0 + 0.05, n0 + 0.12, 1.455 + kn * 0.0175, 1.5 + kn * 0.0175, 0, 0.02, L.plain, rgb('#3b3d40')); for (let e = 0; e < kn; e++) { const X = n0 + 0.015 + (e % 2) * 0.075, Y2 = 1.4 + Math.floor(e / 2) * 0.034; D.quad(P(X, Y2, 0.024), P(X + 0.045, Y2, 0.024), P(X + 0.045, Y2 + 0.018, 0.024), P(X, Y2 + 0.018, 0.024), L.plain, rgb('#f2f0e6')); bx(X + 0.05, X + 0.062, Y2 + 0.002, Y2 + 0.014, 0.02, 0.028, L.plain, rgb('#5a5c5e')); } } // Klingeltafel
               if (fl === 0 && b.s === 0 && q !== door && q % 2 === 0 && m === 0 && !b.g) { const c0 = s0 + bw / 2; D.quad(P(c0 - 0.42, 0.22, 0.056), P(c0 + 0.42, 0.22, 0.056), P(c0 + 0.42, 0.54, 0.056), P(c0 - 0.42, 0.54, 0.056), L.cellar, WHITE, [0, 0, 1, 0.45]); }
@@ -89,11 +93,11 @@ export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, f
           if (fl === 0 && !blind && b.s === 0) strip(y1 - 0.12, y1 + 0.12, 0.13, L.plaster, WHITEW);
           y = y1; fl++;
         }
-        if (!blind && b.s < 2 && m === 0 && len > 5 && !b.c) { const x = 0.22, c = rgb('#8d8a85'), t = H - 0.1; for (const [p, q, a, e] of [[x - 0.05, x + 0.05, 0.17, 0.17], [x + 0.05, x + 0.05, 0.17, 0.03], [x - 0.05, x - 0.05, 0.03, 0.17]]) D.quad(P(p, 0.2, a), P(q, 0.2, e), P(q, t, e), P(p, t, a), L.plain, c); for (const yy of [1.2, 3.4, 5.6]) if (yy < t) D.quad(P(x - 0.075, yy, 0.18), P(x + 0.075, yy, 0.18), P(x + 0.075, yy + 0.05, 0.18), P(x - 0.075, yy + 0.05, 0.18), L.plain, mul(c, 0.7)); }
+        if (!blind && b.s < 2 && m === 0 && len > 5) { const c = rgb('#8d8a85'), t = H - 0.14, x = 0.22, d = 0.12; D.tube(P(x, 0.25, d), P(x, t - 0.35, d), 0.048, 0.048, 7, L.plain, c); D.tube(P(x, t - 0.35, d), P(x, t, 0.3), 0.048, 0.055, 7, L.plain, c); D.tube(P(x, 0.25, d), P(x, 0.1, 0.24), 0.05, 0.05, 7, L.plain, c); D.tube(P(x, 0.25, d), P(x, 1.3, d), 0.055, 0.055, 7, L.plain, rgb('#6f6b64')); for (let yy = 1.3; yy < t - 0.5; yy += 2.1) D.tube(P(x, yy, d), P(x, yy + 0.05, d), 0.062, 0.062, 7, L.plain, mul(c, 0.7), true); } // Fallrohr mit Standrohr und Schellen
         if (plinth && m === 0 && !b.g) { if (door >= 0 && !blind) { const s0 = side + door * bw + bw * 0.22, s1 = s0 + bw * 0.56; for (const [p, q] of [[0, s0], [s1, len]]) g.quad(P(p, 0, 0.05), P(q, 0, 0.05), P(q, plinth, 0.05), P(p, plinth, 0.05), L.concrete, STONE, [p / 2, 0, q / 2, plinth / 2]); g.quad(P(0, plinth, 0.05), P(s0, plinth, 0.05), P(s0, plinth, 0), P(0, plinth, 0), L.concrete, STONE); g.quad(P(s1, plinth, 0.05), P(len, plinth, 0.05), P(len, plinth, 0), P(s1, plinth, 0), L.concrete, STONE); g.quad(P(s0, CURB, 0.35), P(s1, CURB, 0.35), P(s1, 0.24, 0.35), P(s0, 0.24, 0.35), L.concrete, STONE); g.quad(P(s0, 0.24, 0.35), P(s1, 0.24, 0.35), P(s1, 0.24, 0), P(s0, 0.24, 0), L.concrete, STONE); } else strip(0, plinth, 0.05, L.concrete, STONE); }
-        if (b.s === 0 && !blind) strip(H - 0.42, H - 0.02, 0.22, L.plaster, WHITEW); else if (!b.rf && !b.nr) strip(H - 0.05, H + 0.35, 0.03, L.concrete, b.s === 3 ? mul(tint, 0.8) : rgb('#c9c7c1'));
+        if (b.s === 0 && !blind) { strip(H - 0.27, H - 0.02, 0.26, L.plaster, WHITEW); strip(H - 0.42, H - 0.27, 0.13, L.plaster, WHITEW); strip(H - 0.56, H - 0.5, 0.06, L.plaster, WHITEW); if (!D.lite) for (let s = 0.25; s < len - 0.2; s += 0.52) { D.quad(P(s, H - 0.41, 0.23), P(s + 0.16, H - 0.41, 0.23), P(s + 0.16, H - 0.27, 0.23), P(s, H - 0.27, 0.23), L.plaster, WHITEW, [0, 0, 0.08, 0.07]); D.quad(P(s, H - 0.41, 0.12), P(s + 0.16, H - 0.41, 0.12), P(s + 0.16, H - 0.41, 0.23), P(s, H - 0.41, 0.23), L.plaster, mul(WHITEW, 0.65), [0, 0, 0.08, 0.05]); D.quad(P(s + 0.16, H - 0.41, 0.23), P(s + 0.16, H - 0.41, 0.12), P(s + 0.16, H - 0.27, 0.12), P(s + 0.16, H - 0.27, 0.23), L.plaster, mul(WHITEW, 0.9), [0, 0, 0.05, 0.07]); D.quad(P(s, H - 0.41, 0.12), P(s, H - 0.41, 0.23), P(s, H - 0.27, 0.23), P(s, H - 0.27, 0.12), L.plaster, mul(WHITEW, 0.9), [0, 0, 0.05, 0.07]); } } else if (!b.rf && !b.nr) strip(H - 0.05, H + 0.35, 0.03, L.concrete, b.s === 3 ? mul(tint, 0.8) : rgb('#c9c7c1'));
       }
-    });
+    }
     if (m > 0) g.poly(rings, m, L.plaster, b.c === 'izum' ? rgb('#b9b2a0') : mul(tint, 0.75), 3, true);
     if (b.rf && b.rv) {
       const rv = b.rv, c = b.rc ? rgb(b.rc) : pick(ROOF), V = (k: number): V3 => [rv[k * 3] / 100, H + rv[k * 3 + 2] / 100, rv[k * 3 + 1] / 100];
@@ -109,7 +113,7 @@ export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, f
         void area;
         // Dachrinne und Untersicht
         const ox = uz * sgn, oz = -ux * sgn, gt = rgb('#8d8a85'), q1 = (p: V3, dy: number, d: number): V3 => [p[0] + ox * d, p[1] + dy, p[2] + oz * d], [Q, R] = sgn > 0 ? [A, B] : [B, A];
-        g.quad(q1(R, -0.14, 0.02), q1(Q, -0.14, 0.02), q1(Q, 0.02, 0.02), q1(R, 0.02, 0.02), L.plain, gt); g.quad(q1(Q, -0.14, 0.02), q1(R, -0.14, 0.02), q1(R, -0.14, -0.36), q1(Q, -0.14, -0.36), L.plaster, mul(WHITEW, 0.8));
+        g.quad(q1(R, -0.14, 0.02), q1(Q, -0.14, 0.02), q1(Q, 0.02, 0.02), q1(R, 0.02, 0.02), L.plain, gt); if (!D.lite) { const O = [[0.02, -0.13], [0.085, -0.125], [0.135, -0.075], [0.15, 0]]; for (let k = 1; k < 4; k++) D.quad(q1(Q, O[k - 1][1], O[k - 1][0]), q1(R, O[k - 1][1], O[k - 1][0]), q1(R, O[k][1], O[k][0]), q1(Q, O[k][1], O[k][0]), L.plain, mul(gt, 0.8 + k * 0.1)); } g.quad(q1(Q, -0.14, 0.02), q1(R, -0.14, 0.02), q1(R, -0.14, -0.36), q1(Q, -0.14, -0.36), L.plaster, mul(WHITEW, 0.8));
         g.quad(q1(Q, -0.14, 0.02), q1(R, -0.14, 0.02), q1(R, 0.02, 0.02), q1(Q, 0.02, 0.02), L.plain, gt);
       }
       let mx = 0, mk = 0; for (let k = 0; k < rv.length / 3; k++) if (rv[k * 3 + 2] > mx) { mx = rv[k * 3 + 2]; mk = k; }
