@@ -1,0 +1,53 @@
+// Kollision: Räumliches Raster mit Polygonen (Gebäude), gedrehten Quadern (Autos, Mauern) und Zylindern (Bäume, Masten).
+export const CURB = 0.12;
+export type Shape = { b: number; t: number; x0: number; x1: number; z0: number; z1: number; id: number } & (
+  | { k: 'poly'; rings: number[][] } | { k: 'box'; x: number; z: number; hx: number; hz: number; c: number; s: number } | { k: 'cyl'; x: number; z: number; r: number });
+
+/** Punkt-in-Polygon für viele große Polygone über Zeilen-Index */
+export class PolyIndex {
+  rows = new Map<number, Float32Array>();
+  constructor(polys: number[][][]) {
+    const t = new Map<number, number[]>();
+    for (const rings of polys) for (const r of rings) for (let i = 0, n = r.length; i < n; i += 2) { const x0 = r[i], z0 = r[i + 1], x1 = r[(i + 2) % n], z1 = r[(i + 3) % n]; if (z0 === z1) continue; for (let y = Math.floor(Math.min(z0, z1)); y <= Math.floor(Math.max(z0, z1)); y++) { let a = t.get(y); if (!a) t.set(y, (a = [])); a.push(x0, z0, x1, z1); } }
+    for (const [k, v] of t) this.rows.set(k, Float32Array.from(v));
+  }
+  has(x: number, z: number) { const e = this.rows.get(Math.floor(z)); if (!e) return false; let c = false; for (let i = 0; i < e.length; i += 4) { const z0 = e[i + 1], z1 = e[i + 3]; if (z0 > z !== z1 > z && x < ((e[i + 2] - e[i]) * (z - z0)) / (z1 - z0) + e[i]) c = !c; } return c; }
+}
+const inRings = (rings: number[][], x: number, z: number) => { let c = false; for (const r of rings) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
+
+export class Collision {
+  cell = 6; grid = new Map<number, Shape[]>(); road!: PolyIndex; grass!: PolyIndex; private n = 0; private stamp = 0; private seen: number[] = [];
+  /** Geländehöhe – Etappe 1 ist eben. Hier später die Laserscan-Höhen einhängen. */
+  terrain(_x: number, _z: number) { return 0; }
+  ground(x: number, z: number) { return this.terrain(x, z) + (this.road.has(x, z) ? 0 : CURB); }
+  private key(i: number, j: number) { return (i + 512) * 1024 + j + 512; }
+  private add(s: any) { s.id = this.n++; const c = this.cell; for (let i = Math.floor(s.x0 / c); i <= Math.floor(s.x1 / c); i++) for (let j = Math.floor(s.z0 / c); j <= Math.floor(s.z1 / c); j++) { const k = this.key(i, j); let a = this.grid.get(k); if (!a) this.grid.set(k, (a = [])); a.push(s); } }
+  poly(rings: number[][], b: number, t: number) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const r = rings[0]; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); z0 = Math.min(z0, r[i + 1]); z1 = Math.max(z1, r[i + 1]); } this.add({ k: 'poly', rings, b, t, x0, x1, z0, z1 }); }
+  /** Quader, a = Drehung um y (lokale z-Achse zeigt nach (sin a, cos a)) */
+  box(x: number, z: number, hx: number, hz: number, a: number, b: number, t: number) { const c = Math.cos(a), s = Math.sin(a), ex = Math.abs(hx * c) + Math.abs(hz * s), ez = Math.abs(hx * s) + Math.abs(hz * c); this.add({ k: 'box', x, z, hx, hz, c, s, b, t, x0: x - ex, x1: x + ex, z0: z - ez, z1: z + ez }); }
+  cyl(x: number, z: number, r: number, b: number, t: number) { this.add({ k: 'cyl', x, z, r, b, t, x0: x - r, x1: x + r, z0: z - r, z1: z + r }); }
+  private each(x: number, z: number, r: number, f: (s: Shape) => void) {
+    this.stamp++; const c = this.cell; for (let i = Math.floor((x - r) / c); i <= Math.floor((x + r) / c); i++) for (let j = Math.floor((z - r) / c); j <= Math.floor((z + r) / c); j++) { const a = this.grid.get(this.key(i, j)); if (a) for (const s of a) if (x + r >= s.x0 && x - r <= s.x1 && z + r >= s.z0 && z - r <= s.z1 && this.seen[s.id] !== this.stamp) { this.seen[s.id] = this.stamp; f(s); } }
+  }
+  private dist(s: Shape, x: number, z: number, out: [number, number]): number { // Abstand (negativ innen), out = Richtung nach außen
+    if (s.k === 'cyl') { const dx = x - s.x, dz = z - s.z, d = Math.hypot(dx, dz) || 1e-6; out[0] = dx / d; out[1] = dz / d; return d - s.r; }
+    if (s.k === 'box') {
+      const dx = x - s.x, dz = z - s.z, lx = dx * s.c - dz * s.s, lz = dx * s.s + dz * s.c, qx = Math.abs(lx) - s.hx, qz = Math.abs(lz) - s.hz; let nx = 0, nz = 0, d;
+      if (qx > 0 || qz > 0) { const ax = Math.max(qx, 0), az = Math.max(qz, 0); d = Math.hypot(ax, az); nx = (ax / d) * Math.sign(lx); nz = (az / d) * Math.sign(lz); } else if (qx > qz) { d = qx; nx = Math.sign(lx) || 1; } else { d = qz; nz = Math.sign(lz) || 1; }
+      out[0] = nx * s.c + nz * s.s; out[1] = -nx * s.s + nz * s.c; return d;
+    }
+    let best = 1e9, bx = 0, bz = 0; for (const r of s.rings) for (let i = 0, n = r.length; i < n; i += 2) { const ax = r[i], az = r[i + 1], ex = r[(i + 2) % n] - ax, ez = r[(i + 3) % n] - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), dx = x - ax - t * ex, dz = z - az - t * ez, d = dx * dx + dz * dz; if (d < best) { best = d; bx = dx; bz = dz; } }
+    best = Math.sqrt(best) || 1e-6; const i = inRings(s.rings, x, z) ? -1 : 1; out[0] = (bx / best) * i; out[1] = (bz / best) * i; return best * i;
+  }
+  private o: [number, number] = [0, 0];
+  /** Höchste begehbare Fläche unter (x,z) bis yMax; r verbreitert die Auflage etwas */
+  support(x: number, z: number, yMax: number, r = 0.02) { let h = this.ground(x, z); this.each(x, z, r, (s) => { if (s.t <= yMax && s.t > h && this.dist(s, x, z, this.o) < r) h = s.t; }); return h; }
+  /** Schiebt einen Kreis aus allen Hindernissen, die höher als y+step sind */
+  push(p: { x: number; z: number }, r: number, y: number, step: number, height = 0.28) {
+    let hit = false; for (let it = 0; it < 3; it++) { let any = false; this.each(p.x, p.z, r, (s) => { if (s.t <= y + step || s.b >= y + height) return; const d = this.dist(s, p.x, p.z, this.o); if (d < r - 1e-4) { p.x += this.o[0] * (r - d); p.z += this.o[1] * (r - d); any = hit = true; } }); if (!any) break; } return hit;
+  }
+  /** Ist eine Kugel in einem Hindernis? (Kamera) */
+  solid(x: number, y: number, z: number, r: number) { if (y - r < this.ground(x, z)) return true; let h = false; this.each(x, z, r, (s) => { if (!h && y + r > s.b && y - r < s.t && this.dist(s, x, z, this.o) < r) h = true; }); return h; }
+  /** Oberste Kante vor der Katze zwischen lo und hi (für Sprungziele) */
+  ledge(x: number, z: number, lo: number, hi: number) { let h = -1; this.each(x, z, 0.03, (s) => { if (s.t > lo && s.t <= hi && s.t > h && this.dist(s, x, z, this.o) < 0.0) h = s.t; }); if (h > 0) this.each(x, z, 0.03, (s) => { if (s.t > h + 0.05 && s.b < h + 0.3 && this.dist(s, x, z, this.o) < 0.03) h = -1; }); return h; }
+}

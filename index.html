@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<meta name="theme-color" content="#b9cfe0" />
+<meta name="mobile-web-app-capable" content="yes" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>🐈</text></svg>" />
+<title>Katze in Maribor</title>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui" hidden>
+  <div id="stick"><i></i></div>
+  <div id="street"></div>
+  <button id="bMenu" aria-label="Menü">☰</button>
+  <button id="bCam">Kamera</button>
+  <button id="bSneak">Schleichen</button>
+  <button id="bJump">Springen</button>
+  <div id="fps" hidden></div>
+</div>
+<div id="menu">
+  <h1>Katze in Maribor</h1>
+  <p id="load">Stadt wird aufgebaut …</p>
+  <div id="btns" hidden>
+    <button id="bPlay">Spielen</button>
+    <button id="bHome" hidden>Zurück zum Start</button>
+    <label><input type="checkbox" id="oFps" /> Bildrate anzeigen</label>
+    <label>Qualität <select id="oQ"><option value="auto">Automatisch</option><option value="2">Hoch</option><option value="1">Mittel</option><option value="0">Niedrig</option></select></label>
+  </div>
+  <p class="help">Linker Daumen: laufen (weiter ausschlagen = schneller). Rechter Daumen: umsehen.<br />Am PC: WASD, Umschalt = rennen, Maus ziehen = umsehen, Leertaste = springen, C = schleichen, V = Kamera, R = zurück zum Start.</p>
+  <p class="osm">Kartendaten: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende</a></p>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

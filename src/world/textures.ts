@@ -1,0 +1,116 @@
+import * as THREE from 'three';
+import { rng, clamp } from '../util';
+
+// Alle Oberflächen der Stadt liegen in EINER Array-Textur, dadurch reicht ein Material (wenige Draw Calls).
+// Alpha-Kanal: 1 = mit Vertexfarbe einfärben, 0.5 = Eigenfarbe, 0 = Glas (spiegelt Himmel).
+export const L = {
+  plaster: 0, histWin: 1, histWin2: 2, histGF: 3, histDoor: 4, rustic: 5, modWin: 6, modWin2: 7, modDoor: 8, modEntry: 9, strip: 10, glassGF: 11,
+  garage: 12, shop: 13, rough: 14, histPair: 15, tiles: 16, flat: 17, rubble: 18, wood: 19, plain: 20, concrete: 21, cellar: 22,
+  asphalt: 23, pavers: 24, redAsphalt: 25, grass: 26, gravel: 27, granite: 28, soil: 29, hedge: 30, glass: 31, bark: 32, rust: 33, paint: 34, shutter: 35,
+} as const;
+const N = 36, SZ = 512;
+const TINT = 255, OWN = 128, GLASS = 0;
+
+export function buildTextures(maxAniso: number) {
+  const data = new Uint8Array(N * SZ * SZ * 4);
+  const mk = () => { const c = document.createElement('canvas'); c.width = c.height = SZ; return c.getContext('2d', { willReadFrequently: true })!; };
+  const C = mk(), M = mk();
+  const r = rng(11);
+  // kachelbares Rauschen
+  const noise = (cell: number, seed: number) => { const n = Math.round(SZ / cell), g = new Float32Array(n * n), q = rng(seed); for (let i = 0; i < g.length; i++) g[i] = q(); return (x: number, y: number) => { const fx = (x / SZ) * n, fy = (y / SZ) * n, ix = Math.floor(fx), iy = Math.floor(fy); let u = fx - ix, v = fy - iy; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const G = (a: number, b: number) => g[(((b % n) + n) % n) * n + (((a % n) + n) % n)]; return (G(ix, iy) * (1 - u) + G(ix + 1, iy) * u) * (1 - v) + (G(ix, iy + 1) * (1 - u) + G(ix + 1, iy + 1) * u) * v; }; };
+  const big = noise(128, 3), mid = noise(32, 4), fine = noise(8, 5), tiny = noise(3, 6);
+  const R = (x: number, y: number, w: number, h: number, col: string, m = OWN) => { C.fillStyle = col; C.fillRect(x, y, w, h); M.fillStyle = `rgb(${m},${m},${m})`; M.fillRect(x, y, w, h); };
+  const bevel = (x: number, y: number, w: number, h: number, t = 4, up = 0.35, dn = 0.3) => { C.fillStyle = `rgba(255,255,255,${up})`; C.fillRect(x, y, w, t); C.fillRect(x, y, t, h); C.fillStyle = `rgba(40,30,20,${dn})`; C.fillRect(x, y + h - t, w, t); C.fillRect(x + w - t, y, t, h); };
+  const drop = (x: number, y: number, w: number, d: number, a = 0.3) => { const g = C.createLinearGradient(0, y, 0, y + d); g.addColorStop(0, `rgba(40,32,24,${a})`); g.addColorStop(1, 'rgba(40,32,24,0)'); C.fillStyle = g; C.fillRect(x, y, w, d); };
+  const wall = (base = '#f4f1ea') => R(0, 0, SZ, SZ, base, TINT);
+  const pane = (x: number, y: number, w: number, h: number, curtain = 0) => {
+    R(x, y, w, h, '#2f3a42', GLASS); const g = C.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, '#55656f'); g.addColorStop(0.5, '#2e373d'); g.addColorStop(1, '#434e54'); C.fillStyle = g; C.fillRect(x, y, w, h);
+    if (curtain) { for (let i = 0; i < w; i += 6) { const s = 200 + Math.sin(i * 0.5) * 18; C.fillStyle = `rgba(${s},${s},${s - 8},.72)`; if (curtain > 1 || i < w * 0.28 || i > w * 0.72) C.fillRect(x + i, y, 6, h); } M.fillStyle = 'rgb(45,45,45)'; if (curtain > 1) M.fillRect(x, y, w, h); }
+    drop(x, y, w, h * 0.25, 0.55);
+  };
+  const window2 = (x: number, y: number, w: number, h: number, o: { cur?: number; blind?: number; wings?: number; top?: number; frame?: string } = {}) => {
+    const f = o.frame ?? '#efece4', t = 9; R(x - 3, y - 3, w + 6, h + 6, '#6b6358'); R(x, y, w, h, f);
+    const wn = o.wings ?? 2, top = o.top ?? 0, ww = (w - t * (wn + 1)) / wn;
+    for (let i = 0; i < wn; i++) { const px = x + t + i * (ww + t); if (top) { pane(px, y + t, ww, top - t, o.cur); pane(px, y + top + t, ww, h - top - 2 * t, o.cur); } else pane(px, y + t, ww, h - 2 * t, o.cur); }
+    bevel(x, y, w, h, 3, 0.5, 0.35);
+    if (o.blind) { const bh = h * o.blind; R(x + 2, y, w - 4, bh, '#e9e6de'); C.fillStyle = 'rgba(70,60,50,.28)'; for (let i = 0; i < bh; i += 8) C.fillRect(x + 2, y + i, w - 4, 2); drop(x, y + bh, w, 14, 0.5); }
+    drop(x, y, w, 16, 0.45);
+  };
+  const stucco = (x: number, y: number, w: number, h: number, ped: boolean) => { const c = '#f3efe5'; R(x - 26, y - 18, w + 52, h + 30, c); bevel(x - 26, y - 18, w + 52, h + 30, 4); R(x - 38, y - 44, w + 76, 26, c); bevel(x - 38, y - 44, w + 76, 26, 4); drop(x - 38, y - 18, w + 76, 14); if (ped) { C.fillStyle = c; C.beginPath(); C.moveTo(x - 38, y - 44); C.lineTo(x + w / 2, y - 88); C.lineTo(x + w + 38, y - 44); C.fill(); M.fillStyle = 'rgb(128,128,128)'; M.beginPath(); M.moveTo(x - 38, y - 44); M.lineTo(x + w / 2, y - 88); M.lineTo(x + w + 38, y - 44); M.fill(); C.strokeStyle = 'rgba(60,45,30,.35)'; C.lineWidth = 4; C.stroke(); } R(x - 38, y + h + 8, w + 76, 18, c); bevel(x - 38, y + h + 8, w + 76, 18, 4); drop(x - 34, y + h + 26, w + 68, 22, 0.35); };
+  const joints = (step: number) => { C.fillStyle = 'rgba(50,38,25,.34)'; for (let y = 0; y < SZ; y += step) C.fillRect(0, y, SZ, 5); C.fillStyle = 'rgba(255,255,255,.35)'; for (let y = 5; y < SZ; y += step) C.fillRect(0, y, SZ, 2); };
+  const grain = (amt: number, bigAmt: number, f = tiny) => (x: number, y: number) => 1 + (f(x, y) - 0.5) * amt + (big(x, y) - 0.5) * bigAmt + (mid(x, y) - 0.5) * bigAmt * 0.6;
+  const done = (layer: number, mul: (x: number, y: number) => number) => {
+    const a = C.getImageData(0, 0, SZ, SZ).data, b = M.getImageData(0, 0, SZ, SZ).data; let o = layer * SZ * SZ * 4;
+    for (let y = SZ - 1; y >= 0; y--) for (let x = 0; x < SZ; x++, o += 4) { const i = (y * SZ + x) * 4, m = b[i] < 20 ? 1 : mul(x, y); data[o] = clamp(a[i] * m, 0, 255); data[o + 1] = clamp(a[i + 1] * m, 0, 255); data[o + 2] = clamp(a[i + 2] * m, 0, 255); data[o + 3] = b[i]; }
+  };
+  const pl = grain(0.09, 0.08);
+  // ---- Fassaden (1 Kachel = 1 Achse x 1 Geschoß) ----
+  wall(); done(L.plaster, pl);
+  wall(); stucco(166, 120, 180, 300, true); window2(166, 120, 180, 300, { top: 90, cur: 1 }); done(L.histWin, pl);
+  wall(); stucco(166, 120, 180, 300, false); window2(166, 120, 180, 300, { top: 90, blind: 0.45 }); done(L.histWin2, pl);
+  wall(); joints(64); R(146, 90, 220, 340, '#efe9dc'); bevel(146, 90, 220, 340, 5); window2(172, 118, 168, 296, { top: 84, cur: 2 }); done(L.histGF, pl);
+  wall(); joints(64); R(116, 40, 280, 472, '#ece5d6'); bevel(116, 40, 280, 480, 5); R(150, 76, 212, 436, '#5b3a22'); for (const x of [158, 262]) { for (const [y, h] of [[170, 130], [316, 170]]) { R(x + 6, y, 80, h, '#6b4529'); bevel(x + 6, y, 80, h, 5, 0.18, 0.45); } } pane(162, 88, 188, 62); done(L.histDoor, pl);
+  wall(); joints(64); done(L.rustic, pl);
+  wall(); window2(120, 130, 272, 252, { wings: 2, cur: 1 }); R(108, 382, 296, 12, '#c9c5bb'); drop(110, 394, 292, 16); done(L.modWin, pl);
+  wall(); window2(120, 130, 272, 252, { wings: 2, blind: 0.55 }); R(108, 382, 296, 12, '#c9c5bb'); drop(110, 394, 292, 16); done(L.modWin2, pl);
+  wall(); window2(90, 110, 180, 400, { wings: 1, cur: 1 }); window2(276, 110, 146, 250, { wings: 1, cur: 1 }); done(L.modDoor, pl);
+  wall(); R(110, 60, 292, 452, '#8a8f92'); for (const x of [122, 260]) pane(x, 74, 130, 430); R(246, 250, 6, 90, '#ddd'); drop(110, 60, 292, 60, 0.5); done(L.modEntry, pl);
+  wall(); R(0, 130, SZ, 236, '#e4e6e6'); for (let i = 0; i < 4; i++) pane(6 + i * 128, 140, 116, 216, i === 2 ? 2 : 0); R(0, 366, SZ, 10, '#b9bcbc'); done(L.strip, pl);
+  wall('#d9dcdc'); for (let i = 0; i < 3; i++) pane(8 + i * 171, 20, 155, 470); done(L.glassGF, pl);
+  wall(); R(46, 70, 420, 442, '#d8d6cf', TINT); C.fillStyle = 'rgba(40,35,30,.3)'; for (let y = 70; y < SZ; y += 44) C.fillRect(46, y, 420, 5); bevel(46, 70, 420, 450, 5, 0.1, 0.4); drop(46, 70, 420, 40, 0.5); done(L.garage, pl);
+  wall(); R(24, 70, 464, 30, '#5a4a3a'); R(24, 100, 464, 380, '#4b4036'); pane(36, 110, 300, 340); pane(350, 110, 126, 360); C.fillStyle = 'rgba(230,200,140,.25)'; C.fillRect(36, 300, 300, 150); done(L.shop, pl);
+  wall('#e8e4dc'); done(L.rough, (x, y) => 1 + (fine(x, y) - 0.5) * 0.35 + (tiny(x, y) - 0.5) * 0.4 + (big(x, y) - 0.5) * 0.12);
+  wall(); stucco(110, 120, 292, 300, false); window2(110, 120, 138, 300, { wings: 1, top: 90, cur: 1 }); window2(264, 120, 138, 300, { wings: 1, top: 90, cur: 1 }); done(L.histPair, pl);
+  // ---- Dächer, Bauteile ----
+  R(0, 0, SZ, SZ, '#f0ede8', TINT); for (let y = 0; y < SZ; y += 64) for (let x = 0; x < SZ; x += 32) { const s = 205 + r() * 50, ox = (y / 64) % 2 ? 16 : 0; C.fillStyle = `rgb(${s},${s * 0.97},${s * 0.94})`; C.beginPath(); C.roundRect(x + ox - 16, y - 10, 31, 72, [0, 0, 14, 14]); C.fill(); C.fillStyle = 'rgba(30,15,8,.4)'; C.fillRect(x + ox + 13, y, 3, 60); C.fillRect(x + ox - 16, y + 58, 32, 6); } done(L.tiles, grain(0.14, 0.2));
+  R(0, 0, SZ, SZ, '#a9a69f'); done(L.flat, (x, y) => 1 + (tiny(x, y) - 0.5) * 0.5 + (big(x, y) - 0.5) * 0.2);
+  R(0, 0, SZ, SZ, '#6d675d'); { const cs: number[][] = []; for (let y = 0; y < 8; y++) for (let x = 0; x < 6; x++) cs.push([(x + 0.5 + (r() - 0.5) * 0.5 + (y % 2) * 0.5) * (SZ / 6), (y + 0.5 + (r() - 0.5) * 0.4) * (SZ / 8), 0.75 + r() * 0.4, r()]); const im = C.getImageData(0, 0, SZ, SZ), d = im.data; for (let y = 0; y < SZ; y++) for (let x = 0; x < SZ; x++) { let a = 1e9, b = 1e9, k = cs[0]; for (const c of cs) { let dx = Math.abs(x - c[0] % SZ), dy = Math.abs(y - c[1]); dx = Math.min(dx, SZ - dx); dy = Math.min(dy, SZ - dy) * 1.3; const e = dx * dx + dy * dy; if (e < a) { b = a; a = e; k = c; } else if (e < b) b = e; } const g = clamp((Math.sqrt(b) - Math.sqrt(a)) / 14), s = (0.45 + 0.55 * g) * k[2], i = (y * SZ + x) * 4; d[i] = (150 + k[3] * 25) * s; d[i + 1] = 142 * s; d[i + 2] = (128 - k[3] * 14) * s; } C.putImageData(im, 0, 0); } done(L.rubble, grain(0.3, 0.2));
+  R(0, 0, SZ, SZ, '#efe9e0', TINT); for (let x = 0; x < SZ; x += 128) { C.fillStyle = 'rgba(30,18,10,.55)'; C.fillRect(x, 0, 5, SZ); } done(L.wood, (x, y) => 0.92 + (tiny(x * 1.5, y * 0.1) - 0.5) * 0.35 + (mid(x, y * 0.2) - 0.5) * 0.2);
+  R(0, 0, SZ, SZ, '#ffffff', TINT); done(L.plain, () => 1);
+  R(0, 0, SZ, SZ, '#d8d5cd', TINT); done(L.concrete, grain(0.16, 0.2));
+  R(0, 0, SZ, SZ, '#23211f'); C.fillStyle = '#4a433c'; for (let x = 20; x < SZ; x += 64) C.fillRect(x, 0, 14, SZ); C.fillRect(0, 240, SZ, 18); done(L.cellar, pl);
+  // ---- Boden (1 Kachel = 2 m) ----
+  R(0, 0, SZ, SZ, '#6f6e6d', TINT); for (let i = 0; i < 5000; i++) { const s = 90 + r() * 90; C.fillStyle = `rgba(${s},${s},${s * 0.97},.55)`; C.fillRect(r() * SZ, r() * SZ, 1 + r() * 3, 1 + r() * 3); } done(L.asphalt, grain(0.4, 0.22));
+  R(0, 0, SZ, SZ, '#8c8780', TINT); { const n = 5, s = SZ / n; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = 165 + r() * 32; C.fillStyle = `rgb(${v},${v * 0.975},${v * 0.93})`; C.fillRect(x * s + 2, y * s + 2, s - 4, s - 4); bevel(x * s + 2, y * s + 2, s - 4, s - 4, 2, 0.22, 0.2); } } done(L.pavers, grain(0.22, 0.16));
+  R(0, 0, SZ, SZ, '#a8604e', TINT); for (let i = 0; i < 4000; i++) { const s = 0.7 + r() * 0.6; C.fillStyle = `rgba(${168 * s},${100 * s},${82 * s},.6)`; C.fillRect(r() * SZ, r() * SZ, 1 + r() * 3, 1 + r() * 3); } done(L.redAsphalt, grain(0.3, 0.2));
+  R(0, 0, SZ, SZ, '#5d7536', TINT); for (let i = 0; i < 9000; i++) { const x = r() * SZ, y = r() * SZ, l = 8 + r() * 18, a = r() * 6.28, v = 0.65 + r() * 0.75; C.strokeStyle = `rgba(${95 * v},${128 * v},${50 * v},.75)`; C.lineWidth = 1.5 + r(); for (const [ox, oy] of [[0, 0], [SZ, 0], [0, SZ], [-SZ, 0], [0, -SZ]]) { C.beginPath(); C.moveTo(x + ox, y + oy); C.lineTo(x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l); C.stroke(); } } done(L.grass, grain(0.2, 0.3));
+  R(0, 0, SZ, SZ, '#a39478', TINT); for (let i = 0; i < 7000; i++) { const v = 0.65 + r() * 0.65, s = 2 + r() * 6; C.fillStyle = `rgb(${176 * v},${160 * v},${134 * v})`; C.beginPath(); C.ellipse(r() * SZ, r() * SZ, s, s * 0.7, r() * 3, 0, 7); C.fill(); } done(L.gravel, grain(0.2, 0.15));
+  R(0, 0, SZ, SZ, '#b9b6b0', TINT); done(L.granite, (x, y) => 1 + (tiny(x, y) - 0.5) * 0.6 + (fine(x, y) - 0.5) * 0.2);
+  R(0, 0, SZ, SZ, '#5a4632'); done(L.soil, (x, y) => 1 + (fine(x, y) - 0.5) * 0.7 + (tiny(x, y) - 0.5) * 0.4);
+  R(0, 0, SZ, SZ, '#23331a', TINT); for (let i = 0; i < 6000; i++) { const v = (0.45 + r() * 0.95) * (0.5 + (0.5 * i) / 6000); C.fillStyle = `rgb(${70 * v},${108 * v},${44 * v})`; C.beginPath(); C.ellipse(r() * SZ, r() * SZ, 6 + r() * 5, 3 + r() * 3, r() * 3, 0, 7); C.fill(); } done(L.hedge, () => 1);
+  R(0, 0, SZ, SZ, '#39444b', GLASS); done(L.glass, () => 1);
+  R(0, 0, SZ, SZ, '#6e5d4c', TINT); done(L.bark, (x, y) => 0.75 + (fine(x * 2, y * 0.35) - 0.5) * 1.1 + (tiny(x, y * 0.4) - 0.5) * 0.4 + 0.2 * mid(x, y));
+  R(0, 0, SZ, SZ, '#7a4a32'); done(L.rust, (x, y) => 1 + (fine(x, y) - 0.5) * 0.4 + (mid(x, y) - 0.5) * 0.3);
+  R(0, 0, SZ, SZ, '#e4e2dc'); done(L.paint, (x, y) => 0.95 + (tiny(x, y) - 0.5) * 0.35 + (mid(x, y) - 0.5) * 0.25);
+  R(0, 0, SZ, SZ, '#f2efe8', TINT); C.fillStyle = 'rgba(50,40,30,.4)'; for (let y = 0; y < SZ; y += 32) C.fillRect(0, y, SZ, 5); C.fillStyle = 'rgba(255,255,255,.5)'; for (let y = 6; y < SZ; y += 32) C.fillRect(0, y, SZ, 4); done(L.shutter, () => 1);
+
+  const tex = new THREE.DataArrayTexture(data, SZ, SZ, N);
+  tex.format = THREE.RGBAFormat; tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = Math.min(8, maxAniso); tex.needsUpdate = true;
+  return tex;
+}
+
+/** Gemeinsames Material der Stadt: Array-Textur + Vertexfarbe + einfache Himmelsspiegelung im Glas */
+export function worldMaterial(tex: THREE.DataArrayTexture) {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uTex = { value: tex };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 uvl; varying vec3 vUvl; varying vec3 vWp; varying vec3 vWn;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+      vUvl = uvl; vec4 wpp = vec4(transformed,1.); vec3 wnn = objectNormal;
+      #ifdef USE_INSTANCING
+      wpp = instanceMatrix*wpp; wnn = mat3(instanceMatrix)*wnn;
+      #endif
+      vWp = (modelMatrix*wpp).xyz; vWn = mat3(modelMatrix)*wnn;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2DArray uTex; varying vec3 vUvl; varying vec3 vWp; varying vec3 vWn; float gGlass;')
+      .replace('#include <color_fragment>', `
+      vec4 tx = texture(uTex, vec3(vUvl.xy, floor(vUvl.z+.5)));
+      float tint = smoothstep(.55,.95,tx.a); gGlass = 1.-smoothstep(.05,.45,tx.a);
+      diffuseColor.rgb *= tx.rgb * mix(vec3(1.), vColor.rgb, tint);`)
+      .replace('#include <opaque_fragment>', `
+      if(gGlass>.01){ vec3 vd = normalize(vWp-cameraPosition), rn = reflect(vd, normalize(vWn)); float fr = .16+.84*pow(1.-abs(dot(vd,normalize(vWn))),4.);
+        vec3 sky = mix(vec3(.62,.66,.66), vec3(.36,.55,.80), smoothstep(0.,.6,rn.y)); sky = mix(vec3(.20,.20,.17), sky, smoothstep(-.02,.16,rn.y)); outgoingLight = mix(outgoingLight, sky, fr*gGlass*.85); }
+      #include <opaque_fragment>`);
+  };
+  return m;
+}
