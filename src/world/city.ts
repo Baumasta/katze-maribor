@@ -15,6 +15,7 @@ import { Grass } from './grass';
 import { relief } from './relief';
 import { buildDecks } from './bridges';
 import { Far } from './far';
+import { buildLandmarks } from './landmarks';
 import { buildPonds, Spray } from './water';
 import { Collision, PolyIndex } from '../collision';
 import { Field, Kit } from './field';
@@ -34,7 +35,7 @@ export class City {
     this.park = new PolyIndex(base.park.map((p) => p.map((r) => r.map((v) => v / 100)))); this.streets = base.streets.map((s: any[]) => ({ name: s[0], p: s.slice(1) }));
     this.kits = [treeKit(mat), carKit(mat), propKit(mat), bitKit(mat, mm), fenceKit(mat), gateKit(mat), plantKit(mat)]; this.fields = this.kits.flatMap((k) => k.fields); for (const f of this.fields) this.group.add(...f.meshes);
     this.grass = new Grass(this.col, this.park); this.group.add(this.sky, this.hills, this.grass.mesh, this.grass.flowers);
-    this.group.add(...buildPonds(base.ponds, base.pondY, base.box, this.col, mat), this.spray.points, ...buildDecks(base.decks, base.rails, this.col, mat), this.far.group);
+    this.group.add(...buildPonds(base.ponds, base.pondY, base.box, this.col, mat), this.spray.points, ...buildDecks(base.decks, base.rails, this.col, mat), ...buildLandmarks(base.lands as any, this.col, mat), this.far.group);
     for (const [f, load] of Object.entries(files)) { const key = f.match(/([-\d]+_[-\d]+)\.json/)![1], [i, j] = key.split('_').map(Number); this.tiles.push({ key, i, j, load, state: 0, objs: [] }); }
   }
   private mesh(g: Geo, mat: THREE.Material, cast: boolean, to: THREE.Object3D | THREE.Object3D[]) { if (!g.i.length) return; const o = new THREE.Mesh(g.build(), mat); o.castShadow = cast; o.receiveShadow = true; o.matrixAutoUpdate = false; Array.isArray(to) ? to.push(o) : to.add(o); }

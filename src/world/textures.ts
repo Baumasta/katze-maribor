@@ -6,9 +6,9 @@ import { rng, clamp } from '../util';
 export const L = {
   plaster: 0, histWin: 1, histWin2: 2, histGF: 3, histDoor: 4, rustic: 5, modWin: 6, modWin2: 7, modDoor: 8, modEntry: 9, strip: 10, glassGF: 11,
   garage: 12, shop: 13, rough: 14, histPair: 15, tiles: 16, flat: 17, rubble: 18, wood: 19, plain: 20, concrete: 21, cellar: 22,
-  asphalt: 23, pavers: 24, redAsphalt: 25, grass: 26, gravel: 27, granite: 28, soil: 29, hedge: 30, glass: 31, bark: 32, rust: 33, paint: 34, shutter: 35, names: 36, icons: 37,
+  asphalt: 23, pavers: 24, redAsphalt: 25, grass: 26, gravel: 27, granite: 28, soil: 29, hedge: 30, glass: 31, bark: 32, rust: 33, paint: 34, shutter: 35, names: 36, icons: 37, brick: 38, cobble: 39, histShut: 40, histShut2: 41,
 } as const;
-const N = 38, SZ = 512;
+const N = 42, SZ = 512;
 const TINT = 255, OWN = 128, GLASS = 0;
 
 export function buildTextures(maxAniso: number) {
@@ -83,6 +83,12 @@ export function buildTextures(maxAniso: number) {
   R(0, 0, SZ, SZ, '#7a4a32'); done(L.rust, (x, y) => 1 + (fine(x, y) - 0.5) * 0.4 + (mid(x, y) - 0.5) * 0.3);
   R(0, 0, SZ, SZ, '#e4e2dc'); done(L.paint, (x, y) => 0.95 + (tiny(x, y) - 0.5) * 0.35 + (mid(x, y) - 0.5) * 0.25);
   R(0, 0, SZ, SZ, '#f2efe8', TINT); C.fillStyle = 'rgba(50,40,30,.4)'; for (let y = 0; y < SZ; y += 32) C.fillRect(0, y, SZ, 5); C.fillStyle = 'rgba(255,255,255,.5)'; for (let y = 6; y < SZ; y += 32) C.fillRect(0, y, SZ, 4); done(L.shutter, () => 1);
+
+  // Ziegelmauerwerk (1 Kachel = 2 m), Kopfsteinpflaster (1 Kachel = 2 m), Fenster mit Läden
+  R(0, 0, SZ, SZ, '#b9ada0', TINT); for (let y = 0; y < 26; y++) for (let x = -1; x < 9; x++) { const h = SZ / 26, w = SZ / 8, v = 200 + r() * 55; C.fillStyle = `rgb(${v},${v * (0.9 + r() * 0.08)},${v * 0.88})`; C.fillRect(x * w + (y % 2) * w * 0.5 + 1.5, y * h + 1.5, w - 3, h - 3); } done(L.brick, grain(0.2, 0.16));
+  R(0, 0, SZ, SZ, '#6f6a62', TINT); for (let y = 0; y < 18; y++) { const h = SZ / 18; for (let x = 0; x < 16; x++) { const w = SZ / 16, v = 150 + r() * 70, ox = x * w + (y % 2) * w * 0.5, k = 1.5 + r() * 1.5; for (const o of [0, -SZ]) { C.fillStyle = `rgb(${v},${v * 0.975},${v * 0.93})`; C.beginPath(); C.roundRect(ox + o + k, y * h + k, w - 2 * k, h - 2 * k, 8); C.fill(); C.fillStyle = 'rgba(255,255,255,.18)'; C.beginPath(); C.roundRect(ox + o + k + 3, y * h + k + 2, w - 2 * k - 8, h * 0.4, 6); C.fill(); } } } done(L.cobble, grain(0.3, 0.2));
+  const shut = (x: number, y: number, w: number, h: number, c: string) => { R(x, y, w, h, c); bevel(x, y, w, h, 5, 0.25, 0.4); for (let i = 14; i < h - 14; i += 13) { C.fillStyle = 'rgba(0,0,0,.28)'; C.fillRect(x + 12, y + i, w - 24, 4); C.fillStyle = 'rgba(255,255,255,.14)'; C.fillRect(x + 12, y + i + 5, w - 24, 3); } C.fillStyle = 'rgba(0,0,0,.25)'; C.fillRect(x + 6, y + h / 2 - 5, w - 12, 9); };
+  for (const [l, c] of [[L.histShut, '#4f6b4a'], [L.histShut2, '#7a4a32']] as [number, string][]) { wall(); R(156, 108, 200, 324, '#efe9dc'); bevel(156, 108, 200, 324, 4); window2(170, 122, 172, 296, { top: 88, cur: 1 }); for (const x of [64, 358]) { drop(x, 418, 90, 14, 0.4); shut(x, 116, 90, 304, c); } done(l, pl); }
 
   // ---- Geschäftsschilder: 16 neutrale Zeilen; Zeichen: 4 x 4 Felder ----
   { const F = [['PEKARNA', '#7a3b1d', '#f7e3b5'], ['KAVARNA', '#3a2a22', '#efd9b0'], ['RESTAVRACIJA', '#27452f', '#f1e7cc'], ['LEKARNA', '#0f7a4a', '#ffffff'], ['OPTIKA', '#1f4e79', '#ffffff'], ['CVETLIČARNA', '#e9f0dc', '#3c6b2e'], ['FRIZER', '#262626', '#f0d9d9'], ['MODA', '#efe9e2', '#3a3036'], ['TRGOVINA', '#b5302a', '#ffffff'], ['BANKA', '#24405e', '#e9eef2'], ['MESNICA', '#8e1f23', '#fff1e6'], ['SLADOLED', '#f3b6c4', '#6b2f45'], ['KOLESA', '#d98a1f', '#1f1f1f'], ['FOTOKOPIJE', '#e6e8ea', '#23508a'], ['POTOVANJA', '#2a8aa8', '#ffffff'], ['BAR', '#1c1c22', '#f0c24a']];
