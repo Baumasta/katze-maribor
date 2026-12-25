@@ -20,7 +20,7 @@ import { relief } from './relief';
 import { buildDecks } from './bridges';
 import { Far } from './far';
 import { buildLandmarks } from './landmarks';
-import { buildPonds, Spray } from './water';
+import { buildPonds, Spray, waterMat } from './water';
 import { Collision, PolyIndex } from '../collision';
 import { Field, Kit } from './field';
 
@@ -54,7 +54,7 @@ export class City {
   private dist(t: Tile, x: number, z: number) { const s = base.tile, dx = Math.max(t.i * s - x, 0, x - (t.i + 1) * s), dz = Math.max(t.j * s - z, 0, z - (t.j + 1) * s); return Math.hypot(dx, dz); }
   private *build(t: Tile): Generator {
     const m = t.data, col = this.col, gg = new Geo(), sg = new Geo(), mg = new Geo(), dg = new Geo(); for (const g of [gg, sg, mg, dg]) g.H = relief; m.ground ??= {}; for (const k of LISTS) m[k] ??= [];
-    /* st = laufender Bauschritt, nur für scripts/ruckler.js */ this.st = 'Boden'; yield* buildGround(m, col, gg, t.key, base.tile, t.i, t.j); this.st = 'Bodennetz'; yield* this.mesh(gg, this.mat, false, t.objs); yield; this.st = 'Striche'; buildMarks(m, mg); if (t.key === '-1_-1') buildYard(sg, dg, mg, col, m.trees); yield* this.mesh(mg, this.mark, false, t.objs); yield;
+    /* st = laufender Bauschritt, nur für scripts/ruckler.js */ this.st = 'Boden'; const cg = new Geo(); cg.H = gg.H; yield* buildGround(m, col, gg, cg, t.key, base.tile, t.i, t.j); this.st = 'Bodennetz'; yield* this.mesh(gg, this.mat, false, t.objs); yield* this.mesh(cg, waterMat(), false, t.objs); yield; this.st = 'Striche'; buildMarks(m, mg); if (t.key === '-1_-1') buildYard(sg, dg, mg, col, m.trees); yield* this.mesh(mg, this.mark, false, t.objs); yield;
     this.st = 'Haus'; seats.length = 0; yield* buildBuildings(m.buildings, col, sg, dg, m.shops); this.st = 'Geschäfte'; buildShops(m.shops, sg, dg, seats); yield; this.st = 'Feinnetz'; const n = t.objs.length; yield* this.mesh(dg, this.mat, false, t.objs); t.fine = t.objs[n]; yield; this.st = 'Park'; t.objs.push(...buildPark(m, col, sg)); yield; this.st = 'Hausnetz'; yield* this.mesh(sg, this.mat, true, t.objs); yield;
     for (const [i, k] of this.kits.entries()) { this.st = 'Ausstattung ' + i; k.place(m, col, t.key); yield; }
     for (const o of t.objs) { this.group.add(o); yield 'bild'; } // je Bild ein Netz auf die Grafikkarte

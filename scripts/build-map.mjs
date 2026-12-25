@@ -225,7 +225,8 @@ const outB = buildings.map((q) => {
     const n = r[(i + 1) % r.length], dx = n[0] - p[0], dz = n[1] - p[1], L = hyp(dx, dz) || 1; let f = 0;
     const mx = (p[0] + n[0]) / 2, mz = (p[1] + n[1]) / 2, ox = dz / L, oz = -dx / L; // Orientierung -> außen
     const pr = [0.15, 0.5, 0.85].map((s) => hitB(p[0] + dx * s + ox * 0.35, p[1] + dz * s + oz * 0.35, b)).filter((h) => h);
-    if (pr.length >= 2) f = Math.min(...pr.map((h) => h.wall)) >= top - 0.4 ? 4 : 1;
+    let bare = false; if (pr.length >= 2) for (let u = Math.min(0.25, L / 3); u < L; u += 0.4) if (!hitB(p[0] + (dx / L) * u + ox * 0.35, p[1] + (dz / L) * u + oz * 0.35, b)) bare = true; // steht der Nachbar nur vor einem Teil der Wand, bleibt sie stehen
+    if (pr.length >= 2) f = !bare && Math.min(...pr.map((h) => h.wall)) >= top - 0.4 ? 4 : 1;
     else if (q.bridge ? inPoly(all.find((a) => a.b === b).rings, mx + ox * 0.2, mz + oz * 0.2) : inPoly(passR, mx + ox * 0.2, mz + oz * 0.2)) f = q.bridge ? 4 : 2;
     else if (mainRoads.some((m) => lineDist(mx + ox * 6, mz + oz * 6, m.p) < Math.max(8, lineDist(mx, mz, m.p) - 5) && lineDist(mx, mz, m.p) < 20)) f = 3;
     return f;
@@ -318,6 +319,9 @@ for (const [k] of steps) {
 const { ShapeUtils, Vector2 } = await import('three'); let split; { const ar = (r) => { let a = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; a += p[0] * q[1] - q[0] * p[1]; } return Math.abs(a / 2); };
   const okTri = (rings) => { const cs = rings.map((r) => r.map((p) => new Vector2(p[0], p[1]))), want = ar(rings[0]) - rings.slice(1).reduce((a, r) => a + ar(r), 0); let got = 0; try { const t = ShapeUtils.triangulateShape(cs[0], cs.slice(1)), f = cs.flat(); for (const [a, b, c] of t) got += Math.abs((f[b].x - f[a].x) * (f[c].y - f[a].y) - (f[b].y - f[a].y) * (f[c].x - f[a].x)) / 2; } catch { return false; } return Math.abs(got - want) < Math.max(0.05, want * 0.002); };
   let bad = 0; split = (p, d) => { const rings = p.map((r) => { const o = []; for (let i = 0; i < r.length; i += 2) o.push([r[i] / 100, r[i + 1] / 100]); return o; }); if (okTri(rings)) return [p]; if (d > 9) { bad++; return [p]; } const xs = rings[0].map((q) => q[0]), zs = rings[0].map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), h = x1 - x0 > z1 - z0, f = 0.47, mx = x0 + (x1 - x0) * f, mz = z0 + (z1 - z0) * f, G = rings.map((r, i) => { const o = toC(r); if (Clip.Clipper.Orientation(o) !== (i === 0)) o.reverse(); return o; }); return [h ? rect(x0 - 1, z0 - 1, mx + 0.01, z1 + 1) : rect(x0 - 1, z0 - 1, x1 + 1, mz + 0.01), h ? rect(mx - 0.01, z0 - 1, x1 + 1, z1 + 1) : rect(x0 - 1, mz - 0.01, x1 + 1, z1 + 1)].flatMap((c) => exp(inter(G, [c])).flatMap((q) => split(q, d + 1))); };
+  { // Schlusskontrolle: was trotz allem keine Fläche hat, wird Wiese (Grünfläche) oder Hof
+    const back = (p) => p.map((r, i) => { const o = []; for (let j = 0; j < r.length; j += 2) o.push([r[j] / 100, r[j + 1] / 100]); const c = toC(o); if (Clip.Clipper.Orientation(c) !== (i === 0)) c.reverse(); return c; });
+    let rest = [rect(X0, Z0, X1, Z1)]; for (const k in ground) for (let i = 0; i < ground[k].length; i += 400) rest = sub(rest, ground[k].slice(i, i + 400).flatMap(back)); rest = clean(sub(rest, solidGround), 0.15); let A = 0; for (const r of fromC(rest)) A += ar(r); console.log('ohne Boden m²', A.toFixed(0), rest.length); ground.grass.push(...exp(inter(rest, greenU))); ground.yard.push(...exp(sub(rest, greenU))); }
   for (const k in ground) if (k !== 'water') ground[k] = ground[k].flatMap((p) => split(p, 0)); console.log('nicht zerlegbar', bad); }
 
 clock('Boden');

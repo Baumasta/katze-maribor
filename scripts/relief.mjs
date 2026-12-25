@@ -40,7 +40,8 @@ export function relief([X0, Z0, X1, Z1], river, flats, pins, wood) {
   for (const q of flats) if (q.y === undefined) { let a = 0, n = 0; for (let k = 0; k < H.length; k++) if (q.d(x0 + (k % w) * CELL, z0 + Math.floor(k / w) * CELL) === 0) { a += H[k]; n++; } q.y = Math.round((a / n - 0.3) * 10) / 10; }
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = x0 + i * CELL, z = z0 + j * CELL, k = j * w + i;
     for (const [px, pz, r, y, b = 26, hx = 0] of pins) { const d = hyp(Math.max(0, Math.abs(x - px) - hx), z - pz), t = 1 - sm(r, r + b, d); if (t > 0) H[k] += (y - H[k]) * t; }
-    for (const q of flats) { const d = q.d(x, z), t = 1 - sm(12.5, 60, d); if (t > 0) H[k] += (q.y - H[k]) * t; } }
+    const D = flats.map((q) => q.d(x, z)); // liegen zwei Teiche nahe beisammen, gilt der nähere; das Gefälle bleibt im Streifen dazwischen
+    for (const [n, q] of flats.entries()) { const d = D[n], o = Math.min(...D.filter((_, m) => m !== n)), w = 0.5 + Math.max(0, Math.min(d, o) - 7), t = (1 - sm(12.5, 60, d)) * (d === 0 ? 1 : sm(-w, w, o - d)); if (t > 0) H[k] += (q.y - H[k]) * t; } }
   return { x0, z0, w, h, c: CELL, H };
 }
 /** Höhe im Raster: jede Zelle besteht aus zwei Dreiecken (Teilung von rechts oben nach links unten) – gleich wie im Spiel */
