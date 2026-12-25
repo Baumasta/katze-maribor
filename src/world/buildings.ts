@@ -1,3 +1,4 @@
+import { Shade } from './shade';
 import { Geo, L, RGB, rgb, V3, WHITE } from './geo';
 import { hash2, lerp } from '../util';
 import type { Collision, Facet } from '../collision';
@@ -22,7 +23,7 @@ function seatOf(e: string, rings: number[][]) {
 }
 /** Grundhöhen der zuletzt gebauten Häuser [Höhe, Ring], für Geschäftsfronten */
 export const seats: [number, number[]][] = [];
-export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, fronts: number[][] = []) {
+export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, fronts: number[][] = [], sh?: Shade) {
   for (const b of list) { yield;
     const rings = b.p.map((r) => r.map((v) => v / 100)), H = b.h / 100, m = (b.m ?? 0) / 100, r0 = rings[0], seat = seatOf(b.e, rings), Y = seat.y; g.H = D.H = null; g.lift = D.lift = col.lift = Y; seats.push([Y, r0]);
     { const lo = m ? m : seat.lo - Y - 0.4; if (b.rf && b.rv) { const v = b.rv, F: Facet[] = []; let mx = 0; for (let i = 2; i < v.length; i += 3) mx = Math.max(mx, v[i] / 100); for (const f of b.rf) { const P = f.map((k) => [v[k * 3] / 100, v[k * 3 + 1] / 100, v[k * 3 + 2] / 100]); let nx = 0, ny = 0, nz = 0, X = 0, Y1 = 0, Z = 0; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; nx += (p[2] - q[2]) * (p[1] + q[1]); ny += (p[1] - q[1]) * (p[0] + q[0]); nz += (p[0] - q[0]) * (p[2] + q[2]); X += p[0] / P.length; Z += p[1] / P.length; Y1 += p[2] / P.length; }); if (Math.abs(ny) < 1e-4) continue; const a = -nx / ny, c = -nz / ny; F.push({ r: P.flatMap((p) => [p[0], p[1]]), a, b: c, c: H + Y1 - a * X - c * Z }); } col.poly(rings, lo, H + mx, 0, F, H); } else col.poly(rings, lo, H); }
@@ -45,6 +46,7 @@ export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, f
         const P = (s: number, y: number, d: number): V3 => [bx - dx * s + nx * d, y, bz - dz * s + nz * d];
         const shelf = (e0: number, e1: number, d: number, b0: number, t0: number, top: number) => { const a = Math.atan2(nx, nz), w = (e1 - e0) / 2, box = (s: number, q: number, hx: number, hz: number, y0: number, y1: number, f = 0) => { const c = P(s, 0, q); col.box(c[0], c[2], hx, hz, a, y0, y1, f); }; box(e0 + w, d / 2, w, d / 2, b0, t0); box(e0 + w, d - 0.035, w, 0.035, t0, top, 1); for (const s of [e0 + 0.03, e1 - 0.03]) box(s, d / 2, 0.03, d / 2, t0, top, 1); }; // Balkon begehbar
         const strip = (y0: number, y1: number, d: number, l: number, c: RGB, sc = 2) => { const f = Math.min(0.045, d * 0.7), yf = y1 - f; /* Fase */ g.quad(P(-d, y0, d), P(len + d, y0, d), P(len + d, yf, d), P(-d, yf, d), l, c, [0, y0 / sc, len / sc, y1 / sc]); g.quad(P(-d, yf, d), P(len + d, yf, d), P(len + d, y1, 0), P(-d, y1, 0), l, c, [0, 0, len / sc, d / sc]); if (y0 > 0.1) g.quad(P(-d, y0, 0), P(len + d, y0, 0), P(len + d, y0, d), P(-d, y0, d), l, mul(c, 0.8), [0, 0, len / sc, d / sc]); };
+        if (len > 0.4 && f !== '2') sh?.wall(bx, bz, ax, az, nx, nz, m === 0, b.c === 'h24' && nx < -0.9 ? 0 : b.s === 0 && !(f === '1') && len >= 1.5 && !isSchool(b.c) ? H - 0.42 : H, Y);
         if (b.c === 'h24' && nx < -0.9 && len > 8) { buildHouse24(g, P, len, H, tint, col, { bx, bz, dx, dz, nx, nz }); continue; }
         if (m === 0) { const T = relief.cuts(bx, bz, ax, az), gy = (s: number) => relief.h(bx - dx * s, bz - dz * s) - Y; for (let k = 1; k < T.length; k++) { const s0 = T[k - 1] * len, s1 = T[k] * len, y0 = gy(s0), y1 = gy(s1); if (Math.min(y0, y1) < -0.02) g.quad(P(s0, Math.min(0, y0) - 0.25, 0.05), P(s1, Math.min(0, y1) - 0.25, 0.05), P(s1, 0.02, 0.05), P(s0, 0.02, 0.05), L.concrete, mul(STONE, 0.92), [s0 / 2, y0 / 2, s1 / 2, 0]); } } // Sockelmauer am Hang
         if (isSchool(b.c)) { schoolEdge(g, D, col, b, m, H, bx, bz, ax, az, once); continue; }
