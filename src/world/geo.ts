@@ -11,7 +11,7 @@ export const WHITE: RGB = [1, 1, 1];
 export class Geo {
   /** Gelände, dem jeder Punkt folgt */ H: Relief | null = null; /** feste Zusatzhöhe (Haus auf seiner Grundhöhe) */ lift = 0;
   p: number[] = []; n: number[] = []; u: number[] = []; c: number[] = []; i: number[] = [];
-  v(p: V3, n: V3, u: number, v: number, l: number, c: RGB) { this.p.push(p[0], p[1] + this.lift + (this.H ? this.H.h(p[0], p[2]) : 0), p[2]); this.n.push(n[0], n[1], n[2]); this.u.push(u, v, l); this.c.push(c[0], c[1], c[2]); return this.p.length / 3 - 1; }
+  v(p: V3, n: V3, u: number, v: number, l: number, c: RGB) { this.p.push(p[0], p[1] + this.lift + (this.H ? this.H.h(p[0], p[2]) : 0), p[2]); this.n.push(n[0], n[1], n[2]); this.u.push(u, v, l + (p[1] > -1 && p[1] < 58 ? 0.4 - Math.max(0, p[1]) / 150 : 0)); /* Nachkomma = Höhe über dem Boden, für Schmutz am Sockel */ this.c.push(c[0], c[1], c[2]); return this.p.length / 3 - 1; }
   /** Viereck a,b,c,d gegen den Uhrzeigersinn; uv von (u0,v0) bis (u1,v1) */
   quad(a: V3, b: V3, c: V3, d: V3, l: number, col: RGB, uv: [number, number, number, number] = [0, 0, 1, 1], colB?: RGB) {
     const x1 = b[0] - a[0], y1 = b[1] - a[1], z1 = b[2] - a[2], x2 = d[0] - a[0], y2 = d[1] - a[1], z2 = d[2] - a[2];

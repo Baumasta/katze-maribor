@@ -23,3 +23,5 @@ S.lights_fragment_end += `
 S.emissivemap_fragment += '\n#ifndef GLOWS\n totalEmissiveRadiance*=uE[3].y;\n#endif\n';
 S.lights_lambert_pars_fragment = '#define LAMBERT\n' + S.lights_lambert_pars_fragment;
 for (const k of ['lambert', 'phong', 'standard', 'physical', 'basic', 'depth', 'points']) if ((THREE.ShaderLib as any)[k]) (THREE.ShaderLib as any)[k].uniforms.uE = uE;
+// Farbstimmung: Schatten etwas kühler, Lichter etwas wärmer, wenig mehr Kontrast
+S.tonemapping_fragment += '\n{ float gl=dot(gl_FragColor.rgb,vec3(.3,.59,.11)); gl_FragColor.rgb*=mix(vec3(.95,.985,1.06),vec3(1.025,1.,.965),smoothstep(.03,.5,gl))*(.955+.075*smoothstep(.0,.35,gl)); }\n';

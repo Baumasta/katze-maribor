@@ -9,7 +9,7 @@ const T = {
   home: ['Zurück zum Start', 'Back to start', 'Nazaj na začetek'],
   fps: ['Bildrate anzeigen', 'Show frame rate', 'Pokaži število sličic'],
   gfx: ['Grafik', 'Graphics', 'Grafika'],
-  q0: ['Niedrig', 'Low', 'Nizka'], q1: ['Mittel', 'Medium', 'Srednja'], q2: ['Hoch', 'High', 'Visoka'],
+  q0: ['Niedrig', 'Low', 'Nizka'], q1: ['Mittel', 'Medium', 'Srednja'], q2: ['Hoch', 'High', 'Visoka'], q3: ['Sehr hoch', 'Very high', 'Zelo visoka'],
   auto: ['Auto', 'Auto', 'Samodejno'], now: ['derzeit', 'currently', 'trenutno'],
   help1: ['Linker Daumen: laufen (weiter ausschlagen = schneller). Rechter Daumen: umsehen.', 'Left thumb: move (push further = faster). Right thumb: look around.', 'Levi palec: hoja (dlje potisneš = hitreje). Desni palec: pogled naokrog.'],
   help2: ['An dicken Bäumen erscheint „Klettern“: bis zu 10 m hinauf, oben „Auf den Ast“, dann springen. In Teiche und Drau einfach hineingehen: Die Katze schwimmt.', 'Next to thick trees a “Climb” button appears: up to 10 m high, then “Onto branch” and jump. Just walk into the ponds or the Drava: the cat can swim.', 'Ob debelih drevesih se pokaže gumb »Plezaj«: do 10 m visoko, nato »Na vejo« in skok. V ribnike in Dravo kar zakorakaj: mačka zna plavati.'],

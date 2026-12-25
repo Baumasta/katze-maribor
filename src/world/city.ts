@@ -1,3 +1,4 @@
+import { loadPhotos, photo } from './photo';
 import './env';
 import { lamps } from './props';
 import * as THREE from 'three';
@@ -26,15 +27,21 @@ import { Field, Kit } from './field';
 /** Jede Kachel ist eine eigene Datei und wird erst geholt, wenn die Katze in ihre Nähe kommt */
 const files = import.meta.glob('../data/tiles/*.json') as Record<string, () => Promise<{ default: any }>>;
 const LISTS = ['buildings', 'trees', 'cars', 'props', 'walls', 'gates', 'plants', 'bridges', 'stairs', 'pitches', 'pav', 'fountains', 'jets', 'dash', 'shops', 'bits'];
-const NEAR = [250, 310, 360], SLACK = 90; // m je Grafikstufe: laden; erst SLACK weiter weg wieder freigeben
+const NEAR = [250, 310, 360, 420], SLACK = 90; // m je Grafikstufe: laden; erst SLACK weiter weg wieder freigeben
 interface Tile { key: string; i: number; j: number; load: () => Promise<any>; state: 0 | 1 | 2 | 3; job?: Promise<void>; data?: any; gen?: Generator; objs: THREE.Object3D[]; fine?: THREE.Object3D; /** für Spielereien: Tische, Marktstände [x, z, Winkel], geparkte Autos */ near?: { tables: number[][]; stalls: number[][]; cars: number[][] } }
 
 /** Stadt aus Kacheln: Laden im Hintergrund, Aufbau in kleinen Häppchen je Bild, Freigabe in der Ferne */
 export class City {
   group = new THREE.Group(); col = new Collision(base.tile); fields: Field[] = []; sky = buildSky(); hills = buildHills(); grass: Grass; park: PolyIndex; streets: { name: string; p: number[] }[]; base: any = base;
   far = new Far(base); spray = new Spray(); tiles: Tile[] = []; private kits: Kit[]; mat: THREE.Material; private mark: THREE.Material; private keep = false; private wait = 0; private rails: THREE.Object3D[] = [];
+  private tex!: THREE.DataArrayTexture; private aniso = 1; private since = 0;
+  /** Oberflächen je Grafikstufe: Niedrig bleibt beim gezeichneten Material; sonst Fotos nach dem Start nachladen und einblenden */
+  look(q: number, on: boolean) {
+    const d = q ? 1 : 0; for (const m of [this.mat, this.mark]) if (m.defines!.DETAIL !== d) { m.defines!.DETAIL = d; m.needsUpdate = true; } if (!q) return;
+    if (on) this.since++; if (this.since > 45) { const big = q > 1 && ((navigator as any).deviceMemory ?? 4) >= 6; void loadPhotos(this.tex, big ? 1024 : 512, this.aniso); } if (photo.ready && photo.uPh.value < 1) photo.uPh.value = Math.min(1, photo.uPh.value + 0.03);
+  }
   constructor(aniso: number) {
-    const mat = (this.mat = worldMaterial(buildTextures(aniso))), mm = (this.mark = mat.clone()); mm.onBeforeCompile = mat.onBeforeCompile; mm.polygonOffset = true; mm.polygonOffsetFactor = -2; mm.polygonOffsetUnits = -4;
+    const mat = (this.mat = worldMaterial((this.tex = buildTextures((this.aniso = aniso))))), mm = (this.mark = mat.clone()); mm.onBeforeCompile = mat.onBeforeCompile; mm.defines = { ...mat.defines }; mm.polygonOffset = true; mm.polygonOffsetFactor = -2; mm.polygonOffsetUnits = -4;
     this.park = new PolyIndex(base.park.map((p) => p.map((r) => r.map((v) => v / 100)))); this.streets = base.streets.map((s: any[]) => ({ name: s[0], p: s.slice(1) }));
     this.kits = [treeKit(mat), carKit(mat), propKit(mat), bitKit(mat, mm), fenceKit(mat), gateKit(mat), plantKit(mat)]; this.fields = this.kits.flatMap((k) => k.fields); for (const f of this.fields) this.group.add(...f.meshes);
     this.grass = new Grass(this.col, this.park); this.group.add(this.sky, this.hills, this.grass.mesh, this.grass.flowers);

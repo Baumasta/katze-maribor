@@ -3,6 +3,7 @@ import { rgb, RGB, WHITE } from '../world/geo';
 import { clamp, damp, smooth, wrapPi } from '../util';
 import type { Collision } from '../collision';
 import { Body, Swarm } from './swarm';
+import { fineMan } from './man';
 import { BOT, HAIR, SKIN, TOP, manGeo, type People } from './people';
 /** Schulkinder auf dem Vorplatz: frei erfunden. Unterricht und Pause wechseln (Glocke), nach 17 Uhr und nachts leer. */
 type Do = 'go' | 'run' | 'talk' | 'hop' | 'sit' | 'home' | 'leave';
@@ -23,7 +24,7 @@ export class Pupils {
   group = new THREE.Group(); kids: Kid[] = []; private sw: Swarm[]; private bag: Swarm; private seen: number[][] | null = null; private clock = 0; pause = true; private was = false; private warm = true; private noise = 2; snd = (_k: string, _x: number, _z: number, _g?: number) => {};
   constructor(private col: Collision, private people: People) {
     const b = new Body(); b.set(1, WHITE, [0, 0, 0, 0]).loft([[0, 1.06, -0.19, 0.13, 0.075], [0, 1.12, -0.2, 0.155, 0.095], [0, 1.36, -0.19, 0.15, 0.09], [0, 1.46, -0.17, 0.1, 0.06]], 9); b.set(1, [0.72, 0.72, 0.72]).loft([[0, 1.09, -0.29, 0.1, 0.035], [0, 1.24, -0.29, 0.1, 0.035]], 8); for (const s of [-1, 1]) b.set(0, rgb('#2a2c32')).loft([[s * 0.1, 1.4, -0.12, 0.018, 0.018], [s * 0.115, 1.475, 0.0, 0.02, 0.014], [s * 0.115, 1.38, 0.115, 0.02, 0.012], [s * 0.125, 1.18, 0.125, 0.018, 0.01], [s * 0.15, 1.1, -0.06, 0.014, 0.014]], 5); b.set(2, WHITE).quad([-0.09, 1.3, -0.292], [0.09, 1.3, -0.292], [0.09, 1.33, -0.29], [-0.09, 1.33, -0.29]);
-    this.sw = [0, 1].map((k) => new Swarm(manGeo(k), people.mat, 24)); this.bag = new Swarm(b.build(), people.mat, 40); this.group.add(...this.sw.map((s) => s.mesh), this.bag.mesh); }
+    this.sw = [0, 1].map((k) => new Swarm(manGeo(k), people.mat, 24)); this.sw.push(...[0, 1].map((k) => new Swarm(fineMan(k), people.matF, 16))); this.bag = new Swarm(b.build(), people.mat, 40); this.group.add(...this.sw.map((s) => s.mesh), this.bag.mesh); }
   /** Katze ist im Haus: Kinder gehen drinnen ihren Wegen nach */ hall = false;
   setInside(on: boolean) { this.hall = on; N = on ? HALL : YARD; SEAT = on ? HSEAT : YSEAT; this.seen = null; this.kids.length = 0; this.warm = true; this.was = on; if (on) this.pause = true; }
   /** Trick „High Five“: nächstes Kind mit freiem Weg herbitten */
@@ -61,7 +62,7 @@ export class Pupils {
       if (!k.sit) for (const o of K) { if (o === k || o.sit) continue; const a = k.x - o.x, b = k.z - o.z, D = Math.hypot(a, b); if (D < 0.5 && D > 0.001) { const q = ((0.5 - D) * dt * 2) / D, X = k.x + a * q, Z = k.z + b * q; if (this.free(X, Z, 0.16)) { k.x = X; k.z = Z; } } }
       const w = wrapPi(face - k.yaw); k.yaw = wrapPi(k.yaw + clamp(w, -1.2, 1.2) * dt * (k.do === 'run' ? 8 : 6)); k.v = damp(k.v, Math.abs(w) > 1.1 ? v * 0.25 : v, 6, dt); const st = k.v * dt, X = k.x + Math.sin(k.yaw) * st, Z = k.z + Math.cos(k.yaw) * st; if (st > 0 && !k.sit) { if ((Math.hypot(cat.x - X, cat.z - Z) > 0.42 || Math.hypot(cat.x - X, cat.z - Z) > d) && (this.free(X, Z, 0.16) || !this.free(k.x, k.z, 0.16) || k.path.length < 2)) { k.x = X; k.z = Z; } else { k.v = 0; if ((k.stuck += dt) > 3) { k.path = []; k.do = k.do === 'home' || k.do === 'leave' ? k.do : 'talk'; k.t = 0.1; } } }
       k.y = damp(k.y, this.col.ground(k.x, k.z), 14, dt); k.ph += (st * 4.4) / k.s; k.amp = damp(k.amp, clamp(k.v / (1.15 * k.s), 0, 1.5), 7, dt); k.seat = damp(k.seat, k.sit, 6, dt); const bob = k.sit ? 0 : Math.abs(Math.cos(k.ph)) * 0.02 * k.amp - 0.02 * k.amp, y = k.y + bob + hop - (k.seat > 0.01 ? (0.87 * k.s - 0.45) * k.seat : 0.4 * k.s * k.low), an = k.seat > 0.01 ? k.seat : k.low > 0.01 ? k.low + smooth(0.3, 1, k.low) : 0;
-      this.sw[k.kind].put(k.x, y, k.z, k.yaw, k.s, k.ph, k.amp, an, 1.26, k.cols); if (k.bagOn) this.bag.put(k.x, y, k.z, k.yaw, k.s, 0, 0, an, 1, k.bag);
+      this.sw[k.kind + (P.fine && d < 12 ? 2 : 0)].put(k.x, y, k.z, k.yaw, k.s, k.ph, k.amp, an, 1.26, k.cols); if (k.bagOn) this.bag.put(k.x, y, k.z, k.yaw, k.s, 0, 0, an, 1, k.bag);
     }
     if (K.some((k) => k.gone)) this.kids = K.filter((k) => !k.gone); for (const s of this.sw) s.end(); this.bag.end();
     if ((this.noise -= dt) < 0 && K.length > 2) { const k = pick(K); this.noise = 0.5 + Math.random() * (24 / K.length); this.snd('kid', k.x, k.z, k.do === 'run' ? 1 : 0.6); }

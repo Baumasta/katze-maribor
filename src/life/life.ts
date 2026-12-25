@@ -12,9 +12,9 @@ import { Env, Toys } from './toys';
 import { Pupils } from './pupils';
 import { CURB } from '../collision';
 /** Höchstzahlen je Grafikstufe: Fußgänger, Autos, Busse, Räder, Tauben */
-const COUNT = [[9, 5, 1, 2, 8], [18, 9, 1, 4, 15], [30, 13, 2, 6, 25]];
+const COUNT = [[9, 5, 1, 2, 8], [18, 9, 1, 4, 15], [30, 13, 2, 6, 25], [36, 15, 3, 7, 30]];
 /** Hunde und andere Katzen je Grafikstufe */
-const PETS = [[1, 1], [2, 2], [3, 3]];
+const PETS = [[1, 1], [2, 2], [3, 3], [4, 3]];
 /** Alles, was sich außer der Katze bewegt; simuliert nur in ihrem Umkreis */
 export class Life {
   fx = new Fx(); mice: Mice; toys: Toys; env: Env = { night: 0, rain: 0, snow: 0 }; group = new THREE.Group(); ponds: PondLife[]; traffic: Traffic; people: People; doves: Doves; pupils: Pupils; hour = 13; river: RiverLife | null = null; cats: Strays; /** Tierlaute und Begrüßung, von main.ts belegt */ sound = (_k: 'meow' | 'chirrup' | 'bark', _x: number, _z: number, _p: number) => {}; hello = (_name: string) => {}; private lx = 0; private lz = 0;
@@ -28,10 +28,10 @@ export class Life {
   setInside(on: boolean, holes: [number, number, number, boolean][] | null = null) { this.inside = on; for (const g of this.group.children) if (g !== this.toys.group && g !== this.mice.group && g !== this.fx.points && g !== this.pupils.group) g.visible = !on; this.pupils.setInside(on); this.mice.clear(); this.mice.fixed = on ? holes : null; this.toys.setInside(on); }
   /** Andrang je nach Tageszeit und Wetter */ crowd = 1;
   update(dt: number, cat: Cat, q: number) {
-    if (this.inside) { this.city.col.dyn.length = 0; this.people.hand = null; this.pupils.update(dt, cat, 10, 0, 0, [5, 7, 9][q]); this.kidsAt(cat); this.stroke(dt, cat); this.lx = cat.x; this.lz = cat.z; this.mice.update(dt, cat, q); this.fx.update(dt); this.toys.update(dt, cat, q, this.env, 0); return; }
+    if (this.inside) { this.city.col.dyn.length = 0; this.people.hand = null; this.pupils.update(dt, cat, 10, 0, 0, [5, 7, 9, 10][q]); this.kidsAt(cat); this.stroke(dt, cat); this.lx = cat.x; this.lz = cat.z; this.mice.update(dt, cat, q); this.fx.update(dt); this.toys.update(dt, cat, q, this.env, 0); return; }
     const k = this.crowd, c = COUNT[q].map((v, i) => Math.round(v * (i === 2 ? 1 : i === 1 ? 0.5 + 0.5 * k : k))), vx = dt > 0 ? (cat.x - this.lx) / dt : 0, vz = dt > 0 ? (cat.z - this.lz) / dt : 0, jump = Math.hypot(vx, vz) > 14; this.lx = cat.x; this.lz = cat.z;
-    for (const p of this.ponds) { p.density = [0.5, 0.8, 1][q]; p.group.position.y = p.pond.y; p.update(dt, cat.x, cat.z, cat.y - p.pond.y, cat.v, cat.swim); }
-    this.river?.update(dt, cat.x, cat.z); this.people.update(dt, cat, this.cam, c[0], PETS[q][0], this.traffic.movers); this.pupils.update(dt, cat, this.hour, this.env.night, Math.max(this.env.rain, this.env.snow * 0.3), [9, 15, 22][q]); if (jump) { this.cats.refresh(); if (Math.hypot(vx, vz) * dt > 25) this.mice.clear(); } this.mice.update(dt, cat, q); this.fx.update(dt); this.cats.update(dt, cat, this.cam, PETS[q][1], q); this.traffic.update(dt, { x: cat.x, z: cat.z, y: cat.y, vx: jump ? 0 : vx, vz: jump ? 0 : vz, free: !cat.aloft }, this.people.road, this.cam, [c[1], c[2], c[3]]); this.doves.update(dt, cat, c[4]);
+    for (const p of this.ponds) { p.density = [0.5, 0.8, 1, 1][q]; p.group.position.y = p.pond.y; p.update(dt, cat.x, cat.z, cat.y - p.pond.y, cat.v, cat.swim); }
+    this.river?.update(dt, cat.x, cat.z); this.people.fine = q > 0; this.people.update(dt, cat, this.cam, c[0], PETS[q][0], this.traffic.movers); this.pupils.update(dt, cat, this.hour, this.env.night, Math.max(this.env.rain, this.env.snow * 0.3), [9, 15, 22, 24][q]); if (jump) { this.cats.refresh(); if (Math.hypot(vx, vz) * dt > 25) this.mice.clear(); } this.mice.update(dt, cat, q); this.fx.update(dt); this.cats.update(dt, cat, this.cam, PETS[q][1], q); this.traffic.fine = q > 0; this.traffic.update(dt, { x: cat.x, z: cat.z, y: cat.y, vx: jump ? 0 : vx, vz: jump ? 0 : vz, free: !cat.aloft }, this.people.road, this.cam, [c[1], c[2], c[3]]); this.doves.update(dt, cat, c[4]);
     // bewegliche Hindernisse für die Katze
     const col = this.city.col; col.dyn.length = 0; for (const m of this.traffic.movers) if (Math.hypot(m.x - cat.x, m.z - cat.z) < m.hl + 4) { if (m.kind === 4) col.moving(m.x, m.z, 0.12, m.hl - 0.05, m.yaw, m.y, m.y + 1.75, 3); else col.moving(m.x, m.z, m.hw * 0.95, m.hl - 0.04, m.yaw, m.y + 0.1, m.y + (m.kind === 3 ? 3.1 : m.top)); }
     for (const d of this.people.dogs.list) if (Math.hypot(d.x - cat.x, d.z - cat.z) < 3) col.moving(d.x, d.z, 0.11 * d.s, 0.3 * d.s, d.yaw, d.y - CURB, d.y + 2, 3);
