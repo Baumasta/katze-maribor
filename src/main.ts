@@ -82,7 +82,7 @@ async function main() {
     if ((streetT -= dt) < 0) { streetT = 0.6; const n = indoor ? t(indoor.room(cat.x, cat.z) ?? 'pSchool') : cat.atEdge ? t('edge') : nameAt(cat.x, cat.z) || (cat.x < -125 && cat.x > -580 && cat.z < 60 && city.park.has(cat.x, cat.z) ? 'Mestni park' : ''); if (n && n !== street) say((street = n)); } if (showT > 0 && (showT -= dt) <= 0) $('street').style.opacity = '0';
     fa += raw; if (++fn >= 30) { $('fps').textContent = `${Math.round(fn / fa)} ${t('unitFps')} · ${view.r.info.render.calls} ${t('calls')} · ${Math.round(view.r.info.render.triangles / 1000)}k`; fa = fn = 0; }
   };
-  $('load').hidden = true; $('btns').hidden = false; requestAnimationFrame(frame);
+  $('load').hidden = true; $('btns').hidden = false; requestAnimationFrame(frame); setTimeout(() => void view.warm(), 60);
   if (debug) (window as any).__g = Object.assign(g, { surf, enter, leave, doors: () => { playing = true; doors(); playing = false; }, tricks, inner: () => indoor, mini, offer, tips, prog, audio, quests, weather, look, photo, pose, orbit, page, meow, names: boneIndex, view, city, life, cat, cam, rig, input, step, draw, menu, shot(p: number[], t: number[], fov = 60) { const c = view.cam; c.fov = fov; c.updateProjectionMatrix(); c.position.set(p[0], p[1], p[2]); c.lookAt(t[0], t[1], t[2]); draw(); return view.r.info.render; } });
 }
 main().catch((e) => { console.error(e); $('load').textContent = t('err') + ' ' + e.message; });

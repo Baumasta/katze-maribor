@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Geo, L, RGB, rgb, V3, WHITE } from './geo';
-import { Field, Item, Kit } from './field';
+import { Field, GHOST, Item, Kit } from './field';
 import { Collision } from '../collision';
 import { hash2 } from '../util';
 interface Kind { len: number; w: number; roof: number; belt: number; hood: number; st: [number, number][]; cab: [number, number][] }
@@ -96,7 +96,7 @@ export function buildFine(k: Kind) {
 }
 const PAINT = ['#d9dadb', '#f2f2ef', '#2a2c2f', '#6e7378', '#8e1f1e', '#24446b', '#b8bcbf', '#3d4a3f', '#c8b48c', '#4d6f8c'];
 export function carKit(mat: THREE.Material): Kit {
-  const gl = carGlass(), fields = KINDS.map((k) => { const g = build(k), f = buildFine(k), N = 22; return new Field([{ geo: f.paint, mat, max: N, tint: true, fine: true }, { geo: f.rest, mat, max: N, cast: false, fine: true }, { geo: f.glass, mat: gl, max: N, cast: false, fine: true }, { geo: g.paint, mat, max: 190, tint: true }, { geo: g.rest, mat, max: 190, cast: false }], 2.6, 0.7); }); for (const f of fields) f.drape = 1.4;
+  const gl = carGlass(), fields = KINDS.map((k) => { const g = build(k), f = buildFine(k), N = 22; return new Field([{ geo: f.paint, mat, max: N, tint: true, cast: false, fine: true }, { geo: g.paint, mat: GHOST, max: N, fine: true }, { geo: f.rest, mat, max: N, cast: false, fine: true }, { geo: f.glass, mat: gl, max: N, cast: false, fine: true }, { geo: g.paint, mat, max: 190, tint: true }, { geo: g.rest, mat, max: 190, cast: false }], 2.6, 0.7); }); for (const f of fields) f.drape = 1.4;
   return { fields, place(map, col: Collision, key) {
   const by: Item[][] = [[], [], []], up = new THREE.Vector3(0, 1, 0);
   for (const [x, z, a] of map.cars) {

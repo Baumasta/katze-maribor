@@ -2,6 +2,11 @@ import * as THREE from 'three';
 import type { Collision } from '../collision';
 import { relief } from './relief';
 const sph = new THREE.Sphere();
+/** nur im Schattenlauf sichtbar: das einfache Modell wirft den Schatten für das feine */
+export const GHOST = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); GHOST.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', 'vec4 mvPosition = vec4(0.); gl_Position = vec4(2.,2.,2.,1.);'); };
+export const SHADE = { all: false };
+/** Im Schattenlauf nur die vorderen near() Exemplare zeichnen (nahe stehen vorne): ferne werfen ohnehin keinen sichtbaren Schatten */
+export function nearShade(o: THREE.InstancedMesh, near: () => number) { let all = 0; o.onBeforeShadow = () => { all = o.count; if (!SHADE.all) o.count = Math.min(all, near()); }; o.onAfterShadow = () => { o.count = all; }; }
 export interface Lod { geo: THREE.BufferGeometry; mat: THREE.Material; max: number; tint?: boolean; cast?: boolean; depth?: THREE.Material; /** nur ab Stufe Mittel */ fine?: boolean }
 export type Item = { m: THREE.Matrix4; c?: THREE.Color };
 /** Baustein einer Objektart: Geometrie einmal, Exemplare je Kachel */
@@ -9,13 +14,13 @@ export interface Kit { fields: Field[]; place(m: any, col: Collision, key: strin
 interface Cell { x: number; y: number; z: number; r: number; n: number; mats: Float32Array; cols: Float32Array | null; pos: Float32Array }
 /** Instanzen-Feld: wählt pro Bild sichtbare Exemplare und Detailstufe aus; Exemplare kommen und gehen kachelweise */
 export class Field {
-  meshes: THREE.InstancedMesh[] = []; far = 0; n = 0; private tint: boolean; private cap = 64; private parts = new Map<string, Cell[]>();
+  meshes: THREE.InstancedMesh[] = []; far = 0; n = 0; private near: number[] = []; private tint: boolean; private cap = 64; private parts = new Map<string, Cell[]>();
   /** Länge (m), über die sich das Teil an die Neigung anschmiegt: 0 = bleibt lotrecht, negativ = vom Ursprung aus nur nach +x (Zaunfeld) */
   drape = 0;
   private seat(it: Item) { const e = it.m.elements, x = e[12], z = e[14], h = relief.h(x, z), d = this.drape; if (d) for (const k of d < 0 ? [0] : [0, 8]) { const l = Math.hypot(e[k], e[k + 2]) || 1, a = Math.abs(d) * (d < 0 ? l : 1), ux = (e[k] / l) * a, uz = (e[k + 2] / l) * a, g = d < 0 ? (relief.h(x + ux, z + uz) - h) / a : (relief.h(x + ux, z + uz) - relief.h(x - ux, z - uz)) / (2 * a); e[k + 1] += g * l; } e[13] += h; }
   constructor(public lods: Lod[], public radius: number, public cy = 1, public castR = 34) {
     this.far = Math.max(...lods.map((l) => l.max)); this.tint = lods.some((l) => l.tint);
-    for (const l of lods) { const o = new THREE.InstancedMesh(l.geo, l.mat, this.cap); o.count = 0; o.visible = false; o.frustumCulled = false; o.castShadow = l.cast ?? true; o.receiveShadow = true; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (l.tint) o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 3), 3); if (l.depth) o.customDepthMaterial = l.depth; o.matrixAutoUpdate = false; this.meshes.push(o); }
+    for (const l of lods) { const o = new THREE.InstancedMesh(l.geo, l.mat, this.cap); o.count = 0; o.visible = false; o.frustumCulled = false; o.castShadow = l.cast ?? true; o.receiveShadow = true; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (l.tint) o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 3), 3); if (l.depth) o.customDepthMaterial = l.depth; o.matrixAutoUpdate = false; const k = this.meshes.push(o) - 1; nearShade(o, () => this.near[k]); }
   }
   /** Exemplare einer Kachel; intern 30-m-Zellen, damit ganze Zellen entfallen, ohne jedes Exemplar zu prüfen */
   add(tile: string, items: Item[]) {
@@ -25,13 +30,13 @@ export class Field {
   }
   remove(tile: string) { for (const c of this.parts.get(tile) ?? []) this.n -= c.n; this.parts.delete(tile); }
   update(fr: THREE.Frustum, cam: THREE.Vector3, scale: number) {
-    const cnt = this.meshes.map(() => 0), L = this.lods, castR = this.castR * (scale < 0.6 ? 0.62 : 1); // Niedrig: Schatten reichen nur 16 m
+    const cnt = this.meshes.map(() => 0), nr = (this.near = this.meshes.map(() => 0)), L = this.lods, castR = this.castR * (scale < 0.6 ? 0.62 : 1); // Niedrig: Schatten reichen nur 16 m
     for (const cells of this.parts.values()) for (const c of cells) {
       const dc = Math.hypot(c.x - cam.x, c.z - cam.z); if (dc - c.r > this.far * scale) continue; if (dc - c.r > castR) { sph.center.set(c.x, c.y, c.z); sph.radius = c.r + this.radius * 1.5; if (!fr.intersectsSphere(sph)) continue; }
       for (let i = 0; i < c.n; i++) {
         const x = c.pos[i * 3], y = c.pos[i * 3 + 1], z = c.pos[i * 3 + 2], d = Math.hypot(x - cam.x, z - cam.z); if (d > castR) { sph.center.set(x, y, z); sph.radius = this.radius; if (!fr.intersectsSphere(sph)) continue; }
         let lo = 0, level = -1; for (let k = 0; k < L.length; k++) { const l = L[k]; if (l.fine && scale < 0.6) continue; if (d >= lo * scale && d < l.max * scale) { level = l.max; break; } if (k + 1 < L.length && L[k + 1].max !== l.max) lo = l.max; } if (level < 0) continue;
-        for (let k = 0; k < L.length; k++) if (L[k].max === level) { const o = this.meshes[k], q = cnt[k]++, a = o.instanceMatrix.array as Float32Array; for (let j = 0; j < 16; j++) a[q * 16 + j] = c.mats[i * 16 + j]; if (o.instanceColor && c.cols) { const b = o.instanceColor.array as Float32Array; b[q * 3] = c.cols[i * 3]; b[q * 3 + 1] = c.cols[i * 3 + 1]; b[q * 3 + 2] = c.cols[i * 3 + 2]; } }
+        for (let k = 0; k < L.length; k++) if (L[k].max === level) { const o = this.meshes[k], b0 = o.instanceColor && c.cols ? (o.instanceColor.array as Float32Array) : null, a = o.instanceMatrix.array as Float32Array; let q = cnt[k]++; if (d < castR + this.radius) { const f = nr[k]++; if (f < q) { a.copyWithin(q * 16, f * 16, f * 16 + 16); b0?.copyWithin(q * 3, f * 3, f * 3 + 3); q = f; } } for (let j = 0; j < 16; j++) a[q * 16 + j] = c.mats[i * 16 + j]; if (b0 && c.cols) { const b = b0; b[q * 3] = c.cols[i * 3]; b[q * 3 + 1] = c.cols[i * 3 + 1]; b[q * 3 + 2] = c.cols[i * 3 + 2]; } }
       } }
     this.meshes.forEach((o, k) => { o.count = cnt[k]; o.visible = cnt[k] > 0; if (!cnt[k]) return; o.instanceMatrix.clearUpdateRanges(); o.instanceMatrix.addUpdateRange(0, cnt[k] * 16); o.instanceMatrix.needsUpdate = true; if (o.instanceColor) { o.instanceColor.clearUpdateRanges(); o.instanceColor.addUpdateRange(0, cnt[k] * 3); o.instanceColor.needsUpdate = true; } });
   }
