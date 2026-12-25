@@ -23,6 +23,8 @@
   <button id="bJump" data-t="jump">Springen</button>
   <button id="bMeow" data-t="meow">Miau</button>
   <div id="mini" hidden><i id="mArrow" hidden>▲</i><div><b id="mText"></b><small id="mHint"></small></div><button id="mQuit" data-ta="quit">✕</button></div>
+  <div id="hunt" hidden><i id="sArrow">▲</i><div><b id="sDist"></b><small id="sHint"></small></div><button id="sQuit" data-ta="sPause">✕</button></div>
+  <div id="tale" role="dialog" hidden><small id="sWho"></small><p id="sText"></p><div class="row3"><button id="sOk" data-t="gotIt">Verstanden</button></div></div>
   <div id="combo" hidden></div>
   <div id="tricks" role="dialog" data-ta="tricks" hidden><div></div></div>
   <div id="tip" role="dialog" hidden><small id="tNo"></small><p id="tText"></p><div class="row3"><button id="tSkip" data-t="skip">Überspringen</button><button id="tNext">Weiter</button></div></div>
@@ -49,6 +51,7 @@
       <button id="bPlay" data-t="play">Spielen</button>
       <button class="sub" data-page="pgTravel" data-t="travel">Schnellreise</button>
       <button class="sub" data-page="pgGoals" data-t="goals">Aufgaben</button>
+      <button class="sub" data-page="pgStory" data-t="story">Geschichte</button>
       <button class="sub" data-page="pgMini" data-t="minis">Minispiele</button>
       <button class="sub" data-page="pgCat" data-t="myCat">Katze gestalten</button>
       <button class="sub" data-page="pgSet" data-t="settings">Einstellungen</button>
@@ -71,6 +74,12 @@
     <h3 data-t="hFriends">Katzen der Stadt</h3><div id="friends" class="tags"></div><p class="help" data-t="friendTip"></p>
     <h3 data-t="hFinds">Entdeckungen</h3><div id="finds" class="tags"></div>
     <p class="help" data-t="gInfo"></p>
+  </section>
+  <section id="pgStory" class="page" hidden>
+    <header><button class="back" data-ta="back">‹</button><h2 data-t="sTitle">Das verlorene Kätzchen</h2></header>
+    <p id="sState"></p><p id="sGoal"></p>
+    <div class="row3"><button id="sGo" class="opt">Starten</button><button id="sNew" class="opt" data-t="sDrop" hidden>Abbrechen</button></div>
+    <p class="help" data-t="sInfo"></p>
   </section>
   <section id="pgMini" class="page" hidden>
     <header><button class="back" data-ta="back">‹</button><h2 data-t="minis">Minispiele</h2></header>

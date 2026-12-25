@@ -84,6 +84,7 @@ export class Traffic {
       keep.set(key, w); const L = w === a.id ? b : a, d = w === a.id ? db : da; if (d - 0.9 < L.give) { L.give = d - 0.9; L.giveTo = w === a.id ? a : b; } }
     this.pairs = keep;
   }
+  /** Kätzchen der Geschichte: Vorrang wie die Katze */ pet: { x: number; y: number; z: number; vx: number; vz: number } | null = null;
   update(dt: number, cat: { x: number; z: number; y: number; vx: number; vz: number; free: boolean }, people: Obst[], cam: THREE.Camera, cnt: number[]) {
     this.time += dt; const M = this.movers, n = [0, 0, 0]; for (const m of M) n[m.kind < 3 ? 0 : m.kind - 2]++; for (let t = 0; t < (this.warm ? 60 : 1); t++) { if (n[0] < cnt[0]) { const b = M.length; this.spawn(Math.floor(Math.random() * 3), cat.x, cat.z, cam); n[0] += M.length - b; } if (n[1] < cnt[1]) { const b = M.length; this.spawn(3, cat.x, cat.z, cam); n[1] += M.length - b; } if (n[2] < cnt[2]) { const b = M.length; this.spawn(4, cat.x, cat.z, cam); n[2] += M.length - b; } } this.warm = false;
     const quota = [cnt[0], cnt[1], cnt[2]]; if (dt > 0) this.yields();
@@ -98,6 +99,7 @@ export class Traffic {
       const cw = m.hw + 0.55, sn = Math.sin(m.yaw), cs = Math.cos(m.yaw), relevant = cat.free && Math.abs(cat.y - m.y) < 3.5 && far < reach + m.hl + 6;
       for (let d = 0; d < reach && d < D + 2; d += 0.7) { this.at(m, front + d, this.pa); const { x, z } = this.pa;
         if (relevant) { const a = Math.hypot(x - cat.x, z - cat.z), t = Math.min(0.9, d / Math.max(m.v, 2)), b = Math.hypot(x - cat.x - cat.vx * t, z - cat.z - cat.vz * t); if (a < cw || b < cw) { D = Math.min(D, Math.max(0, d - 1.1)); why = 'Katze'; if (a < cw) hard = Math.min(hard, Math.max(0, d - 0.55)); } }
+        const pt = this.pet; if (pt && Math.abs(pt.y - m.y) < 3.5) { const a = Math.hypot(x - pt.x, z - pt.z), t = Math.min(0.9, d / Math.max(m.v, 2)); if (a < cw || Math.hypot(x - pt.x - pt.vx * t, z - pt.z - pt.vz * t) < cw) { D = Math.min(D, Math.max(0, d - 1.1)); why = 'Katze'; if (a < cw) hard = Math.min(hard, Math.max(0, d - 0.55)); } }
         for (const p of people) if (Math.abs(p.y - m.y) < 3 && (Math.hypot(x - p.x, z - p.z) < m.hw + p.r + 0.3 || Math.hypot(x - p.x - p.fx, z - p.z - p.fz) < m.hw + p.r)) { D = Math.min(D, Math.max(0, d - 1.2)); why = 'Mensch'; break; }
         for (const o of M) { if (o === m || o.gone || Math.abs(o.y - m.y) > 3) continue; const R = Math.hypot(o.x - x, o.z - z); if (R > o.hl + m.hw + 1) continue; if (o.by === m && m.wait > 9 && m.id < o.id && o.v < 0.1 && R > m.hl + o.hw) continue; /* lange verkeilt: einer schiebt sich durch */ if (m.wait > 1.2 && o.v < 0.1 && m.id < o.id && this.inside(m, o)) continue; /* ineinander stehen geblieben: einer fährt heraus */ if (m.wait > 14 && o.wait > 10 && m.id < o.id && (o.why === 'Fahrzeug' || o.why === 'Vorrang')) continue; const so = Math.sin(o.yaw), co = Math.cos(o.yaw), lx = Math.abs((x - o.x) * co - (z - o.z) * so), lz = Math.abs((x - o.x) * so + (z - o.z) * co), cos = so * sn + co * cs; if (lx < m.hw * (Math.abs(cos) > 0.7 ? 0.8 : 1) + o.hw + 0.12 && lz < o.hl + 0.3) { const f = Math.max(0, d - 1.4); if (f < D) { D = f; by = o; why = 'Fahrzeug'; } } }
       }
@@ -105,6 +107,7 @@ export class Traffic {
       this.at(m, m.s + m.wb + 2, this.pa); this.at(m, m.s + m.wb + 5, this.pb); const a1 = Math.atan2(this.pb.x - this.pa.x, this.pb.z - this.pa.z), turn = Math.abs(wrapPi(a1 - m.yaw)); lim = Math.min(lim, 2.6 + (m.vmax - 2.6) * Math.max(0, 1 - turn / 0.75));
       // Katze unmittelbar am Fahrzeug oder darauf: sofort stehen
       if (cat.free && Math.abs(cat.y - m.y) < 3.5 && far < m.hl + 2) { const lx = Math.abs((cat.x - m.x) * cs - (cat.z - m.z) * sn), lz = (cat.x - m.x) * sn + (cat.z - m.z) * cs; if (lx < m.hw + 0.4 && Math.abs(lz) < m.hl + 0.55) { hard = 0; D = 0; } }
+      if (this.pet && Math.abs(this.pet.y - m.y) < 3.5) { const X = this.pet.x - m.x, Z = this.pet.z - m.z; if (Math.abs(X * cs - Z * sn) < m.hw + 0.3 && Math.abs(X * sn + Z * cs) < m.hl + 0.5) { hard = 0; D = 0; } }
       const want = Math.min(lim, Math.sqrt(2 * 2.4 * D)); m.v = m.v < want ? Math.min(want, m.v + dt * (m.kind === 4 ? 1.4 : 2.2)) : Math.max(want, m.v - dt * (D < 6 ? 7.5 : 3.5)); m.v = Math.min(m.v, hard < 98 ? Math.sqrt(2 * 9 * hard) : 99); let st = Math.min(m.v * dt, hard, D + 0.9); if (hard <= 0) { st = 0; m.v = 0; this.blockedCat++; } if (m.v < 0.05 && want < 0.05) m.v = 0; m.wait = m.v < 0.25 && m.hold <= 0 ? m.wait + dt : 0; if ((m.wait > 40 && far > 40) || (m.wait > 8 && m.why !== 'Ampel' && (far > 60 || (far > 14 && !this.seen(m, cam))))) m.gone = true;
       const y0 = m.yaw; m.s += st; m.ph += st * 2.2; this.place(m); m.lean = damp(m.lean, clamp((wrapPi(m.yaw - y0) / Math.max(dt, 1e-3)) * m.v * -0.09, -0.3, 0.3), 5, dt);
     }
