@@ -18,7 +18,7 @@ const duckGeo = (drake: boolean) => { const b = new Body(), body = rgb(drake ? '
 const COL: [string, string, string][] = [['#e0641c', '#f08a3a', '#f4e9da'], ['#e0641c', '#e0641c', '#e0641c'], ['#efe6d6', '#f6efe2', '#df4a1e'], ['#6a6a44', '#4c4f36', '#5a5a3a'], ['#e8a92c', '#f2c65a', '#e8a92c'], ['#58614a', '#3c4434', '#48503c']];
 export class PondLife {
   group = new THREE.Group(); fish: Fish[] = []; ducks: Duck[] = []; private fs: Swarm; private ds: Swarm[]; private lead: { x: number; z: number; yaw: number; t: number }[] = []; private time = 0; density = 1;
-  constructor(private pond: Pond, private spray: Spray) {
+  constructor(public pond: Pond, private spray: Spray) {
     const fm = swarmMaterial('{ float t=.5-position.z; P.x+=sin(an.x-t*4.2)*an.y*t*t; }'), dm = swarmMaterial('P=rx(P,vec3(0.,j1.xy),sin(an.x)*j1.z*an.y); if(j1.w!=0.) P=rz(P,vec3(j1.w*.07,j1.x,0.),j1.w*an.z*(.75+.75*sin(an.w)))+vec3(j1.w*an.z*.10*step(.06,abs(position.x))*(abs(position.x)-.06)*18.,0.,0.);');
     this.fs = new Swarm(fishGeo(), fm, 80, false); this.ds = [new Swarm(duckGeo(true), dm, 6), new Swarm(duckGeo(false), dm, 6)]; this.group.add(this.fs.mesh, ...this.ds.map((d) => d.mesh));
     const r = rng(4), spot = (m: number) => { for (let i = 0; i < 400; i++) { const x = pond.x0 + r() * (pond.x1 - pond.x0), z = pond.z0 + r() * (pond.z1 - pond.z0); if (pond.shore(x, z) > m) return { x, z }; } return { x: (pond.x0 + pond.x1) / 2, z: (pond.z0 + pond.z1) / 2 }; };
@@ -43,7 +43,7 @@ export class PondLife {
     for (const k of this.ducks) {
       const dx = k.x - cx, dz = k.z - cz, d = Math.hypot(dx, dz), scare = d < 2.6 + cv * 0.35 && cy < 1.5; let want = 0.0; if ((k.t -= dt) < 0) { k.t = 3 + Math.random() * 7; k.ty = k.yaw + (Math.random() - 0.5) * 2.6; k.v = 0; k.tick = Math.random() < 0.35 ? 0 : 1; } want = k.tick ? 0.22 : 0; if (scare) { k.ty = Math.atan2(dx, dz); want = d < 1.5 ? 2.6 : 0.85; if (d < 1.5) { k.flap = 1; k.t = 2.5; } } k.flap = Math.max(0, k.flap - dt * 0.8);
       k.ty = this.inward(k.x, k.z, k.ty, 1.3); k.yaw = wrapPi(k.yaw + clamp(wrapPi(k.ty - k.yaw), -1, 1) * dt * (scare ? 5 : 1.1)); k.v = damp(k.v, Math.max(want, k.flap * 2.2), 2.5, dt); let X = k.x + Math.sin(k.yaw) * k.v * dt, Z = k.z + Math.cos(k.yaw) * k.v * dt; for (const o of this.ducks) if (o !== k) { const q = Math.hypot(X - o.x, Z - o.z); if (q < 0.45) { X += ((X - o.x) / (q || 1)) * dt * 0.4; Z += ((Z - o.z) / (q || 1)) * dt * 0.4; } } if (P.shore(X, Z) > 0.55) { k.x = X; k.z = Z; } else { k.v *= 0.6; k.ty += 1; }
-      k.ph += dt * (1.6 + k.v * 5); k.y = damp(k.y, k.flap * 0.07, 6, dt); if (k.v > 0.15 && d < 18 && Math.random() < dt * (2 + k.v * 3)) ripple(k.x - Math.sin(k.yaw) * 0.05, k.z - Math.cos(k.yaw) * 0.05, 0.25 + k.flap * 0.5); if (k.flap > 0.3 && Math.random() < dt * 14) this.spray.burst(k.x, LEVEL, k.z, 3, 0.7, 1.1);
+      k.ph += dt * (1.6 + k.v * 5); k.y = damp(k.y, k.flap * 0.07, 6, dt); if (k.v > 0.15 && d < 18 && Math.random() < dt * (2 + k.v * 3)) ripple(k.x - Math.sin(k.yaw) * 0.05, k.z - Math.cos(k.yaw) * 0.05, 0.25 + k.flap * 0.5); if (k.flap > 0.3 && Math.random() < dt * 14) this.spray.burst(k.x, P.y + LEVEL, k.z, 3, 0.7, 1.1);
       if (d < 130) this.ds[k.kind].put(k.x, LEVEL - 0.012 + k.y + Math.sin(this.time * 1.7 + k.ph) * 0.003, k.z, k.yaw, k.s * 1.25, k.ph, 0.6, Math.min(1, k.flap * 1.6), this.time * 32, undefined, k.flap * 0.35);
     } for (const s of this.ds) s.end();
   }

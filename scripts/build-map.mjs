@@ -1,16 +1,18 @@
-// Wandelt maribor.osm in src/data/base.json und src/data/tiles/*.json (120-m-Kacheln) um.
+// Wandelt maribor-gross.osm in src/data/base.json und src/data/tiles/*.json (120-m-Kacheln) um.
 // Koordinaten: x = Ost, z = Süd (Norden ist -z), Einheit cm (ganzzahlig), Ursprung = Straßenpunkt vor Haus Nr. 24.
 import fs from 'node:fs';
 import Clip from 'clipper-lib';
 globalThis.self = globalThis; globalThis.window = globalThis; // straight-skeleton erwartet eine Browserumgebung
 const Sk = (await import('straight-skeleton')).default;
 const { SkeletonBuilder } = Sk;
+import { ease, relief, sampler, RIVER } from './relief.mjs';
+const T0 = Date.now(), clock = (n) => console.log(((Date.now() - T0) / 1000).toFixed(1) + ' s', n);
 
 const LAT0 = 46.56362, LON0 = 15.65162;
 const KX = 111320 * Math.cos((LAT0 * Math.PI) / 180), KY = 111132;
-const X0 = -369, X1 = 360, Z0 = -587, Z1 = 366; // Meter, dargestellter Bereich
+const X0 = -1002, X1 = 370, Z0 = -1092, Z1 = 1008; // Meter, dargestellter Bereich
 const HOUSE = [13.8, -18];
-const xml = fs.readFileSync('maribor.osm', 'utf8');
+const xml = fs.readFileSync('maribor-gross.osm', 'utf8');
 
 // ---------- Parser ----------
 const attr = (s) => { const o = {}; for (const m of s.matchAll(/([\w:]+)="([^"]*)"/g)) o[m[1]] = m[2]; return o; };
@@ -61,18 +63,25 @@ function inPoly(rings, x, z) {
 }
 const fromC = (paths) => paths.map((r) => r.map((p) => [p.X / S, p.Y / S]));
 function segDist(x, z, a, b) { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return hyp(x - a[0] - t * dx, z - a[1] - t * dz); }
-const lineDist = (x, z, l) => { let d = 1e9; for (let i = 1; i < l.length; i++) d = Math.min(d, segDist(x, z, l[i - 1], l[i])); return d; };
+/** Nachbarn in Listen, die nur wachsen: 10-m-Raster, liefert alles im Umkreis von mindestens 10 m */
+const ixs = new Map(); function nb(arr, x, z, o = 0, c = 1) { let q = ixs.get(arr); if (!q) ixs.set(arr, (q = { n: 0, m: new Map() })); for (; q.n < arr.length; q.n++) { const e = arr[q.n], k = Math.floor(e[o] / 10) * 4096 + Math.floor(e[o + 1] / 10); let a = q.m.get(k); if (!a) q.m.set(k, (a = [])); a.push(e); } const i = Math.floor(x / 10), j = Math.floor(z / 10), out = []; for (let u = i - c; u <= i + c; u++) for (let v = j - c; v <= j + c; v++) { const a = q.m.get(u * 4096 + v); if (a) out.push(...a); } return out; }
+/** Abstand zur Linie; ab 40 m genügt die Untergrenze aus dem Umriss */
+const lineDist = (x, z, l) => { if (l.length > 3) { const q = (l.bb ??= [Math.min(...l.map((p) => p[0])), Math.max(...l.map((p) => p[0])), Math.min(...l.map((p) => p[1])), Math.max(...l.map((p) => p[1]))]), e = Math.max(q[0] - x, x - q[1], q[2] - z, z - q[3]); if (e > 40) return e; } let d = 1e9; for (let i = 1; i < l.length; i++) d = Math.min(d, segDist(x, z, l[i - 1], l[i])); return d; };
 const shift = (l, o) => l.map((p, i) => { const a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], L = hyp(b[0] - a[0], b[1] - a[1]) || 1; return [p[0] - ((b[1] - a[1]) / L) * o, p[1] + ((b[0] - a[0]) / L) * o]; }); // +o = rechts in Fahrtrichtung
 function along(l, step, start = step / 2) { const out = []; let next = start, s = 0; for (let i = 1; i < l.length; i++) { const dx = l[i][0] - l[i - 1][0], dz = l[i][1] - l[i - 1][1], L = hyp(dx, dz); while (next <= s + L && L > 0) { const t = (next - s) / L; out.push([l[i - 1][0] + dx * t, l[i - 1][1] + dz * t, dx / L, dz / L]); next += step; } s += L; } return out; }
 
 // ---------- Straßen ----------
-const layers = { road: [], side: [], cycle: [], pave: [], gravel: [], water: [], pitch: [], flower: [], apron: [], bed: [], walk: [], sand: [], bank: [] };
+const layers = { road: [], side: [], cycle: [], pave: [], gravel: [], water: [], pitch: [], flower: [], apron: [], bed: [], walk: [], sand: [], bank: [], sett: [], yard: [] };
 const mainRoads = [], serviceRoads = [], slots = [], carPark = [], passages = [], marks = [];
 const push = (k, p) => { for (const q of p) layers[k].push(q); };
 const paths = [], streams = [], stepsL = [];
+// Große Brücken: waagrechte Fahrbahnplatten über dem Gelände. half = halbe Breite, road = halbe Fahrbahn, Rest erhöhter Gehweg
+const deckWay = (t, p) => (t.highway || t.railway) && t.bridge === 'yes' && p.length > 1 && hyp(p[0][0] - p.at(-1)[0], p[0][1] - p.at(-1)[1]) > 60;
+const DECK = [{ k: 'stari', a: [-432, 727], b: [-437.3, 988], half: 7.4, road: 3.6 }, { k: 'titov', a: [-53.4, 672.6], b: [-80.2, 980], half: 12.6, road: 8.6 }, { k: 'brv', a: [-471.2, 797.5], b: [-473.9, 937], half: 1.9, road: 0 }, { k: 'zelez', a: [286.9, 774], b: [278, 1030], half: 6.4, road: 0 }];
+const rails = [], isSett = (t) => /sett|cobble/.test(t.surface || '');
 const W = { secondary: 3.3, tertiary: 3.2, residential: 2.9, unclassified: 2.9, living_street: 2.6, busway: 3.3 };
 for (const w of ways.values()) {
-  const t = w.tags, h = t.highway, p = pts(w); if (t.waterway === 'stream' && t.tunnel !== 'culvert') streams.push(p); if (['footway', 'path', 'cycleway', 'pedestrian', 'steps', 'track'].includes(h) && p.length > 1 && !(t.layer < 0)) { paths.push({ p, half: h === 'pedestrian' ? 3 : 1.1 }); if (h === 'steps') stepsL.push(p); }
+  const t = w.tags, h = t.highway, p = pts(w); if (t.railway === 'rail') { rails.push(p); if (!deckWay(t, p)) push('gravel', buf(p, 1.7, 'butt')); } if (deckWay(t, p)) continue; if (t.waterway === 'stream' && t.tunnel !== 'culvert') streams.push(p); if (['footway', 'path', 'cycleway', 'pedestrian', 'steps', 'track'].includes(h) && p.length > 1 && !(t.layer < 0)) { paths.push({ p, half: h === 'pedestrian' ? 3 : 1.1 }); if (h === 'steps') stepsL.push(p); }
   if (!h || p.length < 2 || t.area === 'yes') continue;
   if (t.tunnel === 'building_passage') passages.push({ line: p, half: h === 'service' ? 1.7 : 1.3 });
   if (h in W) {
@@ -93,8 +102,8 @@ for (const w of ways.values()) {
     if (lanes >= 2 && !/living/.test(h)) marks.push({ k: 1, l: p });
   } else if (h === 'service') { push('road', buf(p, t.service === 'driveway' ? 1.6 : 2)); serviceRoads.push(p); }
   else if (h === 'cycleway') push('cycle', buf(p, 1.0));
-  else if (h === 'pedestrian') push('pave', buf(p, 3));
-  else if (h === 'footway' || h === 'steps') push(/gravel|dirt|ground|compacted|unpaved|earth/.test(t.surface || '') ? 'gravel' : t.surface === 'asphalt' && p[0][0] < -125 ? 'walk' : 'pave', buf(p, 1.1));
+  else if (h === 'pedestrian') push(isSett(t) ? 'sett' : 'pave', buf(p, 3));
+  else if (h === 'footway' || h === 'steps') push(/gravel|dirt|ground|compacted|unpaved|earth/.test(t.surface || '') ? 'gravel' : isSett(t) ? 'sett' : t.surface === 'asphalt' && p[0][0] < -125 && p[0][1] < 60 ? 'walk' : 'pave', buf(p, 1.1));
   else if (h === 'path' || h === 'track') push('gravel', buf(p, 1));
 }
 // Gegenüber Haus 24 gemeinsamer Geh-/Radweg: Gehsteig neben dem roten Radweg
@@ -105,7 +114,7 @@ push('pave', [rect(-26, -14, -7.6, 14)]); // Vorplatz IZUM
 // ---------- Flächen ----------
 const relPolys = (r) => { const o = [], i = []; for (const m of r.members) { const w = ways.get(m.ref); if (w && pts(w).length > 2 && w.nd[0] === w.nd.at(-1)) (m.role === 'inner' ? i : o).push(orient(pts(w))); } return o.length ? sub(union(o), i) : []; };
 const greens = [], fountains = [], playgrounds = [], pitches = [], parks = [], forests = [], vineyards = [], meadows = [];
-const areaKind = (t) => t.natural === 'water' ? 'water' : t.amenity === 'fountain' ? 'pave' : t.amenity === 'parking' || t.parking === 'street_side' || t.parking === 'surface' ? 'road' : t.landuse === 'flowerbed' ? 'flower' : t.natural === 'shrubbery' ? 'bed' : t.leisure === 'playground' ? null : t.leisure === 'pitch' || t.leisure === 'track' ? (t.leisure === 'track' ? 'cycle' : 'pitch') : t.highway && t.highway !== 'service' ? 'pave' : t.leisure === 'park' || t.landuse === 'grass' || t.landuse === 'meadow' || t.natural === 'grassland' || t.leisure === 'garden' ? 'green' : null;
+const areaKind = (t) => t.natural === 'water' ? 'water' : t.amenity === 'fountain' ? 'pave' : t.amenity === 'parking' || t.parking === 'street_side' || t.parking === 'surface' ? 'road' : t.landuse === 'flowerbed' ? 'flower' : t.natural === 'shrubbery' ? 'bed' : t.leisure === 'playground' ? null : t.leisure === 'pitch' || t.leisure === 'track' ? (t.leisure === 'track' ? 'cycle' : 'pitch') : t.highway && t.highway !== 'service' ? (isSett(t) ? 'sett' : 'pave') : t.leisure === 'park' || t.landuse === 'grass' || t.landuse === 'meadow' || t.natural === 'grassland' || t.leisure === 'garden' ? 'green' : null;
 const addArea = (t, polys) => {
   if (t.amenity === 'fountain') fountains.push(...polys); if (t.leisure === 'playground') playgrounds.push({ poly: polys[0], sand: 1 }); if (t.leisure === 'pitch' || t.leisure === 'track') pitches.push({ polys, track: t.leisure === 'track' });
   if (t.leisure === 'park' || t.leisure === 'garden') parks.push(...polys); if (t.landuse === 'forest') forests.push(...polys); if (t.landuse === 'vineyard') vineyards.push(...polys); if (t.landuse === 'meadow' || t.natural === 'grassland') meadows.push(...polys);
@@ -118,7 +127,7 @@ for (const g of playgrounds) { const q = grow([g.poly], 0.6); layers.road = sub(
   const cross = union([...layers.road, ...layers.cycle, ...layers.pave, ...layers.walk, ...layers.gravel]);
   push('bank', sub(union(streams.flatMap((l) => buf(l, 1.05))), cross)); push('water', sub(union(streams.flatMap((l) => buf(l, 0.6))), cross));
 }
-const pondR = fromC(union(layers.water)); push('bank', grow(union(layers.water), 0.45, Clip.JoinType.jtRound));
+layers.water = inter(union(layers.water), BOX); const pondR = fromC(layers.water); push('bank', grow(union(layers.water), 0.45, Clip.JoinType.jtRound));
 const bridges = [];
 for (const l of streams) for (const w of paths) for (let i = 1; i < l.length; i++) for (let j = 1; j < w.p.length; j++) {
   const [a, b, c, d] = [l[i - 1], l[i], w.p[j - 1], w.p[j]], r = [b[0] - a[0], b[1] - a[1]], q = [d[0] - c[0], d[1] - c[1]], k = r[0] * q[1] - r[1] * q[0]; if (Math.abs(k) < 1e-6) continue;
@@ -129,6 +138,7 @@ for (const l of streams) for (const w of paths) for (let i = 1; i < l.length; i+
 for (const n of nodes.values()) if (n.tags.leisure === 'playground' && !playgrounds.some((g) => inPoly(fromC([g.poly]), n.x, n.z))) playgrounds.push({ poly: rect(n.x - 6, n.z - 5, n.x + 6, n.z + 5) });
 for (const g of playgrounds) push('sand', grow([g.poly], -1.6));
 
+clock('Flächen');
 // ---------- Gebäude ----------
 const raw = [];
 for (const w of ways.values()) if (w.tags.building && w.tags.amenity !== 'shelter' && w.nd[0] === w.nd.at(-1)) raw.push({ id: w.id, t: w.tags, poly: [orient(pts(w))] });
@@ -190,7 +200,10 @@ for (const b of list) {
   else emit(b, b.poly, 0, b.wall);
 }
 const all = list.map((b) => ({ b, rings: fromC(b.poly) })).map((q) => { const xs = q.rings.flat().map((p) => p[0]), zs = q.rings.flat().map((p) => p[1]); return { ...q, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; });
-const hitB = (x, z, not) => { for (const q of all) if (q.b !== not && x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && inPoly(q.rings, x, z)) return q.b; return null; };
+const bG = new Map(); for (const q of all) for (let i = Math.floor((q.x0 - 20) / 20); i <= Math.floor((q.x1 + 20) / 20); i++) for (let j = Math.floor((q.z0 - 20) / 20); j <= Math.floor((q.z1 + 20) / 20); j++) { const k = i * 4096 + j; if (!bG.has(k)) bG.set(k, []); bG.get(k).push(q); }
+/** Gebäude im Umkreis von bis zu 20 m */
+const bAt = (x, z) => bG.get(Math.floor(x / 20) * 4096 + Math.floor(z / 20)) ?? [];
+const hitB = (x, z, not) => { for (const q of bAt(x, z)) if (q.b !== not && x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1 && inPoly(q.rings, x, z)) return q.b; return null; };
 const passR = fromC(passPoly);
 const outB = buildings.map((q) => {
   const { b, rings, minH } = q, top = q.top ?? b.wall;
@@ -213,13 +226,14 @@ const outB = buildings.map((q) => {
   return o;
 });
 
+clock('Gebäude');
 // ---------- Zäune, Mauern, Hecken ----------
-const inside = (x, z, m = 2) => x > X0 + m && x < X1 - m && z > Z0 + m && z < Z1 - m, bR = all;
-const nearB = (x, z, d) => bR.some((q) => x > q.x0 - d && x < q.x1 + d && z > q.z0 - d && z < q.z1 + d && (inPoly(q.rings, x, z) || q.rings.some((r) => lineDist(x, z, [...r, r[0]]) < d)));
+const inside = (x, z, m = 2) => x > X0 + m && x < X1 - m && z > Z0 + m && z < Z1 - m;
+const nearB = (x, z, d) => bAt(x, z).some((q) => x > q.x0 - d && x < q.x1 + d && z > q.z0 - d && z < q.z1 + d && (inPoly(q.rings, x, z) || q.rings.some((r) => lineDist(x, z, [...r, r[0]]) < d)));
 /** schnelle Punktabfrage über Zeilen */
 function rows(paths) { const t = new Map(); for (const r of fromC(paths)) for (let i = 0; i < r.length; i++) { const [a, b] = r[i], [c, d] = r[(i + 1) % r.length]; if (b === d) continue; for (let y = Math.floor(Math.min(b, d)); y <= Math.floor(Math.max(b, d)); y++) { if (!t.has(y)) t.set(y, []); t.get(y).push(a, b, c, d); } } return (x, z) => { const e = t.get(Math.floor(z)); let c = false; if (e) for (let i = 0; i < e.length; i += 4) if (e[i + 1] > z !== e[i + 3] > z && x < ((e[i + 2] - e[i]) * (z - e[i + 1])) / (e[i + 3] - e[i + 1]) + e[i]) c = !c; return c; }; }
-const hardU = union(['road', 'side', 'cycle', 'pave', 'gravel', 'walk', 'water'].flatMap((k) => layers[k])), hard = rows(hardU), hardFat = rows(grow(hardU, 0.3));
-const osmTrees = [...nodes.values()].filter((n) => n.tags.natural === 'tree');
+const hardU = union(['road', 'side', 'cycle', 'pave', 'sett', 'gravel', 'walk', 'water'].flatMap((k) => layers[k])), hard = rows(hardU), hardFat = rows(grow(hardU, 0.3));
+const osmTrees = [...nodes.values()].filter((n) => n.tags.natural === 'tree'), osmT = osmTrees.map((n) => [n.x, n.z]);
 const walls = [], gates = [], P2 = (l) => l.flatMap((p) => [cm(p[0]), cm(p[1])]);
 walls.push(['hedge', 110, 960, -900, 975, -420], ['hedge', 110, 980, -240, 1000, 620]); // Hecke vor Nr. 22
 for (const w of ways.values()) if (['fence', 'wall', 'hedge'].includes(w.tags.barrier)) { // echte OSM-Zäune, auf den Ausschnitt gekürzt
@@ -228,12 +242,12 @@ for (const w of ways.values()) if (['fence', 'wall', 'hedge'].includes(w.tags.ba
 function simp(l) { if (l.length < 3) return l; let m = 0, k = 0; for (let i = 1; i < l.length - 1; i++) { const d = segDist(l[i][0], l[i][1], l[0], l.at(-1)); if (d > m) { m = d; k = i; } } return m < 0.09 ? [l[0], l.at(-1)] : [...simp(l.slice(0, k + 1)), ...simp(l.slice(k)).slice(1)]; }
 const special = (x, z) => x > 8 && x < 16 && z > -40 && z < 9; // Zeile Nr. 22-26 ist von Hand gestaltet
 const allee = [...ways.values()].filter((w) => w.tags.natural === 'tree_row').map(pts);
-const okF = (x, z) => !allee.some((l) => lineDist(x, z, l) < 1.5) && inside(x, z) && !hardFat(x, z) && !nearB(x, z, 0.45) && !special(x, z) && !osmTrees.some((n) => hyp(n.x - x, n.z - z) < 0.6);
+const okF = (x, z) => !allee.some((l) => lineDist(x, z, l) < 1.5) && inside(x, z) && !hardFat(x, z) && !nearB(x, z, 0.45) && !special(x, z) && !nb(osmT, x, z).some((n) => hyp(n[0] - x, n[1] - z) < 0.6);
 /** Punktfolge (Abstand 0,5 m) in Zaunstücke zerlegen; hole = Wahrscheinlichkeit einer Schlupflücke je Punkt */
 function fence(kind, h, line, hole = 0.02, skip = () => false) { let run = []; const flush = () => { if (run.length > 2) walls.push([kind, cm(h), ...P2(simp(run))]); run = []; }; for (const [x, z] of line) { const q = run.at(-1); if (q && hyp(q[0] - x, q[1] - z) > 0.9) flush(); if (!okF(x, z) || skip(x, z)) { flush(); continue; } if (run.length > 4 && rnd() < hole) flush(); run.push([x, z]); } flush(); }
 const doors = new Map(); // Haustür je Gebäude, gleiche Regel wie in buildings.ts
 outB.forEach((o, i) => { let bl = 0; o.e.split('|').forEach((e, k) => { const r = o.p[k], n = r.length / 2; for (let j = 0; j < n; j++) if (e[j] === '3') { const a = [r[j * 2], r[j * 2 + 1]], c = [r[(j * 2 + 2) % r.length], r[(j * 2 + 3) % r.length]], l = hyp(c[0] - a[0], c[1] - a[1]); if (l > bl) { bl = l; const nb = Math.max(1, Math.round((l / 100 - 0.6) / (o.s === 0 ? 2.9 : o.s === 2 ? 3.4 : 3))), f = 1 - (Math.floor(nb / 2) + 0.5) / nb; doors.set(buildings[i].b, [(a[0] + (c[0] - a[0]) * f) / 100, (a[1] + (c[1] - a[1]) * f) / 100]); } } }); });
-const owner = (x, z, d) => { let b = null; for (const q of all) { if (q.b.small || x < q.x0 - d || x > q.x1 + d || z < q.z0 - d || z > q.z1 + d) continue; for (const r of q.rings) { const e = lineDist(x, z, [...r, r[0]]); if (e < d) { d = e; b = q.b; } } } return b && { b, d }; };
+const owner = (x, z, d) => { let b = null; for (const q of bAt(x, z)) { if (q.b.small || x < q.x0 - d || x > q.x1 + d || z < q.z0 - d || z > q.z1 + d) continue; for (const r of q.rings) { const e = lineDist(x, z, [...r, r[0]]); if (e < d) { d = e; b = q.b; } } } return b && { b, d }; };
 const villa = (b) => b.villa ??= (b.c1 ??= fromC(b.poly)[0][0])[1] < -96 && b.area < 520 && (b.lv || 2) <= 4 && !/school|univers|commercial|kinder/.test(b.t.building);
 let nGate = 0;
 for (const m of mainRoads) for (const sd of [-1, 1]) {
@@ -259,6 +273,7 @@ for (const g of playgrounds) { const l = ringOf(g.poly, -0.3); if (!l.length) co
   const c = r.reduce((a, p) => [a[0] + p[0] / r.length, a[1] + p[1] / r.length], [0, 0]), ang = Math.atan2(-b[1], b[0]), got = [], kinds = ['slide', 'swing', 'climb', 'seesaw', 'spring', 'sandbox', 'spring', 'climb'];
   const cand = []; for (let u = -20; u <= 20; u += 1) for (let v = -12; v <= 12; v += 1) cand.push([c[0] + b[0] * u - b[1] * v, c[1] + b[1] * u + b[0] * v, hyp(u, v)]); cand.sort((a, d) => a[2] - d[2]);
   for (const k of kinds) { const rad = { slide: 2.2, swing: 2, climb: 1.7, seesaw: 1.6, spring: 0.6, sandbox: 1.5 }[k]; const q = cand.find((q) => inPoly([r], q[0], q[1]) && lineDist(q[0], q[1], [...r, r[0]]) > rad + 0.7 && !hard(q[0], q[1]) && !nearB(q[0], q[1], rad + 0.5) && !osmTrees.some((n) => hyp(n.x - q[0], n.z - q[1]) < rad + 0.6) && !got.some((e) => hyp(e[0] - q[0], e[1] - q[1]) < rad + e[2] + 0.5)); if (q) { got.push([q[0], q[1], rad]); play.push([k, q[0], q[1], ang]); } } void skip; }
+clock('Zäune');
 // ---------- Bodenflächen als überschneidungsfreie Partition ----------
 const bUnion = union(list.flatMap((b) => b.poly)), solidGround = sub(bUnion, passPoly);
 const near24 = [rect(8.9, -26.2, 14.2, -10.2)], nearRow = [rect(8.9, -39, 14.6, 7.2)];
@@ -269,13 +284,15 @@ const curb = sub(inter(grow(road, 0.16, Clip.JoinType.jtRound), BOX), union([...
 let used = union([...road, ...curb]);
 const ground = { road: exp(road), curb: exp(curb) };
 const greenU = union(greens);
-const steps = [['water'], ['bank'], ['sand'], ['cycle'], ['walk'], ['pave'], ['flower'], ['bed'], ['gravel'], ['pitch'], ['side'], ['apron']];
+// Altstadt und Lent: was nicht als Grün eingetragen ist, ist gepflastert (Plätze) oder Hof
+const OLD = [orient([[-1002, 470], [-800, 440], [-640, 372], [-470, 372], [-270, 330], [20, 330], [20, 700], [-20, 800], [-440, 802], [-1002, 760]])]; push('yard', sub(OLD, greenU));
+const steps = [['water'], ['bank'], ['sand'], ['cycle'], ['walk'], ['sett'], ['pave'], ['flower'], ['bed'], ['gravel'], ['pitch'], ['side'], ['apron'], ['yard']];
 for (const [k] of steps) {
   let p = inter(union(layers[k]), BOX); if (k === 'side') p = sub(p, [...greenU, ...strip24, ...nearRow]); if (k === 'apron') p = sub(p, near24);
   p = sub(p, union([...used, ...solidGround])); ground[k] = exp(p); used = union([...used, ...p]);
 }
 { // Wiese in 60-m-Feldern: große Flächen mit vielen Löchern lassen sich sonst nicht sauber in Dreiecke zerlegen
-  const G = sub(BOX, union([...used, ...solidGround])); ground.grass = []; for (let x = X0; x < X1; x += 60) for (let z = Z0; z < Z1; z += 60) ground.grass.push(...exp(inter(G, [rect(x, z, Math.min(X1, x + 60.02), Math.min(Z1, z + 60.02))])));
+  const G = sub(BOX, union([...used, ...solidGround])); ground.grass = []; for (let z = Z0; z < Z1; z += 60) { const row = inter(G, [rect(X0, z, X1, Math.min(Z1, z + 60.02))]); for (let x = X0; x < X1; x += 60) ground.grass.push(...exp(inter(row, [rect(x, z, Math.min(X1, x + 60.02), Math.min(Z1, z + 60.02))]))); }
 }
 
 // Flächen, die sich nicht fehlerfrei in Dreiecke zerlegen lassen, so lange halbieren, bis die Flächensumme stimmt
@@ -284,43 +301,45 @@ const { ShapeUtils, Vector2 } = await import('three'); let split; { const ar = (
   let bad = 0; split = (p, d) => { const rings = p.map((r) => { const o = []; for (let i = 0; i < r.length; i += 2) o.push([r[i] / 100, r[i + 1] / 100]); return o; }); if (okTri(rings)) return [p]; if (d > 9) { bad++; return [p]; } const xs = rings[0].map((q) => q[0]), zs = rings[0].map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), h = x1 - x0 > z1 - z0, f = 0.47, mx = x0 + (x1 - x0) * f, mz = z0 + (z1 - z0) * f, G = rings.map((r, i) => { const o = toC(r); if (Clip.Clipper.Orientation(o) !== (i === 0)) o.reverse(); return o; }); return [h ? rect(x0 - 1, z0 - 1, mx + 0.01, z1 + 1) : rect(x0 - 1, z0 - 1, x1 + 1, mz + 0.01), h ? rect(mx - 0.01, z0 - 1, x1 + 1, z1 + 1) : rect(x0 - 1, mz - 0.01, x1 + 1, z1 + 1)].flatMap((c) => exp(inter(G, [c])).flatMap((q) => split(q, d + 1))); };
   for (const k in ground) if (k !== 'water') ground[k] = ground[k].flatMap((p) => split(p, 0)); console.log('nicht zerlegbar', bad); }
 
+clock('Boden');
 // ---------- Objekte ----------
-const roadR = fromC(road), waterR = fromC(union(layers.water)), hardR = fromC(union([...layers.cycle, ...layers.pave, ...layers.walk, ...layers.gravel, ...layers.sand, ...layers.pitch]));
-const trees = []; // x,z,typ,größe
-const addTree = (x, z, k, s, d = 3) => { if (inside(x, z) && !trees.some((t) => hyp(t[0] - x, t[1] - z) < d)) trees.push([x, z, k, s]); };
+const roadR = fromC(road), waterR = fromC(union(layers.water)), hardR = fromC(union([...layers.cycle, ...layers.pave, ...layers.sett, ...layers.walk, ...layers.gravel, ...layers.sand, ...layers.pitch]));
+const roadH = rows(road), trees = []; // x,z,typ,größe
+const addTree = (x, z, k, s, d = 3) => { if (inside(x, z) && !nb(trees, x, z).some((t) => hyp(t[0] - x, t[1] - z) < d)) trees.push([x, z, k, s]); };
 for (const n of nodes.values()) if (n.tags.natural === 'tree' && !nearB(n.x, n.z, 0.8)) addTree(n.x, n.z, hash(n.id) < 0.55 ? 0 : hash(n.id) < 0.8 ? 1 : 2, 0.75 + hash(n.id + 'a') * 0.45, 1.5);
-for (const w of ways.values()) if (w.tags.natural === 'tree_row') for (const [x, z] of along(pts(w), 8.5)) if (!inPoly(roadR, x, z)) addTree(x, z, 0, 0.9 + rnd() * 0.3);
+for (const w of ways.values()) if (w.tags.natural === 'tree_row') for (const [x, z] of along(pts(w), 8.5)) if (!roadH(x, z)) addTree(x, z, 0, 0.9 + rnd() * 0.3);
 // Prešernova ulica: große alte Bäume am Gehsteigrand (nicht in OSM, laut Vorgabe)
 for (let y = -50; y < 184; y += 9.2) for (const [ox, dy] of [[5.35, 0], [-3.9, 4.5]]) { const yy = y + dy + (rnd() - 0.5), x = (y > 7 ? -0.1 - (y - 7) * 0.0215 : 1.7 - (y + 61) * 0.0265) + ox; if (Math.abs(yy - 93.8) < 9 || (ox > 0 && (Math.abs(yy - 29.2) < 2.6 || Math.abs(yy - 18) < 3)) || serviceRoads.some((s) => lineDist(x, -yy, s) < 2.4) || nearB(x, -yy, 1.4)) continue; addTree(x, -yy, 0, 1.02 + rnd() * 0.25); }
 const wallSeg = walls.map((w) => { const l = []; for (let i = 2; i < w.length; i += 2) l.push([w[i] / 100, w[i + 1] / 100]); return { l, x0: Math.min(...l.map((p) => p[0])) - 1, x1: Math.max(...l.map((p) => p[0])) + 1, z0: Math.min(...l.map((p) => p[1])) - 1, z1: Math.max(...l.map((p) => p[1])) + 1 }; });
-const nearW = (x, z, d) => wallSeg.some((w) => x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && lineDist(x, z, w.l) < d);
-const zone = (polys) => { const f = rows(union(polys)); return f; }, inPark = zone(parks), inForest = zone(forests), inMeadow = zone(meadows), inVine = zone(vineyards), roadH = rows(road), hardH = rows(union([...layers.cycle, ...layers.pave, ...layers.walk, ...layers.gravel, ...layers.sand, ...layers.pitch, ...layers.flower, ...layers.bank])), hardH1 = rows(grow(union([...layers.cycle, ...layers.pave, ...layers.walk, ...layers.gravel, ...layers.sand, ...layers.pitch, ...layers.flower, ...layers.bank, ...road]), 0.9));
+const wG = new Map(); for (const w of wallSeg) for (let i = Math.floor(w.x0 / 20); i <= Math.floor(w.x1 / 20); i++) for (let j = Math.floor(w.z0 / 20); j <= Math.floor(w.z1 / 20); j++) { const k = i * 4096 + j; if (!wG.has(k)) wG.set(k, []); wG.get(k).push(w); }
+const nearW = (x, z, d) => (wG.get(Math.floor(x / 20) * 4096 + Math.floor(z / 20)) ?? []).some((w) => x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && lineDist(x, z, w.l) < d);
+const zone = (polys) => { const f = rows(union(polys)); return f; }, inPark = zone(parks), inForest = zone(forests), inMeadow = zone(meadows), inVine = zone(vineyards) , hardH = rows(union([...layers.cycle, ...layers.pave, ...layers.sett, ...layers.walk, ...layers.gravel, ...layers.sand, ...layers.pitch, ...layers.flower, ...layers.bank])), hardH1 = rows(grow(union([...layers.cycle, ...layers.pave, ...layers.sett, ...layers.walk, ...layers.gravel, ...layers.sand, ...layers.pitch, ...layers.flower, ...layers.bank, ...road]), 0.9));
 const freeT = (x, z) => inside(x, z) && !hardH1(x, z) && !nearW(x, z, 0.7) && !props0.some((q) => hyp(q[0] - x, q[1] - z) < 1);
 const props0 = [...nodes.values()].filter((n) => n.tags.amenity || n.tags.tourism || n.tags.historic).map((n) => [n.x, n.z]);
 { // Park mit großen Bäumen auffüllen, Wald auf der Piramida-Seite, Baumgürtel als Kulisse jenseits der Grenze
-  let n = 0; for (let i = 0; i < 9000 && n < 210; i++) { const x = X0 + rnd() * 260, z = Z0 + rnd() * 660; if (!inPark(x, z) || !freeT(x, z) || nearB(x, z, 5)) continue; const c = trees.length; addTree(x, z, rnd() < 0.72 ? 0 : rnd() < 0.6 ? 1 : 2, 0.95 + rnd() * 0.45, 9.5); if (trees.length > c) n++; }
-  n = 0; for (let i = 0; i < 9000 && n < 430; i++) { const x = X0 + rnd() * (X1 - X0), z = Z0 + rnd() * 235; if (!inForest(x, z) || inMeadow(x, z) || inVine(x, z) || !freeT(x, z) || nearB(x, z, 5)) continue; const c = trees.length; addTree(x, z, rnd() < 0.7 ? 0 : 1, 0.7 + rnd() * 0.5, 7.5); if (trees.length > c) n++; }
-  for (let i = 0; i < 1500; i++) { if (i % 6 === 0) { const x = X0 - 40 + rnd() * 230, z = Z1 + 4 + rnd() * 55; if (!trees.some((t) => hyp(t[0] - x, t[1] - z) < 8)) trees.push([x, z, 0, 0.8 + rnd() * 0.5]); }
-    const w = rnd() < 0.5, x = w ? X0 - 3 - rnd() * 60 : X0 - 60 + rnd() * (X1 - X0 + 60), z = w ? Z0 + rnd() * 560 : Z0 - 3 - rnd() * 60; if (!trees.some((t) => hyp(t[0] - x, t[1] - z) < 9.5)) trees.push([x, z, rnd() < 0.8 ? 0 : 1, 0.8 + rnd() * 0.5]); }
+  let n = 0; for (let i = 0; i < 60000 && n < 760; i++) { const x = -640 + rnd() * 540, z = -1040 + rnd() * 1110; if (!inPark(x, z) || !freeT(x, z) || nearB(x, z, 5)) continue; const c = trees.length; addTree(x, z, rnd() < 0.72 ? 0 : rnd() < 0.6 ? 1 : 2, 0.95 + rnd() * 0.45, 9.5); if (trees.length > c) n++; }
+  n = 0; for (let i = 0; i < 90000 && n < 3300; i++) { const x = X0 + rnd() * (X1 - X0), z = Z0 + rnd() * (Z1 - Z0); if (!inForest(x, z) || inMeadow(x, z) || inVine(x, z) || !freeT(x, z) || nearB(x, z, 5)) continue; const c = trees.length; addTree(x, z, rnd() < 0.7 ? 0 : 1, 0.7 + rnd() * 0.5, 7.5); if (trees.length > c) n++; }
+  // Kulisse jenseits der Grenze, der Fluss bleibt frei
+  for (let i = 0; i < 9000; i++) { const x = X0 - 60 + rnd() * (X1 - X0 + 120), z = Z0 - 60 + rnd() * (Z1 - Z0 + 120); if ((x > X0 - 3 && x < X1 + 3 && z > Z0 - 3 && z < Z1 + 3) || (z > 700 && z < 1000) || (z > Z1 && DECK.some((d) => Math.abs(x - d.b[0]) < 18))) continue; if (!nb(trees, x, z).some((t) => hyp(t[0] - x, t[1] - z) < 8.5)) trees.push([x, z, rnd() < 0.8 ? 0 : 1, 0.8 + rnd() * 0.5]); }
 }
 const seedBase = trees.length;
-for (let i = 0; i < 5200 && trees.length < seedBase + 360; i++) {
+for (let i = 0; i < 40000 && trees.length < seedBase + 1100; i++) {
   const x = X0 + rnd() * (X1 - X0), z = Z0 + rnd() * (Z1 - Z0);
   if (inPark(x, z) || inForest(x, z) || inVine(x, z) || !freeT(x, z) || nearB(x, z, 3.2) || mainRoads.some((m) => lineDist(x, z, m.p) < m.half + 6.5) || serviceRoads.some((m) => lineDist(x, z, m) < 3)) continue;
   addTree(x, z, [0, 1, 1, 2, 2][Math.floor(rnd() * 5)], 0.55 + rnd() * 0.4, 7);
 }
 const cars = [];
 const crossN = [...nodes.values()].filter((n) => n.tags.highway === 'crossing');
-const addCar = (x, z, a) => { if (inside(x, z, 4) && !nearB(x, z, 1.1) && !cars.some((c) => hyp(c[0] - x, c[1] - z) < (Math.abs(Math.sin(c[2] - a)) < 0.3 ? 2.3 : 3.4) || (Math.abs(Math.sin(c[2] - a)) < 0.3 && hyp(c[0] - x, c[1] - z) < 5.0 && Math.abs((x - c[0]) * Math.cos(a) - (z - c[1]) * Math.sin(a)) < 1.7))) cars.push([x, z, a]); };
+const addCar = (x, z, a) => { if (inside(x, z, 4) && !nearB(x, z, 1.1) && !nb(cars, x, z).some((c) => hyp(c[0] - x, c[1] - z) < (Math.abs(Math.sin(c[2] - a)) < 0.3 ? 2.3 : 3.4) || (Math.abs(Math.sin(c[2] - a)) < 0.3 && hyp(c[0] - x, c[1] - z) < 5.0 && Math.abs((x - c[0]) * Math.cos(a) - (z - c[1]) * Math.sin(a)) < 1.7))) cars.push([x, z, a]); };
 for (const s of slots) if (rnd() < s.fill && !mainRoads.some((m) => m.p !== s.line && lineDist(s.x, s.z, m.p) < m.half + 3.6) && !crossN.some((n) => hyp(n.x - s.x, n.z - s.z) < 5) && !serviceRoads.some((m) => lineDist(s.x, s.z, m) < 4) && !(Math.abs(s.x - 3.4) < 2 && Math.abs(s.z + 18) < 3.2)) addCar(s.x, s.z, s.a);
 for (const poly of fromC(carPark)) { // Parkplätze: Reihen quer zur längsten Kante
   let b = [1, 0, 0, poly[0]]; for (let i = 0; i < poly.length; i++) { const q = poly[(i + 1) % poly.length], L = hyp(q[0] - poly[i][0], q[1] - poly[i][1]); if (L > b[2]) b = [(q[0] - poly[i][0]) / L, (q[1] - poly[i][1]) / L, L, poly[i]]; }
-  for (let u = -120; u < 120; u += 2.7) for (let v = -90; v < 90; v += 5.6) { if (((Math.round(v / 5.6) % 3) + 3) % 3 === 0) continue; const x = b[3][0] + b[0] * u - b[1] * (v + 2.8), z = b[3][1] + b[1] * u + b[0] * (v + 2.8); if (rnd() < 0.55 && inPoly([poly], x, z) && lineDist(x, z, [...poly, poly[0]]) > 2.3 && !trees.some((t) => hyp(t[0] - x, t[1] - z) < 2.4)) addCar(x, z, Math.atan2(-b[1], b[0])); }
+  for (let u = -120; u < 120; u += 2.7) for (let v = -90; v < 90; v += 5.6) { if (((Math.round(v / 5.6) % 3) + 3) % 3 === 0) continue; const x = b[3][0] + b[0] * u - b[1] * (v + 2.8), z = b[3][1] + b[1] * u + b[0] * (v + 2.8); if (rnd() < 0.55 && inPoly([poly], x, z) && lineDist(x, z, [...poly, poly[0]]) > 2.3 && !nb(trees, x, z).some((t) => hyp(t[0] - x, t[1] - z) < 2.4)) addCar(x, z, Math.atan2(-b[1], b[0])); }
 }
 const props = []; // typ,x,z,winkel
-const roadDir = (x, z) => { let d = 1e9, r = [1, 0, 0, 0]; for (const m of mainRoads) for (let i = 1; i < m.p.length; i++) { const q = segDist(x, z, m.p[i - 1], m.p[i]); if (q < d) { d = q; const a = m.p[i - 1], b = m.p[i], L = hyp(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, t = (x - a[0]) * dx + (z - a[1]) * dz; r = [dx, dz, a[0] + dx * t, a[1] + dz * t, m.half, d]; } } return r; };
+const roadDir = (x, z) => { let d = 1e9, r = [1, 0, 0, 0]; for (const m of mainRoads) if (d > 60 || lineDist(x, z, m.p) <= d) for (let i = 1; i < m.p.length; i++) { const q = segDist(x, z, m.p[i - 1], m.p[i]); if (q < d) { d = q; const a = m.p[i - 1], b = m.p[i], L = hyp(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, t = (x - a[0]) * dx + (z - a[1]) * dz; r = [dx, dz, a[0] + dx * t, a[1] + dz * t, m.half, d]; } } return r; };
 const toRoad = (x, z) => { const r = roadDir(x, z); return Math.atan2(r[2] - x, r[3] - z); };
-const free = (x, z, d = 1.2) => inside(x, z) && !nearB(x, z, 0.35) && !trees.some((t) => hyp(t[0] - x, t[1] - z) < d) && !props.some((p) => hyp(p[1] - x, p[2] - z) < 0.7);
+const free = (x, z, d = 1.2) => inside(x, z) && !nearB(x, z, 0.35) && !nb(trees, x, z).some((t) => hyp(t[0] - x, t[1] - z) < d) && !nb(props, x, z, 1).some((p) => hyp(p[1] - x, p[2] - z) < 0.7);
 const NK = { bench: 'bench', waste_basket: 'bin', post_box: 'post', recycling: 'recycle', bicycle_parking: 'bikes', vending_machine: 'meter', drinking_water: 'fountain', shelter: 'shelter', bicycle_rental: 'bikes', binoculars: 'binocs', parcel_locker: 'meter' };
 const AK = { statue: 'statue', bust: 'bust', sculpture: 'sphere' }, HK = { memorial: 'memorial', monument: 'memorial' };
 const toPath = (x, z) => { let d = 9, r = null; for (const w of paths) for (let i = 1; i < w.p.length; i++) { const a = w.p[i - 1], b = w.p[i], q = segDist(x, z, a, b); if (q < d && q > 0.25) { d = q; const L = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / L)); r = Math.atan2(a[0] + (b[0] - a[0]) * t - x, a[1] + (b[1] - a[1]) * t - z); } } return r ?? toRoad(x, z); };
@@ -328,19 +347,20 @@ const lost = {};
 for (const n of nodes.values()) { const t = n.tags, x = n.x, z = n.z; let k = NK[t.amenity] || AK[t.artwork_type] || (t.memorial === 'obelisk' && 'obelisk') || HK[t.historic] || (t.tourism === 'information' && (t.information === 'guidepost' ? 'guide' : 'board')) || (t.man_made === 'flagpole' && 'flag') || (t.man_made === 'planter' && 'planter') || (t.man_made === 'water_well' && 'well') || (t.playground === 'structure' && 'climb') || (t.highway === 'street_lamp' && 'lamp') || (t.barrier === 'bollard' && 'bollard') || (t.emergency === 'fire_hydrant' && 'hydrant') || (t.highway === 'bus_stop' && 's_bus'); if (k && inside(x, z) && !(free(x, z, 0.6) && !(roadH(x, z) && k !== 'bollard'))) lost[k] = (lost[k] || 0) + 1; else if (k && inside(x, z)) props.push([k, x, z, t.direction && !isNaN(+t.direction) ? Math.PI - (+t.direction * Math.PI) / 180 : toPath(x, z)]); }
 const OSMP = {}; for (const p of props) OSMP[p[0]] = (OSMP[p[0]] || 0) + 1; console.log('OSM-Objekte', JSON.stringify(OSMP), 'verworfen', JSON.stringify(lost));
 props.push(...play);
-for (const w of paths) if (w.p[0][0] < -125 && w.p[0][1] < 60) for (const [x, z, dx, dz] of along(w.p, 34, 17)) { const X = x - dz * 1.5, Z = z + dx * 1.5; if (inPark(X, Z) && !hardH(X, Z) && !roadH(X, Z) && free(X, Z, 1) && !props.some((p) => p[0] === 'lamp' && hyp(p[1] - X, p[2] - Z) < 24)) props.push(['lamp', X, Z, Math.atan2(x - X, z - Z)]); }
-for (const m of mainRoads) { let s = 1; for (const [x, z, dx, dz] of along(m.p, 26, 12)) { s = -s; for (const o of [m.half + 0.7, m.half + 2.9, m.half + 5.5]) { const px = x - dz * o * s, pz = z + dx * o * s; if (!inPoly(roadR, px, pz) && !hardR.length === false && !inPoly(roadR, px + 0.3, pz) && free(px, pz, 1.6) && !props.some((p) => p[0] === 'lamp' && hyp(p[1] - px, p[2] - pz) < 17)) { props.push(['lamp', px, pz, Math.atan2(x - px, z - pz)]); break; } } } }
+for (const w of paths) if (w.p[0][0] < -125 && w.p[0][1] < 60) for (const [x, z, dx, dz] of along(w.p, 34, 17)) { const X = x - dz * 1.5, Z = z + dx * 1.5; if (inPark(X, Z) && !hardH(X, Z) && !roadH(X, Z) && free(X, Z, 1) && !nb(props, X, Z, 1, 3).some((p) => p[0] === 'lamp' && hyp(p[1] - X, p[2] - Z) < 24)) props.push(['lamp', X, Z, Math.atan2(x - X, z - Z)]); }
+for (const m of mainRoads) { let s = 1; for (const [x, z, dx, dz] of along(m.p, 26, 12)) { s = -s; for (const o of [m.half + 0.7, m.half + 2.9, m.half + 5.5]) { const px = x - dz * o * s, pz = z + dx * o * s; if (!roadH(px, pz) && !roadH(px + 0.3, pz) && free(px, pz, 1.6) && !nb(props, px, pz, 1, 2).some((p) => p[0] === 'lamp' && hyp(p[1] - px, p[2] - pz) < 17)) { props.push(['lamp', px, pz, Math.atan2(x - px, z - pz)]); break; } } } }
 props.push(['hydrant', -4.1, -13.2, Math.PI / 2], ['bench', -4.2, -23.2, -Math.PI / 2], ['bin', -4.3, -25.2, 0], ['sign', 5.2, -5.4, Math.PI]);
+clock('Objekte');
 // ---------- Pflanzen ----------
 const plants = []; // typ, x, z, größe %: 0 Schilf 1 Strauch 2 Blütenstrauch 3 hohes Gras 4 Beetblumen 5 Rebe 6 Stein
 const plant = (k, x, z, s) => plants.push([k, cm(x), cm(z), Math.round(s * 100)]);
-const clash = (x, z, d) => trees.some((t) => Math.abs(t[0] - x) < d && hyp(t[0] - x, t[1] - z) < d) || props.some((p) => hyp(p[1] - x, p[2] - z) < d + 0.5);
-const walkF = rows(grow(union([...layers.cycle, ...layers.pave, ...layers.walk, ...layers.gravel, ...layers.road]), 1.6));
+const clash = (x, z, d) => nb(trees, x, z).some((t) => Math.abs(t[0] - x) < d && hyp(t[0] - x, t[1] - z) < d) || nb(props, x, z, 1).some((p) => hyp(p[1] - x, p[2] - z) < d + 0.5);
+const walkF = rows(grow(union([...layers.cycle, ...layers.pave, ...layers.sett, ...layers.walk, ...layers.gravel, ...layers.road]), 1.6));
 for (const r of pondR) { const big = Math.abs(Clip.Clipper.Area(toC(r))) / S / S > 100; const R1 = [...r, r[0]]; for (const [x, z, dx, dz] of along(R1, big ? 0.3 : 0.9)) { if (!inside(x, z)) continue; const n = Math.sin(x * 0.35) + Math.sin(z * 0.27 + 1.3) + Math.sin((x + z) * 0.11), o = (rnd() - 0.65) * (big ? 1.5 : 0.35); if (n > (big ? 0.1 : 0.9) && !walkF(x, z)) plant(0, x - dz * o, z + dx * o, 0.7 + rnd() * 0.55); else if (rnd() < (big ? 0.3 : 0.25) && !walkF(x, z) === !walkF(x, z)) { const q = 0.15 + rnd() * 0.2; if (!hardH(x + dz * q, z - dx * q) || true) plant(6, x + dz * 0.12, z - dx * 0.12, 0.5 + rnd() * 0.8); } } }
 for (const r of fromC(union([...layers.flower, ...layers.bed]))) { const xs = r.map((p) => p[0]), zs = r.map((p) => p[1]); for (let x = Math.min(...xs); x < Math.max(...xs); x += 0.45) for (let z = Math.min(...zs); z < Math.max(...zs); z += 0.45) if (inPoly([r], x, z) && inside(x, z) && lineDist(x, z, [...r, r[0]]) > 0.15) plant(4, x + rnd() * 0.12, z + rnd() * 0.12, 0.8 + rnd() * 0.4); }
-for (const r of fromC(inter(union(vineyards), BOX))) for (let x = X0 + 2; x < -280; x += 2.8) for (let z = Z0 + 2; z < -350; z += 2.9) if (inPoly([r], x, z) && !hardH1(x, z) && !nearB(x, z, 2) && !nearW(x, z, 1) && !clash(x, z, 1.6)) plant(5, x, z, 0.95 + rnd() * 0.15);
-let nS = 0; for (let i = 0; i < 9000 && nS < 260; i++) { const x = X0 + rnd() * 260, z = Z0 + rnd() * 660; if (!inPark(x, z) || !freeT(x, z) || nearB(x, z, 1.5) || clash(x, z, 1.5)) continue; if (Math.sin(x * 0.09) + Math.sin(z * 0.08 + 2) < 0.4) continue; nS++; plant(rnd() < 0.6 ? 1 : 2, x, z, 0.8 + rnd() * 0.8); }
-nS = 0; for (let i = 0; i < 9000 && nS < 900; i++) { const w = i % 3, x = w ? X0 + rnd() * 260 : X0 + rnd() * (X1 - X0), z = w ? Z0 + rnd() * 660 : Z0 + rnd() * 250; if (!(inPark(x, z) || inMeadow(x, z) || inForest(x, z)) || !freeT(x, z) || Math.sin(x * 0.13 + 1) + Math.sin(z * 0.12) < 0.5) continue; nS++; plant(3, x, z, 0.7 + rnd() * 0.7); }
+for (const r of fromC(inter(union(vineyards), BOX))) for (let x = X0 + 2; x < X1; x += 2.8) for (let z = Z0 + 2; z < -340; z += 4) if (inPoly([r], x, z) && !hardH1(x, z) && !nearB(x, z, 2) && !nearW(x, z, 1) && !clash(x, z, 1.6)) plant(5, x, z, 0.95 + rnd() * 0.15);
+let nS = 0; for (let i = 0; i < 30000 && nS < 620; i++) { const x = -640 + rnd() * 540, z = -1040 + rnd() * 1110; if (!inPark(x, z) || !freeT(x, z) || nearB(x, z, 1.5) || clash(x, z, 1.5)) continue; if (Math.sin(x * 0.09) + Math.sin(z * 0.08 + 2) < 0.4) continue; nS++; plant(rnd() < 0.6 ? 1 : 2, x, z, 0.8 + rnd() * 0.8); }
+nS = 0; for (let i = 0; i < 40000 && nS < 3600; i++) { const w = i % 3, x = w ? -640 + rnd() * 540 : X0 + rnd() * (X1 - X0), z = w ? -1040 + rnd() * 1110 : Z0 + rnd() * 760; if (!(inPark(x, z) || inMeadow(x, z) || inForest(x, z)) || !freeT(x, z) || Math.sin(x * 0.13 + 1) + Math.sin(z * 0.12) < 0.5) continue; nS++; plant(3, x, z, 0.7 + rnd() * 0.7); }
 for (const w of wallSeg) if (w.l[0][1] < -96) for (const [x, z, dx, dz] of along(w.l, 3.6, 1.8)) { const s = rnd() < 0.5 ? 1 : -1, X = x - dz * 0.95 * s, Z = z + dx * 0.95 * s; if (rnd() < 0.55 && freeT(X, Z) && !hard(X, Z) && !nearB(X, Z, 1) && !clash(X, Z, 1.2)) plant(rnd() < 0.55 ? 1 : 2, X, Z, 0.6 + rnd() * 0.5); }
 const stepOut = stepsL.filter((l) => l.some((p) => inside(p[0], p[1]))).map((l) => P2(l));
 const goals = []; for (const q of pitches) { const r = fromC(q.polys); if (q.track) { goals.push({ t: 1, p: r.map(P2) }); continue; } let b = [1, 0, 0, 0]; const e = r[0]; for (let i = 0; i < e.length; i++) { const n = e[(i + 1) % e.length], L = hyp(n[0] - e[i][0], n[1] - e[i][1]); if (L > b[2]) b = [(n[0] - e[i][0]) / L, (n[1] - e[i][1]) / L, L, 0]; } const c = e.slice(0, 4).reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]); const wd = Math.abs(Clip.Clipper.Area(q.polys[0])) / S / S / b[2]; goals.push({ c: P2([c]), d: [+b[0].toFixed(4), +b[1].toFixed(4)], L: cm(b[2]), W: cm(wd), ball: b[2] < 28 ? 1 : 0 }); }
@@ -349,9 +369,10 @@ const zebra = []; // x,z,dx,dz,halbeBreite
 for (const n of crossN) { const r = roadDir(n.x, n.z); if (r[5] < 1.2 && inside(n.x, n.z) && n.tags.crossing !== 'unmarked') zebra.push([cm(n.x), cm(n.z), +r[0].toFixed(3), +r[1].toFixed(3), cm(r[4])]); }
 const mk = marks.map((m) => [m.k, ...m.l.filter((p) => inside(p[0], p[1], -20)).flatMap((p) => [cm(p[0]), cm(p[1])])]).filter((m) => m.length > 4);
 const streets = mainRoads.filter((m) => m.name).map((m) => [m.name, ...m.p.flatMap((p) => [Math.round(p[0]), Math.round(p[1])])]);
+clock('Pflanzen');
 // ---------- Einzelheiten aus Katzenhöhe: Verkehrsschilder, Geschäfte, Tische, Mülltonnen, Kanaldeckel, Laub, Grasbüschel ----------
 const shops = [], bits = [], stopL = []; { // bits: art (0 Kanaldeckel, 1 Gully, 2 Laub, 3 Gras), x, z, Winkel
-  const cyF = rows(union(layers.cycle)), sideF = rows(union([...layers.side, ...layers.apron, ...layers.pave])), near = (x, z, d) => props.some((p) => hyp(p[1] - x, p[2] - z) < d) || trees.some((t) => hyp(t[0] - x, t[1] - z) < d * 0.6 + 0.35);
+  const cyF = rows(union(layers.cycle)), sideF = rows(union([...layers.side, ...layers.apron, ...layers.pave, ...layers.sett])), near = (x, z, d) => nb(props, x, z, 1).some((p) => hyp(p[1] - x, p[2] - z) < d) || nb(trees, x, z).some((t) => hyp(t[0] - x, t[1] - z) < d * 0.6 + 0.35);
   // Schild am rechten Rand der Fahrtrichtung (dx,dz)
   const post = (k, x, z, dx, dz, h, side = 1, face = -1) => { for (let o = 0.45; o < 3.6; o += 0.3) for (const b of [0, 1.2, -1.2]) { const X = x - dz * (h + o) * side - dx * b, Z = z + dx * (h + o) * side - dz * b; if (!inside(X, Z) || roadH(X, Z) || cyF(X, Z) || nearB(X, Z, 0.35) || near(X, Z, 0.7)) continue; props.push([k, X, Z, Math.atan2(dx * face, dz * face)]); return true; } return false; };
   const half = (w) => mainRoads.find((m) => m.name === w.tags.name && m.p[0][0] === pts(w)[0][0])?.half ?? 2.6, VEH = [...ways.values()].filter((w) => w.tags.highway in W && w.tags.area !== 'yes' && !(w.tags.tunnel || w.tags.layer < 0) && w.tags.highway !== 'service'), at = new Map(); for (const w of VEH) for (const n of w.nd) at.set(n, [...(at.get(n) ?? []), w]);
@@ -376,24 +397,25 @@ const shops = [], bits = [], stopL = []; { // bits: art (0 Kanaldeckel, 1 Gully,
   for (const h of outB) if (h.s < 2 && !h.m) { const r = h.p[0], fl = h.e.split('|')[0]; for (let i = 0; i < r.length / 2; i++) { if (fl[i] !== '0' && fl[i] !== '3') continue; const a = [r[i * 2] / 100, r[i * 2 + 1] / 100], b = [r[(i * 2 + 2) % r.length] / 100, r[(i * 2 + 3) % r.length] / 100]; if (hyp(a[0] - b[0], a[1] - b[1]) > 2) for (const [x, z, dx, dz] of along([a, b], 2.6, 0.7)) if (rnd() < 0.3 && inside(x, z) && sideF(x + dz * 0.1, z - dx * 0.1) && !used.some((u) => hyp(u[0] - x, u[1] - z) < 2)) bit(3, x + dz * 0.08, z - dx * 0.08, rnd() * 6.28); } }
   const cn = {}; for (const p of props) if (p[0].startsWith('s_') || ['cafe', 'cafeS', 'wheelie'].includes(p[0])) cn[p[0]] = (cn[p[0]] || 0) + 1; console.log('Einzelheiten', JSON.stringify(cn), 'Geschäfte', shops.length, 'Kleinkram', bits.length);
 }
+clock('Einzelheiten');
 // ---------- Verkehrs- und Wegenetz (für Autos, Räder, Fußgänger): Kanten zwischen Kreuzungen ----------
 const net = {}, cycH = rows(union(layers.cycle)), layersSide = rows(union([...layers.side, ...layers.apron])); {
   const IN = (p) => inside(p[0], p[1], -8), use = new Map(), VEH = (t) => t.highway in W && !(t.tunnel || t.layer < 0) && t.area !== 'yes', CYC = (t) => t.highway === 'cycleway' && !(t.tunnel || t.layer < 0), nid = new Map(), id = (k) => { if (!nid.has(k)) nid.set(k, nid.size); return nid.get(k); };
   const cut = (test) => { const cnt = new Map(), out = []; for (const w of ways.values()) if (test(w.tags)) w.nd.forEach((n, i) => cnt.set(n, (cnt.get(n) || 0) + (i === 0 || i === w.nd.length - 1 ? 2 : 1)));
     for (const w of ways.values()) if (test(w.tags)) { let cur = []; const nd = w.tags.oneway === '-1' ? [...w.nd].reverse() : w.nd, end = () => { if (cur.length > 1) out.push({ w, nd: cur }); cur = []; }; for (const n of nd) { const q = nodes.get(n); if (!q || !IN([q.x, q.z])) { end(); continue; } cur.push(n); if (cnt.get(n) > 1 && cur.length > 1) { end(); cur.push(n); } } end(); } return out; };
   const flat = (nd) => nd.flatMap((n) => { const q = nodes.get(n); return [cm(q.x), cm(q.z)]; });
-  net.road = cut(VEH).map(({ w, nd }) => { const t = w.tags, m = mainRoads.find((q) => q.p[0][0] === pts(w)[0][0] && q.p.length === pts(w).length && q.name === t.name), sig = []; let s = 0; nd.forEach((n, i) => { const q = nodes.get(n), h = q.tags.highway; if (i) { const o = nodes.get(nd[i - 1]); s += hyp(q.x - o.x, q.z - o.z); } if (['traffic_signals', 'stop', 'give_way'].includes(h) && !(i === 0)) sig.push([cm(s), h === 'traffic_signals' ? 0 : 1, (q.tags['traffic_signals:direction'] || q.tags.direction) === 'backward' ? -1 : 1, cm(q.x), cm(q.z)]); }); return { a: id(nd[0]), b: id(nd.at(-1)), p: flat(nd), h: cm(m?.half ?? 2.6), l: m?.lanes ?? 2, o: ['yes', '-1'].includes(t.oneway) ? 1 : 0, c: ['secondary', 'tertiary', 'busway'].includes(t.highway) ? 2 : 1, b2: t.highway === 'busway' ? 1 : 0, s: sig }; });
-  const okC = rows(grow(bUnion, 0.8)), busy = (e) => { let n = 0; for (const [x, z] of along(e.nd.map((k) => { const q = nodes.get(k); return [q.x, q.z]; }), 0.7, 0)) if (trees.some((t) => hyp(t[0] - x, t[1] - z) < 0.5 + (t[2] === 0 ? 0.4 * t[3] : 0.12)) || props.some((q) => hyp(q[1] - x, q[2] - z) < 0.5) || cars.some((q) => hyp(q[0] - x, q[1] - z) < 1.3) || nearW(x, z, 0.4) || okC(x, z)) n++; return n > 0; }; net.bike = cut(CYC).filter((e) => !busy(e)).filter((e) => !e.nd.some((n) => { const q = nodes.get(n); return okC(q.x, q.z); })).map(({ w, nd }) => ({ a: id('c' + nd[0]), b: id('c' + nd.at(-1)), p: flat(nd), o: w.tags.oneway === 'yes' ? 1 : 0 }));
+  net.road = cut(VEH).map(({ w, nd }) => { const t = w.tags, dk = deckWay(t, pts(w)), m = mainRoads.find((q) => q.p[0][0] === pts(w)[0][0] && q.p.length === pts(w).length && q.name === t.name), sig = []; let s = 0; nd.forEach((n, i) => { const q = nodes.get(n), h = q.tags.highway; if (i) { const o = nodes.get(nd[i - 1]); s += hyp(q.x - o.x, q.z - o.z); } if (['traffic_signals', 'stop', 'give_way'].includes(h) && !(i === 0)) sig.push([cm(s), h === 'traffic_signals' ? 0 : 1, (q.tags['traffic_signals:direction'] || q.tags.direction) === 'backward' ? -1 : 1, cm(q.x), cm(q.z)]); }); return { a: id(nd[0]), b: id(nd.at(-1)), p: flat(nd), ...(dk ? { d: 1 } : {}), h: cm(m?.half ?? (dk ? 3.4 : 2.6)), l: m?.lanes ?? 2, o: ['yes', '-1'].includes(t.oneway) ? 1 : 0, c: ['secondary', 'tertiary', 'busway'].includes(t.highway) ? 2 : 1, b2: t.highway === 'busway' ? 1 : 0, s: sig }; });
+  const okC = rows(grow(bUnion, 0.8)), busy = (e) => { if (deckWay(e.w.tags, pts(e.w))) return false; let n = 0; for (const [x, z] of along(e.nd.map((k) => { const q = nodes.get(k); return [q.x, q.z]; }), 0.7, 0)) if (nb(trees, x, z).some((t) => hyp(t[0] - x, t[1] - z) < 0.5 + (t[2] === 0 ? 0.4 * t[3] : 0.12)) || nb(props, x, z, 1).some((q) => hyp(q[1] - x, q[2] - z) < 0.5) || nb(cars, x, z).some((q) => hyp(q[0] - x, q[1] - z) < 1.3) || nearW(x, z, 0.4) || okC(x, z)) n++; return n > 0; }; net.bike = cut(CYC).filter((e) => !busy(e)).filter((e) => deckWay(e.w.tags, pts(e.w)) || !e.nd.some((n) => { const q = nodes.get(n); return okC(q.x, q.z); })).map(({ w, nd }) => ({ a: id('c' + nd[0]), b: id('c' + nd.at(-1)), p: flat(nd), ...(deckWay(w.tags, pts(w)) ? { d: 1 } : {}), o: w.tags.oneway === 'yes' ? 1 : 0 }));
   net.stop = [...nodes.values()].filter((n) => n.tags.highway === 'bus_stop' && inside(n.x, n.z)).map((n) => [cm(n.x), cm(n.z)]);
   // Ampelmasten am rechten Straßenrand
   net.lights = []; for (const e of net.road) for (const g of e.s) if (g[1] === 0) { let b = 1e9, d = [1, 0]; for (let i = 2; i < e.p.length; i += 2) { const q = segDist(g[3] / 100, g[4] / 100, [e.p[i - 2] / 100, e.p[i - 1] / 100], [e.p[i] / 100, e.p[i + 1] / 100]), l = hyp(e.p[i] - e.p[i - 2], e.p[i + 1] - e.p[i - 1]); if (q < b) { b = q; d = [((e.p[i] - e.p[i - 2]) / l) * g[2], ((e.p[i + 1] - e.p[i - 1]) / l) * g[2]]; } }
-    let X, Z; for (const o of [0.6, 1, 1.6, 2.4, 3.2]) { X = g[3] / 100 - d[1] * (e.h / 100 + o); Z = g[4] / 100 + d[0] * (e.h / 100 + o); if (!roadH(X, Z) && !nearB(X, Z, 0.4) && !trees.some((t) => hyp(t[0] - X, t[1] - Z) < 0.8)) break; } g[5] = net.lights.length; const a = +Math.atan2(-d[0], -d[1]).toFixed(2); net.lights.push([cm(X), cm(Z), a]); props.push(['signal', X, Z, a]); }
+    let X, Z; for (const o of [0.6, 1, 1.6, 2.4, 3.2]) { X = g[3] / 100 - d[1] * (e.h / 100 + o); Z = g[4] / 100 + d[0] * (e.h / 100 + o); if (!roadH(X, Z) && !nearB(X, Z, 0.4) && !nb(trees, X, Z).some((t) => hyp(t[0] - X, t[1] - Z) < 0.8)) break; } g[5] = net.lights.length; const a = +Math.atan2(-d[0], -d[1]).toFixed(2); net.lights.push([cm(X), cm(Z), a]); props.push(['signal', X, Z, a]); }
   // Gehlinien: eingetragene Wege + errechnete Gehsteige längs der Straßen
-  const bF = rows(grow(sub(bUnion, passPoly), 0.45)), blockT = (x, z, d) => trees.some((t) => hyp(t[0] - x, t[1] - z) < d + (t[2] === 0 ? 0.35 * t[3] : 0.1)), hit = (x, z, road) => !inside(x, z, 3) || bF(x, z) || (road && roadH(x, z)) || blockT(x, z, 0.45) || nearW(x, z, 0.35) || props.some((q) => hyp(q[1] - x, q[2] - z) < (q[0].startsWith('cafe') ? 1.15 : 0.55)), walk = [];
+  const bF = rows(grow(sub(bUnion, passPoly), 0.45)), blockT = (x, z, d) => nb(trees, x, z).some((t) => hyp(t[0] - x, t[1] - z) < d + (t[2] === 0 ? 0.35 * t[3] : 0.1)), hit = (x, z, road) => !inside(x, z, 3) || bF(x, z) || (road && roadH(x, z)) || blockT(x, z, 0.45) || nearW(x, z, 0.35) || nb(props, x, z, 1).some((q) => hyp(q[1] - x, q[2] - z) < (q[0].startsWith('cafe') ? 1.15 : 0.55)), walk = [];
   const seg = (l, road, min) => { let cur = []; const end = () => { if (cur.length * 1.5 >= min) { const o = [cur[0]]; for (let i = 1; i < cur.length - 1; i++) { const a = o.at(-1), b = cur[i + 1]; if (segDist(cur[i][0], cur[i][1], a, b) > 0.08) o.push(cur[i]); } o.push(cur.at(-1)); walk.push(o); } cur = []; }; for (const [x, z] of along(l, 1.5, 0.05)) hit(x, z, road) ? end() : cur.push([x, z]); end(); };
-  for (const w of ways.values()) { const t = w.tags; if (!['footway', 'path', 'pedestrian', 'steps'].includes(t.highway) || t.area === 'yes' || t.tunnel === 'yes' || t.layer < 0) continue; const p = pts(w); if (p.length > 1) seg(p, false, 3); }
+  for (const w of ways.values()) { const t = w.tags; if (!['footway', 'path', 'pedestrian', 'steps'].includes(t.highway) || t.area === 'yes' || t.tunnel === 'yes' || t.layer < 0) continue; const p = pts(w); if (deckWay(t, p)) { if (t.highway === 'footway') walk.push(Object.assign(p.map((q) => [...q]), { d: 1 })); continue; } if (p.length > 1) seg(p, false, 3); }
   for (const m of mainRoads) for (const sd of [-1, 1]) { let best = 0, bo = 0; for (let o = m.half + 0.7; o < m.half + 8.5; o += 0.4) { const n = along(shift(m.p, o * sd), 3).filter(([x, z]) => !hit(x, z, true) && hardH(x, z) + layersSide(x, z)).reduce((q, [x, z]) => q + (cycH(x, z) ? 0.45 : 1), 0); if (n > best * 1.05) { best = n; bo = o; } } if (best > 3) seg(shift(m.p, bo * sd), true, 9); }
-  net.walk = walk.map(P2); net.bench = props.filter((p) => p[0] === 'bench').map((p) => [cm(p[1]), cm(p[2]), +p[3].toFixed(2)]);
+  walk.sort((a, b) => (b.d ?? 0) - (a.d ?? 0)); net.deck = walk.filter((l) => l.d).length; net.walk = walk.map(P2); net.bench = props.filter((p) => p[0] === 'bench').map((p) => [cm(p[1]), cm(p[2]), +p[3].toFixed(2)]);
   console.log('Netz: Straßenkanten', net.road.length, 'Radkanten', net.bike.length, 'Gehlinien', walk.length, Math.round(walk.reduce((a, l) => a + l.reduce((b, p, i) => b + (i ? hyp(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), 0), 0)) + ' m', 'Ampeln', net.lights.length, 'KB', Math.round(JSON.stringify(net).length / 1024));
 }
 // Zebrastreifen, Leit- und Parklinien als fertige Striche: art (0 Zebra, 1 Leitlinie, 2 Parkfeld), x, z, dx, dz
@@ -405,6 +427,7 @@ const dash = []; { const roadF = rows(road);
   const busy = (x, z, own) => mk.some((o) => { if (o === own || o[0] !== 1 || (hyp(o[1] - own[1], o[2] - own[2]) < 1500 && own[0] === 2)) return false; for (const i of [1, o.length - 2]) if (hyp(o[i] / 100 - x, o[i + 1] / 100 - z) < 8) return true; return false; });
   for (const m of mk) { let next = 1, s = 0; for (let i = 3; i + 1 < m.length; i += 2) { const ax = m[i - 2] / 100, az = m[i - 1] / 100, l = hyp(m[i] / 100 - ax, m[i + 1] / 100 - az), dx = (m[i] / 100 - ax) / l, dz = (m[i + 1] / 100 - az) / l; while (next < s + l) { const t = next - s, x = ax + dx * t, z = az + dz * t; if (roadF(x, z) && !busy(x, z, m) && !zebra.some((c) => hyp(c[0] / 100 - x, c[1] / 100 - z) < 4)) dash.push([m[0], cm(x), cm(z), +dx.toFixed(3), +dz.toFixed(3)]); next += m[0] === 1 ? 6 : 5.7; } s += l; } } }
 
+clock('Netz');
 // ---------- Ausgabe: base.json (klein, immer geladen) + eine Datei je Kachel (wird nachgeladen) ----------
 const TILE = 120, tiles = new Map(), tk = (x, z) => Math.floor(x / TILE) + '_' + Math.floor(z / TILE);
 const at = (x, z) => { const k = tk(x, z); let t = tiles.get(k); if (!t) tiles.set(k, (t = {})); return t; };
@@ -419,7 +442,20 @@ const ponds = ground.water.filter((p) => areaC(p[0]) > 400); ground.water = grou
 }
 const P0 = (e) => [e[0], e[1]], P1 = (e) => [e[1], e[2]];
 lay('shops', shops, P1); lay('bits', bits, P1); lay('buildings', outB, (b) => mid(b.p[0])); lay('trees', trees.map((t) => [cm(t[0]), cm(t[1]), t[2], cm(t[3])]), P0); lay('cars', cars.map((c) => [cm(c[0]), cm(c[1]), +c[2].toFixed(2)]), P0); lay('props', props.map((p) => [p[0], cm(p[1]), cm(p[2]), +p[3].toFixed(2)]), P1); lay('walls', walls, (w) => { const i = 2 + 2 * Math.floor((w.length - 2) / 4); return [w[i], w[i + 1]]; }); lay('gates', gates, P0); lay('plants', plants, P1); lay('bridges', bridges.map((b) => [cm(b[0]), cm(b[1]), +b[2].toFixed(2), cm(b[3])]), P0); lay('stairs', stepOut, P0); lay('pitches', goals, (g) => g.c ?? mid(g.p[0])); lay('pav', pav, P0); lay('fountains', fromC(fountains).map(P2), P0); lay('jets', [...nodes.values()].filter((n) => n.tags.amenity === 'fountain' && inside(n.x, n.z)).map((n) => [cm(n.x), cm(n.z)]), P0); lay('dash', dash, P1);
-const base = { box: [X0, Z0, X1, Z1], tile: TILE, ponds, park: exp(inter(union([...parks, ...meadows]), BOX)), streets, net };
+const riverR = fromC(inter(union(ways.size ? relPolys(rels.find((r) => r.id === '1017069')) : []), [rect(X0 - 400, 500, X1 + 400, 1100)]))[0], river = (x) => { x = Math.max(X0 - 150, Math.min(X1 + 150, x)); let a = 1e9, b = -1e9; for (let i = 0; i < riverR.length; i++) { const p = riverR[i], q = riverR[(i + 1) % riverR.length]; if (p[0] > x === q[0] > x) continue; const z = p[1] + ((q[1] - p[1]) * (x - p[0])) / (q[0] - p[0]); a = Math.min(a, z); b = Math.max(b, z); } return [a, b]; };
+const pondY = ponds.map((p) => { const [x, z] = mid(p[0]).map((v) => v / 100); return z > 500 ? RIVER : z > -200 ? 0 : z > -775 ? 10.5 : z > -960 ? 12.5 : 22; });
+const flats = ponds.map((p, i) => { const r = p.map((q) => { const o = []; for (let k = 0; k < q.length; k += 2) o.push([q[k] / 100, q[k + 1] / 100]); return o; }), L = [...r[0], r[0][0]]; return { y: pondY[i], d: (x, z) => (inPoly([r[0]], x, z) ? 0 : lineDist(x, z, L)) }; }).filter((f) => f.y !== RIVER);
+const R = relief([X0, Z0, X1, Z1], river, flats, [[-55, 700, 12, -5.8, 30, 25], [-53, 662, 16, 0, 7, 22], [-431, 718, 12, 0, 7, 16], [-435, 998, 13, 0, 7, 16], [-80, 991, 12, 0, 7, 20]]), HT = sampler(R);
+{ const [rn, rs] = [(x) => river(x)[0], (x) => river(x)[1]], pairs = [...mainRoads.map((m) => m.p), ...serviceRoads].flatMap((l) => { const a = along(l, 6, 0).filter((p) => inside(p[0], p[1], -20)); return a.slice(1).map((q, i) => [a[i], q]).filter(([a, b]) => hyp(a[0] - b[0], a[1] - b[1]) > 2); });
+  ease(R, pairs, 0.13, (x, z) => (z > rn(x) - 9 && z < rs(x) + 9) || flats.some((f) => f.d(x, z) < 13) || (Math.abs(x + 53) < 20 && z > 650 && z < 678) || (Math.abs(x + 431) < 15 && z > 706 && z < 731) || (Math.abs(x + 435) < 15 && z > 985) || (Math.abs(x + 80) < 18 && z > 979) || (Math.abs(x - 286) < 9 && z > 765 && z < 776) || hyp(x - 14, z + 18) < 60); }
+{ let g = 0; for (const m of mainRoads) for (const [x, z, dx, dz] of along(m.p, 8)) g = Math.max(g, Math.abs(HT(x + dx * 4, z + dz * 4) - HT(x - dx * 4, z - dz * 4)) / 8); console.log('Höhen', Math.min(...R.H).toFixed(1), Math.max(...R.H).toFixed(1), 'steilste Straße', (g * 100).toFixed(0) + ' %', 'Teiche', pondY.join()); }
+const rel = { x0: R.x0, z0: R.z0, w: R.w, h: R.h, c: R.c, d: Array.from(R.H, cm).map((v, i, a) => v - (i % R.w ? a[i - 1] : i ? a[i - R.w] : 0)) };
+// Fernsicht: Gebäude als grobe Klötze [Höhe, Dachart, Ring …]
+const far = list.filter((b) => b.area > 60 && fromC(b.poly)[0]).map((b) => { const r = fromC(b.poly)[0], q = simp([...r, r[0]]), o = q.length > 14 ? Clip.Clipper.CleanPolygon(b.poly[0], 1.6 * S).map((p) => [p.X / S, p.Y / S]) : q.slice(0, -1); return o.length > 2 ? [Math.round(b.wall * 10), b.flat ? 1 : 0, ...o.flatMap((p) => [Math.round(p[0] * 10), Math.round(p[1] * 10)])] : null; }).filter(Boolean);
+const vineF = zone(vineyards), riverF = rows([...layers.water].filter((p) => p.length > 2)), kinds = []; { const nx = Math.floor((R.w - 1) / 2), nz = Math.floor((R.h - 1) / 2); for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = R.x0 + i * 16, z = R.z0 + j * 16, [rn, rs] = z > 560 ? river(x) : [1e9, 0]; kinds.push(z > rn - 1 && z < rs + 1 || riverF(x, z) ? 'w' : inForest(x, z) || z < -560 && !inside(x, z) ? 'f' : vineF(x, z) ? 'v' : !inPark(x, z) && (roadH(x, z) || hardH(x, z) || nearB(x, z, 9)) ? 's' : 'g'); } }
+const railP = rails.map((l) => { const o = []; let run = []; for (const [x, z] of along(l, 4, 0)) if (inside(x, z, -4)) run.push([x, z]); else { if (run.length > 1) o.push(simp(run)); run = []; } if (run.length > 1) o.push(simp(run)); return o; }).flat().map(P2);
+const base = { kinds: kinds.join(''), relief: rel, pondY, far, rails: railP, decks: DECK.map((d) => ({ ...d, y: d.k === 'brv' ? RIVER : 0 })), box: [X0, Z0, X1, Z1], tile: TILE, ponds, park: exp(inter(union([...parks, ...meadows]), BOX)), streets, net };
 fs.rmSync('src/data', { recursive: true, force: true }); fs.mkdirSync('src/data/tiles', { recursive: true }); fs.writeFileSync('src/data/base.json', JSON.stringify(base)); let kb = 0, big = 0; for (const [k, t] of tiles) { const j = JSON.stringify(t); kb += j.length / 1024; big = Math.max(big, j.length / 1024); fs.writeFileSync(`src/data/tiles/${k}.json`, j); }
 console.log('Kacheln', tiles.size, 'gesamt KB', Math.round(kb), 'größte KB', Math.round(big), 'base KB', Math.round(fs.statSync('src/data/base.json').size / 1024));
 console.log('Gebäude', outB.length, 'Skelett', nSk, 'flach', nFlat, 'Bäume', trees.length, 'Autos', cars.length, 'Objekte', props.length, 'Mauern', walls.length, 'Zebra', zebra.length, 'Tore', nGate, 'Brücken', bridges.length, 'Zaunmeter', Math.round(walls.reduce((a, w) => { for (let i = 4; i < w.length; i += 2) a += hyp(w[i] - w[i - 2], w[i + 1] - w[i - 1]) / 100; return a; }, 0)), 'Pflanzen', [0, 1, 2, 3, 4, 5, 6].map((k) => plants.filter((p) => p[0] === k).length).join('/'), 'Spielgeräte', play.length, Object.fromEntries(Object.entries(ground).map(([k, v]) => [k, v.length])));
+clock('fertig');

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Collision } from '../collision';
+import { relief } from './relief';
 const sph = new THREE.Sphere();
 export interface Lod { geo: THREE.BufferGeometry; mat: THREE.Material; max: number; tint?: boolean; cast?: boolean; depth?: THREE.Material }
 export type Item = { m: THREE.Matrix4; c?: THREE.Color };
@@ -9,13 +10,16 @@ interface Cell { x: number; y: number; z: number; r: number; n: number; mats: Fl
 /** Instanzen-Feld: wählt pro Bild sichtbare Exemplare und Detailstufe aus; Exemplare kommen und gehen kachelweise */
 export class Field {
   meshes: THREE.InstancedMesh[] = []; far = 0; n = 0; private tint: boolean; private cap = 64; private parts = new Map<string, Cell[]>();
+  /** Länge (m), über die sich das Teil an die Neigung anschmiegt: 0 = bleibt lotrecht, negativ = vom Ursprung aus nur nach +x (Zaunfeld) */
+  drape = 0;
+  private seat(it: Item) { const e = it.m.elements, x = e[12], z = e[14], h = relief.h(x, z), d = this.drape; if (d) for (const k of d < 0 ? [0] : [0, 8]) { const l = Math.hypot(e[k], e[k + 2]) || 1, a = Math.abs(d) * (d < 0 ? l : 1), ux = (e[k] / l) * a, uz = (e[k + 2] / l) * a, g = d < 0 ? (relief.h(x + ux, z + uz) - h) / a : (relief.h(x + ux, z + uz) - relief.h(x - ux, z - uz)) / (2 * a); e[k + 1] += g * l; } e[13] += h; }
   constructor(public lods: Lod[], public radius: number, public cy = 1, public castR = 34) {
     this.far = Math.max(...lods.map((l) => l.max)); this.tint = lods.some((l) => l.tint);
     for (const l of lods) { const o = new THREE.InstancedMesh(l.geo, l.mat, this.cap); o.count = 0; o.visible = false; o.frustumCulled = false; o.castShadow = l.cast ?? true; o.receiveShadow = true; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (l.tint) o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 3), 3); if (l.depth) o.customDepthMaterial = l.depth; o.matrixAutoUpdate = false; this.meshes.push(o); }
   }
   /** Exemplare einer Kachel; intern 30-m-Zellen, damit ganze Zellen entfallen, ohne jedes Exemplar zu prüfen */
   add(tile: string, items: Item[]) {
-    if (!items.length) return; const C = 30, by = new Map<number, Item[]>(); for (const it of items) { const e = it.m.elements, k = (Math.floor(e[12] / C) + 512) * 1024 + Math.floor(e[14] / C) + 512; let a = by.get(k); if (!a) by.set(k, (a = [])); a.push(it); }
+    if (!items.length) return; for (const it of items) this.seat(it); const C = 30, by = new Map<number, Item[]>(); for (const it of items) { const e = it.m.elements, k = (Math.floor(e[12] / C) + 512) * 1024 + Math.floor(e[14] / C) + 512; let a = by.get(k); if (!a) by.set(k, (a = [])); a.push(it); }
     const cells = [...by.values()].map((l) => { const n = l.length, c: Cell = { x: 0, y: 0, z: 0, r: 0, n, mats: new Float32Array(n * 16), cols: this.tint ? new Float32Array(n * 3).fill(1) : null, pos: new Float32Array(n * 3) }; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; l.forEach((it, i) => { const e = it.m.elements; x0 = Math.min(x0, e[12]); x1 = Math.max(x1, e[12]); z0 = Math.min(z0, e[14]); z1 = Math.max(z1, e[14]); it.m.toArray(c.mats, i * 16); c.pos.set([e[12], e[13] + this.cy, e[14]], i * 3); if (c.cols && it.c) it.c.toArray(c.cols, i * 3); }); c.x = (x0 + x1) / 2; c.z = (z0 + z1) / 2; c.y = c.pos[1]; c.r = Math.hypot(x1 - x0, z1 - z0) / 2; return c; });
     this.parts.set(tile, [...(this.parts.get(tile) ?? []), ...cells]); this.n += items.length; if (this.n > this.cap) { this.cap = Math.ceil(this.n * 1.4); for (const o of this.meshes) { o.dispose(); o.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 16), 16); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (o.instanceColor) o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 3), 3); } }
   }

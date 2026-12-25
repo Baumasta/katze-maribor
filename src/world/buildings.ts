@@ -1,6 +1,7 @@
 import { Geo, L, RGB, rgb, V3, WHITE } from './geo';
 import { hash2, lerp } from '../util';
 import type { Collision } from '../collision';
+import { relief } from './relief';
 import { buildHouse24, dressNeighbours } from './house24';
 
 export interface BData { p: number[][]; e: string; h: number; n: number; s: number; r: number; m?: number; c?: string; g?: 1; col?: string; rc?: string; rv?: number[]; rf?: number[][]; nr?: 1; fr?: number[][] }
@@ -13,10 +14,17 @@ const ROOF = ['#a5533a', '#96492f', '#b0644a', '#8a4a38', '#7c5a4c'].map(rgb);
 const STONE = rgb('#b9b0a0'), WHITEW = rgb('#efe9dc');
 const mul = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
 
+/** Grundhöhe eines Hauses: Mitte der Straßenseite, sonst knapp über dem tiefsten Punkt */
+function seatOf(e: string, rings: number[][]) {
+  const r = rings[0], f = e.split('|')[0], n = r.length / 2; let lo = 1e9, hi = -1e9, L = 0, y = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n, h = relief.h(r[i * 2], r[i * 2 + 1]), h2 = relief.h(r[j * 2], r[j * 2 + 1]); lo = Math.min(lo, h); hi = Math.max(hi, h); if (f[i] === '3') { const l = Math.hypot(r[j * 2] - r[i * 2], r[j * 2 + 1] - r[i * 2 + 1]); L += l; y += (l * (h + h2)) / 2; } }
+  if (hi - lo < 0.01) return { y: lo, lo, hi }; y = L ? y / L : lo + (hi - lo) * 0.35; return { y: Math.min(y, lo + 2.6), lo, hi };
+}
+/** Grundhöhen der zuletzt gebauten Häuser [Höhe, Ring], für Geschäftsfronten */
+export const seats: [number, number[]][] = [];
 export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, fronts: number[][] = []) {
   for (const b of list) { yield;
-    const rings = b.p.map((r) => r.map((v) => v / 100)), H = b.h / 100, m = (b.m ?? 0) / 100, r0 = rings[0];
-    col.poly(rings, m, b.rf ? H + 0.4 : H);
+    const rings = b.p.map((r) => r.map((v) => v / 100)), H = b.h / 100, m = (b.m ?? 0) / 100, r0 = rings[0], seat = seatOf(b.e, rings), Y = seat.y; g.H = D.H = null; g.lift = D.lift = col.lift = Y; seats.push([Y, r0]);
+    col.poly(rings, m ? m : seat.lo - Y - 0.4, b.rf ? H + 0.4 : H);
     const seed = b.r, pick = (a: RGB[]) => a[Math.floor(seed * 997) % a.length];
     let tint = b.col ? rgb(b.col) : pick(b.s === 0 ? HIST : b.s === 1 ? MOD : b.s === 2 ? OFF : SHED);
     if (b.c === 'h24') tint = rgb('#d6ae66'); if (b.c === 'h26') tint = rgb('#eadfc2'); if (b.c === 'h22') tint = rgb('#a3907a'); if (b.c === 'izum') tint = rgb('#e9e8e2');
@@ -29,13 +37,14 @@ export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, f
       let best = -1, bl = 0; for (let i = 0; i < n; i++) if (edges[ri][i] === '3') { const l = Math.hypot(r[(i * 2 + 2) % r.length] - r[i * 2], r[(i * 2 + 3) % r.length] - r[i * 2 + 1]); if (l > bl) { bl = l; best = i; } }
       if (best < 0) for (let i = 0; i < n; i++) { const l = Math.hypot(r[(i * 2 + 2) % r.length] - r[i * 2], r[(i * 2 + 3) % r.length] - r[i * 2 + 1]); if (l > bl && edges[ri][i] === '0') { bl = l; best = i; } }
       for (let i = 0; i < n; i++) {
-        const f = edges[ri][i]; if (f === '4') continue;
+        let f = edges[ri][i]; if (f === '4') { if (seat.hi - seat.lo < 0.25) continue; f = '1'; }
         const ax = r[i * 2], az = r[i * 2 + 1], bx = r[(i * 2 + 2) % r.length], bz = r[(i * 2 + 3) % r.length], len = Math.hypot(bx - ax, bz - az); if (len < 0.05) continue;
         const dx = (bx - ax) / len, dz = (bz - az) / len, nx = dz, nz = -dx; // nach außen
         // s läuft von außen gesehen links (B) nach rechts (A)
         const P = (s: number, y: number, d: number): V3 => [bx - dx * s + nx * d, y, bz - dz * s + nz * d];
         const strip = (y0: number, y1: number, d: number, l: number, c: RGB, sc = 2) => { g.quad(P(-d, y0, d), P(len + d, y0, d), P(len + d, y1, d), P(-d, y1, d), l, c, [0, y0 / sc, len / sc, y1 / sc]); g.quad(P(-d, y1, d), P(len + d, y1, d), P(len + d, y1, 0), P(-d, y1, 0), l, c, [0, 0, len / sc, d / sc]); if (y0 > 0.1) g.quad(P(-d, y0, 0), P(len + d, y0, 0), P(len + d, y0, d), P(-d, y0, d), l, mul(c, 0.8), [0, 0, len / sc, d / sc]); };
         if (b.c === 'h24' && nx < -0.9 && len > 8) { buildHouse24(g, P, len, H, tint, col, { bx, bz, dx, dz, nx, nz }); continue; }
+        if (m === 0) { const T = relief.cuts(bx, bz, ax, az), gy = (s: number) => relief.h(bx - dx * s, bz - dz * s) - Y; for (let k = 1; k < T.length; k++) { const s0 = T[k - 1] * len, s1 = T[k] * len, y0 = gy(s0), y1 = gy(s1); if (Math.min(y0, y1) < -0.02) g.quad(P(s0, Math.min(0, y0) - 0.25, 0.05), P(s1, Math.min(0, y1) - 0.25, 0.05), P(s1, 0.02, 0.05), P(s0, 0.02, 0.05), L.concrete, mul(STONE, 0.92), [s0 / 2, y0 / 2, s1 / 2, 0]); } } // Sockelmauer am Hang
         const blind = f === '1' || f === '2' || len < 1.5, bay = b.s === 0 ? 2.9 : b.s === 2 ? 3.4 : b.c === 'izum' ? 3.2 : 3.0, nb = Math.max(1, Math.round((len - 0.6) / bay)), side = blind ? 0 : Math.max(0, (len - nb * bay) / 2) * 0.6, bw = (len - side * 2) / nb;
         const isFront = i === best && !frontDone && m === 0; if (isFront) frontDone = true;
         const door = isFront ? Math.floor(nb / 2) : -1, shops = b.s !== 3 && f === '3' && r0[1] > 70 && len > 6 && seed > 0.35;
@@ -98,7 +107,7 @@ export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, f
       const top = V(mk); if (mx > 120) g.box([top[0] + 0.7, top[1] - 0.8, top[2] + 0.4], seed, -0.3, 0.3, 0, 1.7, -0.45, 0.45, L.concrete, rgb('#a87a64'), 1);
     } else if (!b.g && !b.nr) g.poly(b.fr ? b.fr.map((r) => r.map((v) => v / 100)) : rings, H, L.flat, WHITE, 3);
     if (b.c) dressNeighbours(b.c, g, col, rings[0], m);
-    void lerp;
+    void lerp; g.H = D.H = relief; g.lift = D.lift = 0; col.lift = null;
   }
 }
 import * as THREE from 'three';

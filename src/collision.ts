@@ -1,9 +1,11 @@
 // Kollision: Räumliches Raster mit Polygonen (Gebäude), gedrehten Quadern (Autos, Mauern) und Zylindern (Bäume, Masten).
 import { bedAt, Pond } from './world/water';
+import { relief } from './world/relief';
+import type { Deck } from './world/bridges';
 export const CURB = 0.12;
 /** f: 0 fest, 1 dünner Zaun (Kamera sieht durch, wird im Lauf übersprungen), 3 Mensch/Rad (Kamera sieht durch) */
 /** Sichtbarer Stamm: Radius r0 (in 0,35 m Höhe x1,1; oben x0,8), Höhe h, Neigung je m */
-export interface Trunk { x: number; z: number; r0: number; h: number; lx: number; lz: number }
+export interface Trunk { /** Bodenhöhe */ y?: number; x: number; z: number; r0: number; h: number; lx: number; lz: number }
 export const trunkR = (t: Trunk, y: number) => t.r0 * 0.975 * (y < 0.35 ? 1.55 - (0.45 * Math.max(0, y)) / 0.35 : 1.1 - (0.3 * (y - 0.35)) / (t.h - 0.35));
 export type Shape = { tree?: Trunk; f?: number; o?: string; st?: number; b: number; t: number; x0: number; x1: number; z0: number; z1: number; id: number } & (
   | { k: 'poly'; rings: number[][] } | { k: 'box'; x: number; z: number; hx: number; hz: number; c: number; s: number } | { k: 'cyl'; x: number; z: number; r: number });
@@ -28,15 +30,23 @@ export class Collision {
   owner = ''; private own = new Map<string, number[]>();
   constructor(tile: number) { this.road = new TileIndex(tile); this.grass = new TileIndex(tile); }
   drop(o: string) { for (const k of this.own.get(o) ?? []) { const a = this.grid.get(k); if (!a) continue; const b = a.filter((s) => s.o !== o); b.length ? this.grid.set(k, b) : this.grid.delete(k); } this.own.delete(o); this.road.delete(o); this.grass.delete(o); }
-  /** Geländehöhe – Etappe 1 ist eben. Hier später die Laserscan-Höhen einhängen. */
-  terrain(_x: number, _z: number) { return 0; }
+  /** Geländehöhe über der Innenstadt (relief.ts) */
+  terrain(x: number, z: number) { return relief.h(x, z); }
+  /** während des Kachelaufbaus zählen Höhen ab Gelände; add() und Field heben sie dann an */
+  flat = false; /** Grundhöhe des Hauses, das gerade entsteht */ lift: number | null = null;
+  /** große Brücken (immer geladen) */
+  decks: Deck[] = [];
+  /** Fahrbahnhöhe der Brücke an dieser Stelle, sonst null */
+  deck(x: number, z: number) { for (const d of this.decks) { const y = d.at(x, z); if (y !== null) return y; } return null; }
   /** tiefe Gewässer (immer geladen) */
   ponds: Pond[] = [];
   /** Uferabstand im Teich, sonst -1 */
   shore(x: number, z: number) { for (const p of this.ponds) { const d = p.shore(x, z); if (d >= 0) return d; } return -1; }
-  ground(x: number, z: number) { if (this.ponds.length) { const d = this.shore(x, z); if (d >= 0) return bedAt(d); } return this.terrain(x, z) + (this.road.has(x, z) ? 0 : CURB); }
-  private key(i: number, j: number) { return (i + 512) * 1024 + j + 512; }
-  private add(s: any) { s.id = this.n++; s.o = this.owner; let own = this.own.get(s.o); if (!own) this.own.set(s.o, (own = [])); const c = this.cell; for (let i = Math.floor(s.x0 / c); i <= Math.floor(s.x1 / c); i++) for (let j = Math.floor(s.z0 / c); j <= Math.floor(s.z1 / c); j++) { const k = this.key(i, j); let a = this.grid.get(k); if (!a) this.grid.set(k, (a = [])); if (a.at(-1)?.o !== s.o) own.push(k); a.push(s); } }
+  /** Wasserspiegel-Grundhöhe des Gewässers an dieser Stelle */
+  level(x: number, z: number) { for (const p of this.ponds) if (p.shore(x, z) >= 0) return p.y; return 0; }
+  ground(x: number, z: number) { for (const p of this.ponds) { const d = p.shore(x, z); if (d >= 0) return bedAt(d, p.deep) + (this.flat ? 0 : p.y); } return (this.flat ? 0 : relief.h(x, z)) + (this.road.has(x, z) ? 0 : CURB); }
+  private key(i: number, j: number) { return (i + 1024) * 4096 + j + 1024; }
+  private add(s: any) { if (this.flat) { const h = this.lift ?? relief.h((s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2); s.b += h; s.t += h; if (s.tree) s.tree.y = h; } s.id = this.n++; s.o = this.owner; let own = this.own.get(s.o); if (!own) this.own.set(s.o, (own = [])); const c = this.cell; for (let i = Math.floor(s.x0 / c); i <= Math.floor(s.x1 / c); i++) for (let j = Math.floor(s.z0 / c); j <= Math.floor(s.z1 / c); j++) { const k = this.key(i, j); let a = this.grid.get(k); if (!a) this.grid.set(k, (a = [])); if (a.at(-1)?.o !== s.o) own.push(k); a.push(s); } }
   poly(rings: number[][], b: number, t: number, f = 0) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const r = rings[0]; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); z0 = Math.min(z0, r[i + 1]); z1 = Math.max(z1, r[i + 1]); } this.add({ k: 'poly', f, rings, b, t, x0, x1, z0, z1 }); }
   /** Quader, a = Drehung um y (lokale z-Achse zeigt nach (sin a, cos a)) */
   box(x: number, z: number, hx: number, hz: number, a: number, b: number, t: number, f = 0) { const c = Math.cos(a), s = Math.sin(a), ex = Math.abs(hx * c) + Math.abs(hz * s), ez = Math.abs(hx * s) + Math.abs(hz * c); this.add({ k: 'box', f, x, z, hx, hz, c, s, b, t, x0: x - ex, x1: x + ex, z0: z - ez, z1: z + ez }); }

@@ -5,15 +5,16 @@ import { Collision, PolyIndex } from '../collision';
 import { wind } from './trees';
 import { HAZE, SUN } from './sky';
 /** Wasserspiegel und Bodenprofil des Teichs: d = Abstand vom Ufer */
-export const LEVEL = 0.035, DEEP = -0.34, bedAt = (d: number) => Math.max(DEEP, -0.02 - 0.17 * d);
+export const LEVEL = 0.035, DEEP = -0.34, bedAt = (d: number, deep = DEEP) => Math.max(deep, -0.02 - 0.17 * d);
 
 /** Ein Gewässer mit vorausberechnetem Uferabstand (0,5-m-Raster) */
 export class Pond {
-  x0 = 1e9; z0 = 1e9; x1 = -1e9; z1 = -1e9; private w: number; private f: Float32Array; private ix: PolyIndex; private S = 0.5;
-  constructor(public rings: number[][]) {
+  x0 = 1e9; z0 = 1e9; x1 = -1e9; z1 = -1e9; private w: number; private f: Float32Array; private ix: PolyIndex; private S: number;
+  /** y = Höhe des Wasserspiegels, open = Rand, der kein Ufer ist (Kartenschnitt) */
+  constructor(public rings: number[][], public y = 0, public deep = DEEP, open?: (x: number, z: number) => boolean) { this.S = deep < DEEP ? 2 : 0.5;
     const r = rings[0]; for (let i = 0; i < r.length; i += 2) { this.x0 = Math.min(this.x0, r[i]); this.x1 = Math.max(this.x1, r[i]); this.z0 = Math.min(this.z0, r[i + 1]); this.z1 = Math.max(this.z1, r[i + 1]); }
     this.ix = new PolyIndex([rings]); const S = this.S; this.w = Math.ceil((this.x1 - this.x0) / S) + 2; const h = Math.ceil((this.z1 - this.z0) / S) + 2; this.f = new Float32Array(this.w * h);
-    for (let j = 0; j < h; j++) for (let i = 0; i < this.w; i++) { const x = this.x0 + i * S, z = this.z0 + j * S; let b = 1e9; for (const q of rings) for (let k = 0, n = q.length; k < n; k += 2) { const ax = q[k], az = q[k + 1], ex = q[(k + 2) % n] - ax, ez = q[(k + 3) % n] - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), dx = x - ax - t * ex, dz = z - az - t * ez; b = Math.min(b, dx * dx + dz * dz); } this.f[j * this.w + i] = Math.sqrt(b) * (this.ix.has(x, z) ? 1 : -1); }
+    for (let j = 0; j < h; j++) for (let i = 0; i < this.w; i++) { const x = this.x0 + i * S, z = this.z0 + j * S; let b = 1e9; for (const q of rings) for (let k = 0, n = q.length; k < n; k += 2) { const ax = q[k], az = q[k + 1]; if (open?.(ax, az) && open(q[(k + 2) % n], q[(k + 3) % n])) continue; const ex = q[(k + 2) % n] - ax, ez = q[(k + 3) % n] - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), dx = x - ax - t * ex, dz = z - az - t * ez; b = Math.min(b, dx * dx + dz * dz); } this.f[j * this.w + i] = Math.sqrt(b) * (this.ix.has(x, z) ? 1 : -1); }
   }
   /** Abstand zum Ufer in m, außerhalb -1 */
   shore(x: number, z: number) {
@@ -34,17 +35,17 @@ export const waterMat = () => (shared ??= new THREE.ShaderMaterial({ transparent
         vec3 n=normalize(vec3(-g.x,1.,-g.y)), r=reflect(v,n); r.y=abs(r.y); float c0=max(dot(-v,n),0.), fr=.02+.80*pow(1.-c0,6.);
         float bank=.5+.5*sin(atan(r.x,r.z)*9.)*sin(atan(r.x,r.z)*23.+1.); vec3 sky=mix(vec3(.72,.80,.85),vec3(.30,.50,.78),smoothstep(.1,.7,r.y)); sky=mix(vec3(.10,.16,.07),sky,smoothstep(.05+.1*bank,.16+.14*bank,r.y)); sky+=vec3(1.,.9,.7)*pow(max(dot(r,sun),0.),260.)*1.6;
         float T=.68*exp(-D*.035)*smoothstep(.0,.2,c0+.09), far=smoothstep(14.,40.,D); T*=1.-far; vec3 body=vec3(.085,.150,.110)+.03*vec3(.6,1.,.5)*sin(w.x*.23)*sin(w.z*.19); float a=1.-(1.-fr)*T; vec3 c=(sky*fr+body*(1.-fr)*(1.-T))/a; c+=max(crest,0.)*vec3(.16,.18,.17);
-        c=mix(c,haze,1.-exp(-pow(D*.0034,2.))); gl_FragColor=vec4(c,a);
+        c=mix(c,haze,1.-exp(-pow(D*.0021,2.))); gl_FragColor=vec4(c,a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` }));
 
 /** Teich mit Boden, Böschung und Wasserspiegel; meldet sich bei der Kollision an */
-export function buildPonds(polys: number[][][], col: Collision, mat: THREE.Material): THREE.Object3D[] {
+export function buildPonds(polys: number[][][], ys: number[], box: number[], col: Collision, mat: THREE.Material): THREE.Object3D[] {
   const wg = new Geo(), bg = new Geo(), mud = rgb('#8f8a6a');
-  for (const p0 of polys) { const p = p0.map((r) => r.map((v) => v / 100)); col.ponds.push(new Pond(p)); wg.poly(p, LEVEL, L.glass, WHITE); bg.poly(p, DEEP, L.soil, mud, 1.5); flank(bg, p, L.soil, 0, 0, 0, -0.03);
+  for (const [k0, p0] of polys.entries()) { const p = p0.map((r) => r.map((v) => v / 100)), big = ys[k0] < -5, deep = big ? -1.5 : DEEP, sl = big ? 8.7 : 1.9; col.ponds.push(new Pond(p, ys[k0], deep, big ? (x) => x < box[0] + 0.1 || x > box[2] - 0.1 : undefined)); wg.lift = bg.lift = ys[k0]; wg.poly(p, LEVEL, L.glass, WHITE); bg.poly(p, deep, L.soil, mud, 1.5); flank(bg, p, L.soil, 0, 0, 0, -0.03);
     const pd = col.ponds.at(-1)!; for (const r of p) for (let i = 0, n = r.length; i < n; i += 2) { // Böschung unter Wasser
-      const at = (k: number): [number, number] => { const a = (k + n - 2) % n, b = (k + 2) % n; let nx = -(r[b + 1] - r[a + 1]), nz = r[b] - r[a]; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; if (pd.shore(r[k] + nx * 0.4, r[k + 1] + nz * 0.4) < 0) { nx = -nx; nz = -nz; } return [r[k] + nx * 1.9, r[k + 1] + nz * 1.9]; }, j = (i + 2) % n, a = at(i), b = at(j), A: [number, number, number] = [r[i], -0.02, r[i + 1]], B: [number, number, number] = [r[j], -0.02, r[j + 1]], C: [number, number, number] = [b[0], DEEP - 0.01, b[1]], D: [number, number, number] = [a[0], DEEP - 0.01, a[1]]; const up = (B[2] - A[2]) * (D[0] - A[0]) - (B[0] - A[0]) * (D[2] - A[2]) > 0; up ? bg.quad(A, B, C, D, L.soil, mud, [0, 0, 1, 1]) : bg.quad(B, A, D, C, L.soil, mud, [0, 0, 1, 1]); } }
+      const at = (k: number): [number, number] => { const a = (k + n - 2) % n, b = (k + 2) % n; let nx = -(r[b + 1] - r[a + 1]), nz = r[b] - r[a]; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; if (pd.shore(r[k] + nx * 0.4, r[k + 1] + nz * 0.4) < 0) { nx = -nx; nz = -nz; } return [r[k] + nx * sl, r[k + 1] + nz * sl]; }, j = (i + 2) % n, a = at(i), b = at(j), A: [number, number, number] = [r[i], -0.02, r[i + 1]], B: [number, number, number] = [r[j], -0.02, r[j + 1]], C: [number, number, number] = [b[0], deep - 0.01, b[1]], D: [number, number, number] = [a[0], deep - 0.01, a[1]]; const up = (B[2] - A[2]) * (D[0] - A[0]) - (B[0] - A[0]) * (D[2] - A[2]) > 0; up ? bg.quad(A, B, C, D, L.soil, mud, [0, 0, 1, 1]) : bg.quad(B, A, D, C, L.soil, mud, [0, 0, 1, 1]); } }
   if (!wg.i.length) return []; const w = new THREE.Mesh(wg.build(), waterMat()), b = new THREE.Mesh(bg.build(), mat); b.receiveShadow = true; for (const o of [w, b]) o.matrixAutoUpdate = false; return [b, w];
 }
 

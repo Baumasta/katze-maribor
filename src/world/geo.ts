@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { L } from './textures';
+import type { Relief } from './relief';
 export type V3 = [number, number, number];
 export type RGB = [number, number, number];
 const tmp = new THREE.Color();
@@ -8,8 +9,9 @@ export const WHITE: RGB = [1, 1, 1];
 
 /** Sammelt Dreiecke für das gemeinsame Weltmaterial */
 export class Geo {
+  /** Gelände, dem jeder Punkt folgt */ H: Relief | null = null; /** feste Zusatzhöhe (Haus auf seiner Grundhöhe) */ lift = 0;
   p: number[] = []; n: number[] = []; u: number[] = []; c: number[] = []; i: number[] = [];
-  v(p: V3, n: V3, u: number, v: number, l: number, c: RGB) { this.p.push(p[0], p[1], p[2]); this.n.push(n[0], n[1], n[2]); this.u.push(u, v, l); this.c.push(c[0], c[1], c[2]); return this.p.length / 3 - 1; }
+  v(p: V3, n: V3, u: number, v: number, l: number, c: RGB) { this.p.push(p[0], p[1] + this.lift + (this.H ? this.H.h(p[0], p[2]) : 0), p[2]); this.n.push(n[0], n[1], n[2]); this.u.push(u, v, l); this.c.push(c[0], c[1], c[2]); return this.p.length / 3 - 1; }
   /** Viereck a,b,c,d gegen den Uhrzeigersinn; uv von (u0,v0) bis (u1,v1) */
   quad(a: V3, b: V3, c: V3, d: V3, l: number, col: RGB, uv: [number, number, number, number] = [0, 0, 1, 1], colB?: RGB) {
     const x1 = b[0] - a[0], y1 = b[1] - a[1], z1 = b[2] - a[2], x2 = d[0] - a[0], y2 = d[1] - a[1], z2 = d[2] - a[2];
@@ -41,6 +43,10 @@ export class Geo {
     const cs = rings.map((r) => { const o: THREE.Vector2[] = []; for (let i = 0; i < r.length; i += 2) o.push(new THREE.Vector2(r[i], r[i + 1])); return o; });
     let tris: number[][]; try { tris = THREE.ShapeUtils.triangulateShape(cs[0], cs.slice(1)); } catch { return; }
     const flat = cs.flat(), k = this.p.length / 3, n: V3 = [0, down ? -1 : 1, 0];
+    const H = this.H; if (H && !down) { let ax = 1e9, az = 1e9, bx = -1e9, bz = -1e9; for (const q of flat) { ax = Math.min(ax, q.x); bx = Math.max(bx, q.x); az = Math.min(az, q.y); bz = Math.max(bz, q.y); }
+      if (!H.flat(ax, az, bx, bz)) { // am Geländeraster zerschneiden, Normalen weich aus dem Gefälle
+        const m = new Map<number, number>(), at = (x: number, z: number) => { const e = Math.round(x * 200) * 4194304 + Math.round(z * 200); let i = m.get(e); if (i === undefined) { const [gx, gz] = H.grad(x, z), q = Math.hypot(gx, 1, gz); m.set(e, (i = this.v([x, y, z], [-gx / q, 1 / q, -gz / q], x / s, z / s, l, col))); } return i; };
+        for (const t of tris) { const [a, b, d] = t.map((j) => flat[j]), up = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x) < 0; H.split(up ? [a.x, a.y, b.x, b.y, d.x, d.y] : [a.x, a.y, d.x, d.y, b.x, b.y], (q) => { const o = at(q[0], q[1]); for (let i = 2; i + 3 < q.length; i += 2) { const u = at(q[i], q[i + 1]), w = at(q[i + 2], q[i + 3]); if (u !== w && u !== o && w !== o) this.i.push(o, u, w); } }); } return; } }
     for (const q of flat) this.v([q.x, y, q.y], n, q.x / s, q.y / s, l, col);
     for (const t of tris) { const [a, b, c] = t.map((j) => flat[j]); const up = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) < 0; if (up !== down) this.i.push(k + t[0], k + t[1], k + t[2]); else this.i.push(k + t[0], k + t[2], k + t[1]); }
   }

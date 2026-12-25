@@ -22,7 +22,7 @@ export class CamRig {
       const lift = land ? 0.27 : 0.3; if (this.fresh) this.pv.set(c.x, c.vis + lift, c.z); else { this.pv.x = damp(this.pv.x, c.x, 22, dt); this.pv.z = damp(this.pv.z, c.z, 22, dt); this.pv.y = damp(this.pv.y, c.vis + lift, c.mode === 'air' ? 7 : 10, dt); }
       const want = lerp(1.15, 1.75, smooth(1, 5.5, c.v)) * (land ? 1 : 1.2), st = 0.05; let free = 0.12; const P = this.pv, D = this.dir;
       for (let d = 0.12; d <= want + 0.001; d += st) { if (this.col.solid(P.x - D.x * d, P.y - D.y * d, P.z - D.z * d, 0.035 + Math.min(d, 1) * 0.05)) break; free = d; }
-      this.d = this.fresh ? free : free < this.d ? free : damp(this.d, free, 3.2, dt); this.cam.position.set(P.x - D.x * this.d, Math.max(P.y - D.y * this.d, 0.09), P.z - D.z * this.d); fov = (land ? 56 : 72) + 7 * smooth(2.5, 6, c.v);
+      this.d = this.fresh ? free : free < this.d ? free : damp(this.d, free, 3.2, dt); this.cam.position.set(P.x - D.x * this.d, Math.max(P.y - D.y * this.d, this.col.terrain(P.x - D.x * this.d, P.z - D.z * this.d) + (this.col.shore(P.x - D.x * this.d, P.z - D.z * this.d) >= 0 ? this.col.level(P.x - D.x * this.d, P.z - D.z * this.d) - this.col.terrain(P.x - D.x * this.d, P.z - D.z * this.d) : 0) + 0.09), P.z - D.z * this.d); fov = (land ? 56 : 72) + 7 * smooth(2.5, 6, c.v);
     }
     this.fov = this.fresh ? fov : damp(this.fov, fov, 6, dt); if (Math.abs(this.cam.fov - this.fov) > 0.01) { this.cam.fov = this.fov; this.cam.updateProjectionMatrix(); } this.fresh = false;
     this.cam.lookAt(this.cam.position.x + this.dir.x, this.cam.position.y + this.dir.y, this.cam.position.z + this.dir.z);

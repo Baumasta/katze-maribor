@@ -45,7 +45,7 @@ export function build(k: Kind) {
 }
 const PAINT = ['#d9dadb', '#f2f2ef', '#2a2c2f', '#6e7378', '#8e1f1e', '#24446b', '#b8bcbf', '#3d4a3f', '#c8b48c', '#4d6f8c'];
 export function carKit(mat: THREE.Material): Kit {
-  const fields = KINDS.map((k) => { const g = build(k); return new Field([{ geo: g.paint, mat, max: 190, tint: true }, { geo: g.rest, mat, max: 190, cast: false }], 2.6, 0.7); });
+  const fields = KINDS.map((k) => { const g = build(k); return new Field([{ geo: g.paint, mat, max: 190, tint: true }, { geo: g.rest, mat, max: 190, cast: false }], 2.6, 0.7); }); for (const f of fields) f.drape = 1.4;
   return { fields, place(map, col: Collision, key) {
   const by: Item[][] = [[], [], []], up = new THREE.Vector3(0, 1, 0);
   for (const [x, z, a] of map.cars) {
