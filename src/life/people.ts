@@ -25,7 +25,7 @@ export class People {
     const m = swarmMaterial('bool hd=j1.w>4.5&&j1.w<6., leg=j2.y==.01&&j1.z>.1||j1.x==.92; if(hd) P=(P-vec3(0.,j1.xy))*an.w+vec3(0.,j1.xy); float s=an.z; if(j1.w>8.){ float t=clamp((1.-P.y)/.44,0.,1.); P.z+=sin(an.x*2.)*.02*t*an.y; P.z+=t*.36*s; P.y+=t*.40*s; } else if(!hd){ float w=an.x; vec3 K=vec3(0.,j2.xy),Q=vec3(0.,j1.xy); if(leg){ P=rx(P,K,j2.z*an.y*max(0.,sin(w+j2.w))+1.5*s*step(.1,j2.z)); P=rx(P,Q,j1.z*an.y*sin(w+j1.w)-1.5*s); } else if(j1.x>1.){ P=rx(P,K,j2.z*(.35+.65*an.y)-s*.72*step(.1,-j2.z)); P=rx(P,Q,j1.z*an.y*sin(w+j1.w)-.32*s); } }');
     this.sw = [0, 1, 2].map((k) => new Swarm(manGeo(k), m, 40)); this.group.add(...this.sw.map((s) => s.mesh), this.dogs.sw.mesh, this.dogs.leash); }
   /** Standhöhe; auf Brückenwegen die Fahrbahnplatte */
-  private lvl(line: number, x: number, z: number) { return (line < this.bridge ? this.col.deck(x, z) : null) ?? this.col.ground(x, z); }
+  private lvl(line: number, x: number, z: number) { const d = this.col.deck(x, z), g = this.col.ground(x, z); return d !== null && (line < this.bridge || Math.abs(d - g) < 1) ? d : g; }
   /** Wegpunkte im Umkreis, erneuert alle 25 m */
   private near: [number, number][] = []; private nx = 1e9; private nz = 1e9;
   private pool(x: number, z: number) { if (Math.hypot(x - this.nx, z - this.nz) > 25) { this.nx = x; this.nz = z; this.near = this.pts.filter(([l, k]) => Math.hypot(this.lines[l][k] - x, this.lines[l][k + 1] - z) < 120); } return this.near; }

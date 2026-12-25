@@ -34,6 +34,7 @@ const T = {
   photo: ['Fotomodus', 'Photo mode', 'Fotografiranje'], pHide: ['Knöpfe aus', 'Hide buttons', 'Skrij gumbe'], pIn: ['Näher', 'Zoom in', 'Približaj'], pOut: ['Weiter weg', 'Zoom out', 'Oddalji'], pShot: ['Foto aufnehmen', 'Take photo', 'Posnemi fotografijo'], pSave: ['Speichern', 'Save', 'Shrani'], pShare: ['Teilen', 'Share', 'Deli'], pBack: ['Neues Foto', 'New photo', 'Nova fotografija'],
   pHold: ['Dein Foto. Lange auf das Bild drücken geht auch.', 'Your photo. Long-pressing the image works too.', 'Tvoja fotografija. Lahko tudi dolgo pritisneš na sliko.'], pDone: ['Foto gespeichert.', 'Photo saved.', 'Fotografija je shranjena.'], pNo: ['Hier nicht erlaubt. Lange auf das Bild drücken, um es zu speichern.', 'Not allowed here. Long-press the image to save it.', 'Tukaj ni dovoljeno. Za shranjevanje dolgo pritisni na sliko.'],
   osm: ['Kartendaten:', 'Map data:', 'Podatki zemljevida:'],
+  dem: ['Höhendaten: Copernicus DEM (ESA)', 'Elevation data: Copernicus DEM (ESA)', 'Višinski podatki: Copernicus DEM (ESA)'],
   osmLink: ['© OpenStreetMap-Mitwirkende', '© OpenStreetMap contributors', '© avtorji OpenStreetMap'],
   lang: ['Sprache', 'Language', 'Jezik'], menu: ['Menü', 'Menu', 'Meni'],
   cam: ['Kamera', 'Camera', 'Kamera'], sneak: ['Schleichen', 'Sneak', 'Plazenje'], jump: ['Springen', 'Jump', 'Skok'], climb: ['Klettern', 'Climb', 'Plezaj'],

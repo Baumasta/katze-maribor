@@ -10,14 +10,14 @@
   - `node scripts/jumps.mjs` – Sprünge, Wände, Durchfahrt, Kartenrand, 5 min Zufallslauf
   - `node scripts/park-test.mjs orte|lauf|frei [Startzahl]` – Teich, Zäune, Tore, Spielgeräte, Ränder / Zufallslauf im Park / Freikommen neben Zäunen (parallel startbar)
   - `node scripts/sprachen.mjs` – Startseite in drei Sprachen; `node scripts/wasser.mjs bilder|raus` – Schwimmen, Ausstieg an 60 Stellen
-  - `node scripts/leben.mjs <Datei.js>` – führt `async (g, H) => {…}` im Spiel aus (H.at, H.run, H.snap, H.out). Hilfen: `H.go(x,z,yaw,r)` = hingehen und laden, `H.view(name,[x,h,z],[x,h,z],fov)` = Höhen über Gelände. Fertig: `scripts/pruef-gebiet.js` (Zufallsproben im ganzen Gebiet, Teil über `URL=…?debug&teil=0..3`), `scripts/pruef-klettern.js`, `scripts/pruef-verkehr.js` (Katze im Verkehr, Staus, Überschneidungen)
+  - `node scripts/leben.mjs <Datei.js>` – führt `async (g, H) => {…}` im Spiel aus (H.at, H.run, H.snap, H.out). Hilfen: `H.go(x,z,yaw,r)` = hingehen und laden, `H.view(name,[x,h,z],[x,h,z],fov)` = Höhen über Gelände. Fertig: `scripts/pruef-hoehen.js` (über 200 Orte: Boden, Pfoten, Figuren, Ausstattung schweben/versinken, `teil=0..3`), `scripts/pruef-gebiet.js` (Zufallsproben im ganzen Gebiet, Teil über `URL=…?debug&teil=0..3`), `scripts/pruef-klettern.js`, `scripts/pruef-verkehr.js` (Katze im Verkehr, Staus, Überschneidungen)
   - `node scripts/oberflaeche.mjs [reise]` – Menüseiten und Knöpfe in drei Handygrößen / alle Schnellreiseziele; `node scripts/leistung.mjs` – Aufrufe, Dreiecke, Speicher je Stufe; `node scripts/ton.mjs` – Klänge offline rechnen, Pegel, `shots/ton.wav`
   - `node scripts/city-shots.mjs name:px,py,pz:tx,ty,tz:fov ...` – freie Stadtansichten
 - `?debug` in der URL stellt `window.__g` bereit (cat, cam, city, life, step(), shot(), pause); `await __g.city.loadAll()` lädt für Tests die ganze Karte
 
 ## Aufbau
-- Koordinaten in m: x = Ost, z = Süd (Norden = -z), Ursprung = Straßenpunkt 46.56362/15.65162. Winkel yaw: vorne = (sin, cos). In den Kartendaten stehen cm. Höhe 0 = Innenstadt (rund 270 m), Drau = -20, Piramida ca. +110.
-- Gelände: `scripts/relief.mjs` rechnet ein 8-m-Raster aus Stützpunkten (geschätzt!), `src/world/relief.ts` liest es (jede Zelle zwei Dreiecke, beide Seiten müssen gleich teilen). Gebaut wird „flach“: `Geo.H`/`lift`, `Field` (`drape` = Neigung mitnehmen) und `Collision` (`flat`, `lift`) heben alles beim Einfügen an. Häuser stehen waagrecht auf `seatOf()` mit Sockel bis unter das Gelände.
+- Koordinaten in m: x = Ost, z = Süd (Norden = -z), Ursprung = Straßenpunkt 46.56362/15.65162. Winkel yaw: vorne = (sin, cos). In den Kartendaten stehen cm. Höhe 0 = Prešernova 24 = 279 m Seehöhe (`ZERO` in `relief.mjs`), Altstadt ca. -6, Drau = -28, Stadtparkteich +2, Drei Teiche +16/+20/+25, Piramida +107.
+- Gelände: `scripts/relief.mjs` rechnet ein 8-m-Raster aus einer eingetragenen Höhentabelle (Copernicus DEM, `DEM`; in der Stadt untere Werte wegen Dächern, Wald -8 m), festen Gipfeln und Uferkanten (geschätzt); `ease` entschärft Straßen, `facet` macht sanfte 40-m-Felder eben (spart Dreiecke, `relief.plane` erkennt sie), `src/world/relief.ts` liest es (jede Zelle zwei Dreiecke, beide Seiten müssen gleich teilen). Gebaut wird „flach“: `Geo.H`/`lift`, `Field` (`drape` = Neigung mitnehmen) und `Collision` (`flat`, `lift`) heben alles beim Einfügen an. Häuser stehen waagrecht auf `seatOf()` mit Sockel bis unter das Gelände.
 - Immer geladen: `bridges.ts` (Drau-Brücken, `Deck.at` = Plattenhöhe, Gleise), `landmarks.ts` (Wahrzeichen aus OSM-Gebäudeteilen `base.lands`, Rebe, Pestsäule), `far.ts` (Fernsicht: grobes Gelände `kinds`, Häuserklötze, im geladenen Umkreis ausgeblendet).
 - `scripts/build-map.mjs`: Straßen als gepufferte Flächen, Boden als überschneidungsfreie Partition (kein Z-Flimmern), Gebäudehöhen schätzen, Dächer per Straight Skeleton, Durchfahrten ausschneiden, Bäume/Autos/Laternen verteilen. Handergänzungen: Prešernova-Bäume, Hydrant, Teilung der Zeile 22-32, IZUM-Auskragung. Zäune (`fence()`, Tore, Grundstücksgrenzen, Schulen, Sportplätze) sind aus Straßenrand und Gebäudelage errechnet und enden vor Wegen, Gebäuden und Bäumen. Pflanzen `plants`: 0 Schilf, 1 Strauch, 2 Blütenstrauch, 3 hohes Gras, 4 Beetblume, 5 Rebe, 6 Stein. Bodenflächen werden auf fehlerfreie Dreieckszerlegung geprüft und sonst geteilt.
   Kantenkennung je Gebäude (`e`): 0 normal, 1 Feuermauer, 2 Durchfahrt, 3 Straßenseite, 4 weglassen.
@@ -39,7 +39,7 @@
 - `src/camera.ts`, `input.ts`, `render.ts` (Licht, Schatten, automatische Qualität), `main.ts`
 
 ## Regeln
-- Keine Google-Daten/-Bilder, kein CDN, keine API-Schlüssel. „© OpenStreetMap-Mitwirkende“ bleibt sichtbar im Menü.
+- Keine Google-Daten/-Bilder, kein CDN, keine API-Schlüssel. „© OpenStreetMap-Mitwirkende“ und „Höhendaten: Copernicus DEM (ESA)“ bleiben sichtbar im Menü.
 - Neue Stadtteile immer über das gemeinsame Weltmaterial und `Tiles`/`Field`, damit die Zahl der Draw Calls klein bleibt (derzeit max. ca. 260 / 1,13 Mio. Dreiecke auf „Hoch“, 190 / 0,61 Mio. auf „Niedrig“).
 - Gangwerte hängen zusammen: Schrittlänge = 0,27 + 0,25·v; duty in `rig.ts` begrenzt den Bodenweg. Nach Änderungen Pfotenrutschen messen (Gehen/Trab max. ca. 2 mm je Bild).
 
@@ -47,7 +47,7 @@
 - Etappe 1 lief am Pixel 10 Pro mit 60 fps; ab Etappe 2a dort noch nicht gemessen (im Container nur Software-Rendering).
 - An Kreuzungen schneiden sich Fahrzeuge selten kurz (unter 0,1 % der Stichproben). Menschen streifen gelegentlich Hecken und am Gehsteig geparkte Autos. Ampeln folgen festen Phasen, Geschäfte haben erfundene Fronten und neutrale Schilder.
 - Galopp: Pfoten rutschen noch max. ca. 5 mm je Bild.
-- Höhenmodell, Uferhöhe, Brückenbauart und -farben, Fenster, Portale, Turmhelme und Farben der Wahrzeichen sind geschätzt; Marktstände und Boote erfunden.
+- Hangkanten und Brückenköpfe (`EDGE`, `TOP_S`, `HEAD`), Brückenbauart und -farben, Fenster, Portale, Turmhelme und Farben der Wahrzeichen sind geschätzt; Marktstände und Boote erfunden.
 - Gebäudedetails abseits von Nr. 22-26 und IZUM sind frei geschätzt; `building:part` nur bei Wahrzeichen. Klänge sind nachgebildet, Glockentöne und andere Katzen erfunden.
 
 ## Später (vorbereitet, nicht gebaut)

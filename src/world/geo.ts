@@ -44,7 +44,7 @@ export class Geo {
     let tris: number[][]; try { tris = THREE.ShapeUtils.triangulateShape(cs[0], cs.slice(1)); } catch { return; }
     const flat = cs.flat(), k = this.p.length / 3, n: V3 = [0, down ? -1 : 1, 0];
     const H = this.H; if (H && !down) { let ax = 1e9, az = 1e9, bx = -1e9, bz = -1e9; for (const q of flat) { ax = Math.min(ax, q.x); bx = Math.max(bx, q.x); az = Math.min(az, q.y); bz = Math.max(bz, q.y); }
-      if (!H.flat(ax, az, bx, bz)) { // am Geländeraster zerschneiden, Normalen weich aus dem Gefälle
+      if (H.plane(ax, az, bx, bz)) { const [gx, gz] = H.grad((ax + bx) / 2, (az + bz) / 2), q = Math.hypot(gx, 1, gz); n[0] = -gx / q; n[1] = 1 / q; n[2] = -gz / q; } else { // am Geländeraster zerschneiden, Normalen weich aus dem Gefälle
         const m = new Map<number, number>(), at = (x: number, z: number) => { const e = Math.round(x * 200) * 4194304 + Math.round(z * 200); let i = m.get(e); if (i === undefined) { const [gx, gz] = H.grad(x, z), q = Math.hypot(gx, 1, gz); m.set(e, (i = this.v([x, y, z], [-gx / q, 1 / q, -gz / q], x / s, z / s, l, col))); } return i; };
         for (const t of tris) { const [a, b, d] = t.map((j) => flat[j]), up = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x) < 0; H.split(up ? [a.x, a.y, b.x, b.y, d.x, d.y] : [a.x, a.y, d.x, d.y, b.x, b.y], (q) => { const o = at(q[0], q[1]); for (let i = 2; i + 3 < q.length; i += 2) { const u = at(q[i], q[i + 1]), w = at(q[i + 2], q[i + 3]); if (u !== w && u !== o && w !== o) this.i.push(o, u, w); } }); } return; } }
     for (const q of flat) this.v([q.x, y, q.y], n, q.x / s, q.y / s, l, col);

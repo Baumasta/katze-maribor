@@ -8,7 +8,7 @@ const r = await p.evaluate(async () => {
   const g = __g; g.pause = true; const c = g.cat, col = g.city.col, out = [], shots = {}; const map = await __g.city.loadAll();
   const at = (x, z, yaw) => { c.reset(); Object.assign(c, { x, z, yaw, v: 0 }); c.y = c.vis = col.support(x, z, 0.3); g.cam.yaw = yaw; g.rig.first = true; }, run = (n, m = {}) => { for (let i = 0; i < n; i++) g.step(1 / 60, { x: 0, y: 0, lx: 0, ly: 0, ...m, jump: m.jump && i === 0 }); };
   const snap = (n, dx, dy, dz, f = 45) => { g.shot([c.x + dx, c.vis + dy, c.z + dz], [c.x, c.vis + 0.2, c.z], f); shots[n] = g.view.r.domElement.toDataURL('image/jpeg', 0.9); };
-  const rep = (n) => out.push(`${n}: x=${c.x.toFixed(2)} z=${c.z.toFixed(2)} y=${c.y.toFixed(2)} ${c.mode}`);
+  const rep = (n) => out.push(`${n}: x=${c.x.toFixed(2)} z=${c.z.toFixed(2)} y über Gelände=${(c.y - __g.city.col.terrain(c.x, c.z)).toFixed(2)} ${c.mode}`);
   at(8.1, -13.6, Math.PI / 2); run(110, { jump: true, y: 0 }); rep('Mauer vor Nr. 24 (Soll ~0.74)'); snap('mauer', -1.1, 0.35, 0.7);
   let near = map.cars.map((q) => q.map((v, i) => (i < 2 ? v / 100 : v))).sort((a, d) => Math.hypot(a[0] - 3, a[1] + 14) - Math.hypot(d[0] - 3, d[1] + 14))[0];
   at(near[0] + 1.5, near[1], -Math.PI / 2); run(130, { jump: true }); rep('Autodach vom Gehsteig (Soll ~1.45-1.6)'); snap('auto', 1.6, 0.7, 1.4);
