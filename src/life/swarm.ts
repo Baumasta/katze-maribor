@@ -30,6 +30,7 @@ export class Body {
   box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) { const P = (i: number): V3 => [i & 1 ? x1 : x0, i & 2 ? y1 : y0, i & 4 ? z1 : z0]; for (const [a, b, c, d] of [[4, 5, 7, 6], [1, 0, 2, 3], [5, 1, 3, 7], [0, 4, 6, 2], [6, 7, 3, 2], [0, 1, 5, 4]]) this.quad(P(a), P(b), P(c), P(d)); return this; }
   build() { const g = new THREE.BufferGeometry(), f = (n: string, a: number[], k: number) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); f('position', this.p, 3); f('normal', this.n, 3); f('color', this.c, 3); f('slot', this.s, 1); f('j1', this.a, 4); f('j2', this.b, 4); g.setIndex(this.i); return g; }
 }
+const QM = new THREE.Matrix4(), QP = new THREE.Vector3(), QS = new THREE.Vector3();
 /** Schwarm gleicher Figuren mit fester Höchstzahl: ein Zeichenaufruf */
 export class Swarm {
   mesh: THREE.InstancedMesh; private an: THREE.InstancedBufferAttribute; private cols: THREE.InstancedBufferAttribute[] = []; n = 0; private M: Float32Array;
@@ -44,5 +45,7 @@ export class Swarm {
     const fx = sy * cp, fy = sp, fz = cy * cp, ux = -sy * sp, uy = cp, uz = -cy * sp, rx = cy, rz = -sy; M[o] = (rx * cr + ux * sr) * s; M[o + 1] = uy * sr * s; M[o + 2] = (rz * cr + uz * sr) * s; M[o + 3] = 0; M[o + 4] = (ux * cr - rx * sr) * s; M[o + 5] = uy * cr * s; M[o + 6] = (uz * cr - rz * sr) * s; M[o + 7] = 0; M[o + 8] = fx * s; M[o + 9] = fy * s; M[o + 10] = fz * s; M[o + 11] = 0; M[o + 12] = x; M[o + 13] = y; M[o + 14] = z; M[o + 15] = 1;
     const A = this.an.array as Float32Array; A[i * 4] = a0; A[i * 4 + 1] = a1; A[i * 4 + 2] = a2; A[i * 4 + 3] = a3; if (cols) for (let k = 0; k < 4; k++) { const c = this.cols[k], w = c.itemSize, B = c.array as Float32Array; for (let q = 0; q < 3; q++) B[i * w + q] = cols[k * 3 + q]; }
   }
+  /** mit freier Drehung */
+  putQ(x: number, y: number, z: number, q: THREE.Quaternion, s: number, cols: Float32Array) { const i = this.n; this.put(x, y, z, 0, s, 0, 0, 0, 0, cols); if (this.n > i) QM.compose(QP.set(x, y, z), q, QS.setScalar(s)).toArray(this.M, i * 16); }
   end() { const m = this.mesh, n = this.n; m.count = n; m.visible = n > 0; if (!n) return; for (const [a, k] of [[m.instanceMatrix, 16], [this.an, 4], ...this.cols.map((c) => [c, c.itemSize])] as [THREE.InstancedBufferAttribute, number][]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * k); a.needsUpdate = true; } }
 }

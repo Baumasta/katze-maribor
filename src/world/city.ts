@@ -9,6 +9,7 @@ import { buildBuildings, seats } from './buildings';
 import { treeKit } from './trees';
 import { carKit } from './cars';
 import { propKit } from './props';
+import { buildYard } from './school';
 import { bitKit, buildShops } from './details';
 import { fenceKit, gateKit } from './fences';
 import { buildPark, plantKit } from './park';
@@ -26,7 +27,7 @@ import { Field, Kit } from './field';
 const files = import.meta.glob('../data/tiles/*.json') as Record<string, () => Promise<{ default: any }>>;
 const LISTS = ['buildings', 'trees', 'cars', 'props', 'walls', 'gates', 'plants', 'bridges', 'stairs', 'pitches', 'pav', 'fountains', 'jets', 'dash', 'shops', 'bits'];
 const NEAR = [250, 310, 360], SLACK = 90; // m je Grafikstufe: laden; erst SLACK weiter weg wieder freigeben
-interface Tile { key: string; i: number; j: number; load: () => Promise<any>; state: 0 | 1 | 2 | 3; job?: Promise<void>; data?: any; gen?: Generator; objs: THREE.Object3D[]; fine?: THREE.Object3D }
+interface Tile { key: string; i: number; j: number; load: () => Promise<any>; state: 0 | 1 | 2 | 3; job?: Promise<void>; data?: any; gen?: Generator; objs: THREE.Object3D[]; fine?: THREE.Object3D; /** für Spielereien: Tische, Marktstände [x, z, Winkel], geparkte Autos */ near?: { tables: number[][]; stalls: number[][]; cars: number[][] } }
 
 /** Stadt aus Kacheln: Laden im Hintergrund, Aufbau in kleinen Häppchen je Bild, Freigabe in der Ferne */
 export class City {
@@ -45,15 +46,15 @@ export class City {
   private dist(t: Tile, x: number, z: number) { const s = base.tile, dx = Math.max(t.i * s - x, 0, x - (t.i + 1) * s), dz = Math.max(t.j * s - z, 0, z - (t.j + 1) * s); return Math.hypot(dx, dz); }
   private *build(t: Tile): Generator {
     const m = t.data, col = this.col, gg = new Geo(), sg = new Geo(), mg = new Geo(), dg = new Geo(); for (const g of [gg, sg, mg, dg]) g.H = relief; m.ground ??= {}; for (const k of LISTS) m[k] ??= [];
-    yield* buildGround(m, col, gg, t.key, base.tile, t.i, t.j); this.mesh(gg, this.mat, false, t.objs); yield; buildMarks(m, mg); this.mesh(mg, this.mark, false, t.objs); yield;
+    yield* buildGround(m, col, gg, t.key, base.tile, t.i, t.j); this.mesh(gg, this.mat, false, t.objs); yield; buildMarks(m, mg); if (t.key === '-1_-1') buildYard(sg, dg, mg, col, m.trees); this.mesh(mg, this.mark, false, t.objs); yield;
     seats.length = 0; yield* buildBuildings(m.buildings, col, sg, dg, m.shops); buildShops(m.shops, sg, dg, seats); yield; const n = t.objs.length; this.mesh(dg, this.mat, false, t.objs); t.fine = t.objs[n]; yield; t.objs.push(...buildPark(m, col, sg)); yield; this.mesh(sg, this.mat, true, t.objs); yield;
     for (const k of this.kits) { k.place(m, col, t.key); yield; }
   }
-  private done(t: Tile) { t.state = 3; t.gen = undefined; if (!this.keep) t.data = undefined; if (t.objs.length) this.group.add(...t.objs); this.grass.refresh(); }
+  private done(t: Tile) { t.state = 3; t.gen = undefined; { const f = (a: any[], re: RegExp) => a.filter((p) => re.test(p[0])).map((p) => [p[1] / 100, p[2] / 100, p[3]]), P = [...t.data.props, ...t.data.bits]; t.near = { tables: f(P, /^cafe/), stalls: f(P, /^stall/), cars: t.data.cars.map((c: number[]) => [c[0] / 100, c[1] / 100, c[2]]) }; } if (!this.keep) t.data = undefined; if (t.objs.length) this.group.add(...t.objs); this.grass.refresh(); }
   private run(t: Tile, until: number) { this.col.owner = t.key; this.col.flat = true; try { this.work(t, until); } finally { this.col.flat = false; } }
   private work(t: Tile, until: number) { t.gen ??= this.build(t); while (performance.now() < until) if (t.gen.next().done) { this.done(t); return; } }
   private fetch(t: Tile) { t.state = 1; this.wait++; return (t.job = t.load().then((d) => { t.data = structuredClone(d.default); t.state = 2; }, () => { t.state = 0; }).finally(() => { this.wait--; })); }
-  private drop(t: Tile) { for (const o of t.objs) { this.group.remove(o); (o as THREE.Mesh).geometry?.dispose(); } t.objs = []; t.fine = undefined; for (const f of this.fields) f.remove(t.key); this.col.drop(t.key); lamps.delete(t.key); t.state = 0; t.data = undefined; }
+  private drop(t: Tile) { for (const o of t.objs) { this.group.remove(o); (o as THREE.Mesh).geometry?.dispose(); } t.objs = []; t.fine = undefined; for (const f of this.fields) f.remove(t.key); this.col.drop(t.key); lamps.delete(t.key); t.state = 0; t.data = t.near = undefined; }
   /** je Bild: nächste Kachel holen und höchstens ms Millisekunden weiterbauen */
   /** Grafikstufe: bestimmt den Laderadius */ level = 2;
   update(x: number, z: number, ms = 3) {

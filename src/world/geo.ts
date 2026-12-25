@@ -15,7 +15,7 @@ export class Geo {
   /** Viereck a,b,c,d gegen den Uhrzeigersinn; uv von (u0,v0) bis (u1,v1) */
   quad(a: V3, b: V3, c: V3, d: V3, l: number, col: RGB, uv: [number, number, number, number] = [0, 0, 1, 1], colB?: RGB) {
     const x1 = b[0] - a[0], y1 = b[1] - a[1], z1 = b[2] - a[2], x2 = d[0] - a[0], y2 = d[1] - a[1], z2 = d[2] - a[2];
-    let nx = y1 * z2 - z1 * y2, ny = z1 * x2 - x1 * z2, nz = x1 * y2 - y1 * x2; const q = Math.hypot(nx, ny, nz) || 1; const n: V3 = [nx / q, ny / q, nz / q];
+    let nx = y1 * z2 - z1 * y2, ny = z1 * x2 - x1 * z2, nz = x1 * y2 - y1 * x2; if (Math.hypot(nx, ny, nz) < 1e-9) { const X1 = c[0] - b[0], Y1 = c[1] - b[1], Z1 = c[2] - b[2], X2 = d[0] - b[0], Y2 = d[1] - b[1], Z2 = d[2] - b[2]; nx = Y1 * Z2 - Z1 * Y2; ny = Z1 * X2 - X1 * Z2; nz = X1 * Y2 - Y1 * X2; } /* Dreiecke mit doppeltem Punkt */ const q = Math.hypot(nx, ny, nz) || 1; const n: V3 = [nx / q, ny / q, nz / q];
     const cb = colB ?? col, k = this.v(a, n, uv[0], uv[1], l, cb); this.v(b, n, uv[2], uv[1], l, cb); this.v(c, n, uv[2], uv[3], l, col); this.v(d, n, uv[0], uv[3], l, col);
     this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
@@ -44,7 +44,7 @@ export class Geo {
     let tris: number[][]; try { tris = THREE.ShapeUtils.triangulateShape(cs[0], cs.slice(1)); } catch { return; }
     const flat = cs.flat(), k = this.p.length / 3, n: V3 = [0, down ? -1 : 1, 0];
     const H = this.H; if (H && !down) { let ax = 1e9, az = 1e9, bx = -1e9, bz = -1e9; for (const q of flat) { ax = Math.min(ax, q.x); bx = Math.max(bx, q.x); az = Math.min(az, q.y); bz = Math.max(bz, q.y); }
-      if (!H.flat(ax, az, bx, bz)) { // am Geländeraster zerschneiden, Normalen weich aus dem Gefälle
+      if (H.plane(ax, az, bx, bz)) { const [gx, gz] = H.grad((ax + bx) / 2, (az + bz) / 2), q = Math.hypot(gx, 1, gz); n[0] = -gx / q; n[1] = 1 / q; n[2] = -gz / q; } else { // am Geländeraster zerschneiden, Normalen weich aus dem Gefälle
         const m = new Map<number, number>(), at = (x: number, z: number) => { const e = Math.round(x * 200) * 4194304 + Math.round(z * 200); let i = m.get(e); if (i === undefined) { const [gx, gz] = H.grad(x, z), q = Math.hypot(gx, 1, gz); m.set(e, (i = this.v([x, y, z], [-gx / q, 1 / q, -gz / q], x / s, z / s, l, col))); } return i; };
         for (const t of tris) { const [a, b, d] = t.map((j) => flat[j]), up = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x) < 0; H.split(up ? [a.x, a.y, b.x, b.y, d.x, d.y] : [a.x, a.y, d.x, d.y, b.x, b.y], (q) => { const o = at(q[0], q[1]); for (let i = 2; i + 3 < q.length; i += 2) { const u = at(q[i], q[i + 1]), w = at(q[i + 2], q[i + 3]); if (u !== w && u !== o && w !== o) this.i.push(o, u, w); } }); } return; } }
     for (const q of flat) this.v([q.x, y, q.y], n, q.x / s, q.y / s, l, col);

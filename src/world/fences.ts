@@ -47,7 +47,7 @@ export function fenceKit(mat: THREE.Material): Kit {
     for (let i = 2; i < p.length; i += 2) {
       const ax = p[i - 2] / 100, az = p[i - 1] / 100, bx = p[i] / 100, bz = p[i + 1] / 100, l = Math.hypot(bx - ax, bz - az); if (l < 0.1) continue; const a = Math.atan2(-(bz - az), bx - ax), n = Math.max(1, Math.round(l / P)), s = l / n / P; q.setFromAxisAngle(up, a);
       for (let j = 0; j < n; j++) (by[k] ??= []).push({ m: new THREE.Matrix4().compose(new THREE.Vector3(ax + ((bx - ax) * j) / n, y, az + ((bz - az) * j) / n), q, new THREE.Vector3(s, k === 'hedge' ? h * (0.96 + hash2(id, i + j) * 0.09) : h, 1)), c: tint });
-      const m = Math.ceil(l / (relief.flat(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz)) ? 7 : 1.1)); for (let j = 0; j < m; j++) { const t = (j + 0.5) / m; col.box(ax + (bx - ax) * t, az + (bz - az) * t, l / m / 2, HW[k], a, 0, y + h, k === 'hedge' || k === 'wall' ? 0 : 1); }
+      const m = Math.ceil(l / (relief.plane(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz)) ? 7 : 1.1)); for (let j = 0; j < m; j++) { const t = (j + 0.5) / m; col.box(ax + (bx - ax) * t, az + (bz - az) * t, l / m / 2, HW[k], a, 0, y + h, k === 'hedge' || k === 'wall' ? 0 : 1); }
     } });
   for (const k in by) F[k].add(key, by[k]); } };
 }

@@ -1,7 +1,8 @@
 import { Geo, L, RGB, rgb, V3, WHITE } from './geo';
 import { hash2, lerp } from '../util';
-import type { Collision } from '../collision';
+import type { Collision, Facet } from '../collision';
 import { relief } from './relief';
+import { isSchool, schoolEdge } from './school';
 import { buildHouse24, dressNeighbours } from './house24';
 
 export interface BData { p: number[][]; e: string; h: number; n: number; s: number; r: number; m?: number; c?: string; g?: 1; col?: string; rc?: string; rv?: number[]; rf?: number[][]; nr?: 1; fr?: number[][] }
@@ -24,13 +25,13 @@ export const seats: [number, number[]][] = [];
 export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, fronts: number[][] = []) {
   for (const b of list) { yield;
     const rings = b.p.map((r) => r.map((v) => v / 100)), H = b.h / 100, m = (b.m ?? 0) / 100, r0 = rings[0], seat = seatOf(b.e, rings), Y = seat.y; g.H = D.H = null; g.lift = D.lift = col.lift = Y; seats.push([Y, r0]);
-    col.poly(rings, m ? m : seat.lo - Y - 0.4, b.rf ? H + 0.4 : H);
+    { const lo = m ? m : seat.lo - Y - 0.4; if (b.rf && b.rv) { const v = b.rv, F: Facet[] = []; let mx = 0; for (let i = 2; i < v.length; i += 3) mx = Math.max(mx, v[i] / 100); for (const f of b.rf) { const P = f.map((k) => [v[k * 3] / 100, v[k * 3 + 1] / 100, v[k * 3 + 2] / 100]); let nx = 0, ny = 0, nz = 0, X = 0, Y1 = 0, Z = 0; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; nx += (p[2] - q[2]) * (p[1] + q[1]); ny += (p[1] - q[1]) * (p[0] + q[0]); nz += (p[0] - q[0]) * (p[2] + q[2]); X += p[0] / P.length; Z += p[1] / P.length; Y1 += p[2] / P.length; }); if (Math.abs(ny) < 1e-4) continue; const a = -nx / ny, c = -nz / ny; F.push({ r: P.flatMap((p) => [p[0], p[1]]), a, b: c, c: H + Y1 - a * X - c * Z }); } col.poly(rings, lo, H + mx, 0, F, H); } else col.poly(rings, lo, H); }
     const seed = b.r, pick = (a: RGB[]) => a[Math.floor(seed * 997) % a.length];
     let tint = b.col ? rgb(b.col) : pick(b.s === 0 ? HIST : b.s === 1 ? MOD : b.s === 2 ? OFF : SHED);
     if (b.c === 'h24') tint = rgb('#d6ae66'); if (b.c === 'h26') tint = rgb('#eadfc2'); if (b.c === 'h22') tint = rgb('#a3907a'); if (b.c === 'izum') tint = rgb('#e9e8e2');
     const plain = b.c === 'h22' ? L.rough : L.plaster, plinth = b.s === 3 ? 0 : b.s === 0 ? 0.65 : 0.4;
     const base = m > 0 ? m : 0, gfH = b.s === 0 ? 4.0 : b.c === 'izum' ? 3.6 : 3.1, floors = Math.max(1, b.n);
-    const edges = b.e.split('|');
+    const edges = b.e.split('|'), once = new Set<string>();
     rings.forEach((r, ri) => {
       const n = r.length / 2; let frontDone = false;
       // längste Straßenkante bekommt die Haustür
@@ -45,6 +46,7 @@ export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, f
         const strip = (y0: number, y1: number, d: number, l: number, c: RGB, sc = 2) => { g.quad(P(-d, y0, d), P(len + d, y0, d), P(len + d, y1, d), P(-d, y1, d), l, c, [0, y0 / sc, len / sc, y1 / sc]); g.quad(P(-d, y1, d), P(len + d, y1, d), P(len + d, y1, 0), P(-d, y1, 0), l, c, [0, 0, len / sc, d / sc]); if (y0 > 0.1) g.quad(P(-d, y0, 0), P(len + d, y0, 0), P(len + d, y0, d), P(-d, y0, d), l, mul(c, 0.8), [0, 0, len / sc, d / sc]); };
         if (b.c === 'h24' && nx < -0.9 && len > 8) { buildHouse24(g, P, len, H, tint, col, { bx, bz, dx, dz, nx, nz }); continue; }
         if (m === 0) { const T = relief.cuts(bx, bz, ax, az), gy = (s: number) => relief.h(bx - dx * s, bz - dz * s) - Y; for (let k = 1; k < T.length; k++) { const s0 = T[k - 1] * len, s1 = T[k] * len, y0 = gy(s0), y1 = gy(s1); if (Math.min(y0, y1) < -0.02) g.quad(P(s0, Math.min(0, y0) - 0.25, 0.05), P(s1, Math.min(0, y1) - 0.25, 0.05), P(s1, 0.02, 0.05), P(s0, 0.02, 0.05), L.concrete, mul(STONE, 0.92), [s0 / 2, y0 / 2, s1 / 2, 0]); } } // Sockelmauer am Hang
+        if (isSchool(b.c)) { schoolEdge(g, D, col, b, m, H, bx, bz, ax, az, once); continue; }
         const blind = f === '1' || f === '2' || len < 1.5, bay = b.s === 0 ? 2.9 : b.s === 2 ? 3.4 : b.c === 'izum' ? 3.2 : 3.0, nb = Math.max(1, Math.round((len - 0.6) / bay)), side = blind ? 0 : Math.max(0, (len - nb * bay) / 2) * 0.6, bw = (len - side * 2) / nb;
         const isFront = i === best && !frontDone && m === 0; if (isFront) frontDone = true;
         const door = isFront ? Math.floor(nb / 2) : -1, shops = b.s !== 3 && f === '3' && r0[1] > 70 && len > 6 && seed > 0.35;
@@ -85,7 +87,7 @@ export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, f
         if (b.s === 0 && !blind) strip(H - 0.42, H - 0.02, 0.22, L.plaster, WHITEW); else if (!b.rf && !b.nr) strip(H - 0.05, H + 0.35, 0.03, L.concrete, b.s === 3 ? mul(tint, 0.8) : rgb('#c9c7c1'));
       }
     });
-    if (m > 0) g.poly(rings, m, L.plaster, mul(tint, 0.75), 3, true);
+    if (m > 0) g.poly(rings, m, L.plaster, b.c === 'izum' ? rgb('#b9b2a0') : mul(tint, 0.75), 3, true);
     if (b.rf && b.rv) {
       const rv = b.rv, c = b.rc ? rgb(b.rc) : pick(ROOF), V = (k: number): V3 => [rv[k * 3] / 100, H + rv[k * 3 + 2] / 100, rv[k * 3 + 1] / 100];
       for (const f of b.rf) { // Traufkante suchen: zwei aufeinanderfolgende Punkte mit Höhe 0
@@ -104,7 +106,7 @@ export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, f
         g.quad(q1(Q, -0.14, 0.02), q1(R, -0.14, 0.02), q1(R, 0.02, 0.02), q1(Q, 0.02, 0.02), L.plain, gt);
       }
       let mx = 0, mk = 0; for (let k = 0; k < rv.length / 3; k++) if (rv[k * 3 + 2] > mx) { mx = rv[k * 3 + 2]; mk = k; }
-      const top = V(mk); if (mx > 120) g.box([top[0] + 0.7, top[1] - 0.8, top[2] + 0.4], seed, -0.3, 0.3, 0, 1.7, -0.45, 0.45, L.concrete, rgb('#a87a64'), 1);
+      const top = V(mk); if (mx > 120) g.box([top[0] + 0.7, top[1] - 0.8, top[2] + 0.4], seed, -0.3, 0.3, 0, 1.7, -0.45, 0.45, L.concrete, rgb('#a87a64'), 1), col.box(top[0] + 0.7, top[2] + 0.4, 0.3, 0.45, seed, top[1] - 0.8, top[1] + 0.9);
     } else if (!b.g && !b.nr) g.poly(b.fr ? b.fr.map((r) => r.map((v) => v / 100)) : rings, H, L.flat, WHITE, 3);
     if (b.c) dressNeighbours(b.c, g, col, rings[0], m);
     void lerp; g.H = D.H = relief; g.lift = D.lift = 0; col.lift = null;

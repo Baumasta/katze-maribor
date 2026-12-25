@@ -5,7 +5,7 @@ import { Key, onLang, t } from '../i18n';
 /** Schnellreise: Ziele mit Blickrichtung, dazu eine kleine Karte aus den Spieldaten */
 export interface Place { id: Key; x: number; z: number; yaw: number }
 export const PLACES: Place[] = [
-  { id: 'pHome', x: START.x, z: START.z, yaw: START.yaw }, { id: 'pPark', x: -146, z: 12, yaw: -1.9 }, { id: 'pPonds', x: -254, z: -668, yaw: -1.85 },
+  { id: 'pHome', x: START.x, z: START.z, yaw: START.yaw }, { id: 'pSchool', x: -24.4, z: -21.2, yaw: Math.PI }, { id: 'pPark', x: -146, z: 12, yaw: -1.9 }, { id: 'pPonds', x: -254, z: -668, yaw: -1.85 },
   { id: 'pSquare', x: -470, z: 688, yaw: -2.96 }, { id: 'pLent', x: -556, z: 779, yaw: -2.5 }, { id: 'pPyramid', x: 48, z: -496, yaw: -0.25 },
 ];
 const $ = (id: string) => document.getElementById(id)!;
@@ -20,7 +20,7 @@ export function initTravel(city: City, cat: Cat, go: (p: Place) => void, marks: 
   const list = $('places'), draw = () => { if (!back) base(); const c = cv.getContext('2d')!; c.drawImage(back!, 0, 0); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 19px system-ui,Roboto,sans-serif';
     c.fillStyle = '#e8a41c'; c.strokeStyle = '#6b4300'; c.lineWidth = 1.5; for (const p of marks().paws) { c.beginPath(); c.arc(px(p[0]), pz(p[1]!), 7, 0, 7); c.fill(); c.stroke(); } // gefundene Pfoten
     PLACES.forEach((p, i) => { c.fillStyle = '#fff'; c.beginPath(); c.arc(px(p.x), pz(p.z), 17, 0, 7); c.fill(); c.fillStyle = '#9c4f12'; c.beginPath(); c.arc(px(p.x), pz(p.z), 14, 0, 7); c.fill(); c.fillStyle = '#fff'; c.fillText(String(i + 1), px(p.x), pz(p.z) + 1); });
-    c.save(); c.translate(px(cat.x), pz(cat.z)); c.rotate(Math.PI - cat.yaw); c.fillStyle = '#1f5fa8'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -17); c.lineTo(11, 12); c.lineTo(0, 6); c.lineTo(-11, 12); c.closePath(); c.stroke(); c.fill(); c.restore(); };
+    c.save(); { const [x, z] = cat.x > 2000 ? [-24.4, -29] : [cat.x, cat.z]; c.translate(px(x), pz(z)); } c.rotate(Math.PI - cat.yaw); c.fillStyle = '#1f5fa8'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -17); c.lineTo(11, 12); c.lineTo(0, 6); c.lineTo(-11, 12); c.closePath(); c.stroke(); c.fill(); c.restore(); };
   const fill = () => { list.replaceChildren(...PLACES.map((p, i) => { const b = document.createElement('button'), n = document.createElement('i'); n.textContent = String(i + 1); b.append(n, t(p.id)); b.onclick = () => go(p); return b; })); }; onLang(fill); fill();
   cv.onclick = (e) => { const r = cv.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * H; let b = 60, q: Place | null = null; for (const p of PLACES) { const d = Math.hypot(px(p.x) - x, pz(p.z) - y); if (d < b) { b = d; q = p; } } if (q) go(q); };
   return draw;

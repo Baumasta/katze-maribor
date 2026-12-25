@@ -15,27 +15,41 @@
   <div id="street"></div>
   <div id="note" role="status"></div>
   <button id="bMenu" data-ta="menu" aria-label="Menü">☰</button>
+  <button id="bPhoto" data-ta="photo" aria-label="Fotomodus">📷</button>
+  <button id="bOut" data-t="out" hidden>Hinaus</button>
   <button id="bCam" data-t="cam">Kamera</button>
   <button id="bSneak" data-t="sneak">Schleichen</button>
   <button id="bJump" data-t="jump">Springen</button>
   <button id="bMeow" data-t="meow">Miau</button>
+  <div id="mini" hidden><i id="mArrow" hidden>▲</i><div><b id="mText"></b><small id="mHint"></small></div><button id="mQuit" data-ta="quit">✕</button></div>
+  <div id="tip" role="dialog" hidden><small id="tNo"></small><p id="tText"></p><div class="row3"><button id="tSkip" data-t="skip">Überspringen</button><button id="tNext">Weiter</button></div></div>
+  <button id="bAct" class="act" hidden></button>
   <button id="bCatch" class="act" data-t="catch" hidden>Fangen</button>
   <button id="bClimb" class="act" data-t="climb" hidden>Klettern</button>
   <div id="fps" hidden></div>
 </div>
+<div id="fade"></div>
+<div id="photo" hidden>
+  <div class="bar"><button id="pClose" data-ta="back">✕</button><button id="pHide" data-t="pHide">Knöpfe aus</button></div>
+  <div class="bar side"><button id="pIn" data-ta="pIn">+</button><button id="pOut" data-ta="pOut">−</button></div>
+  <button id="pShot" data-ta="pShot"></button>
+  <div id="pView" hidden><img id="pImg" alt="" data-ta="photo" /><div class="col"><p id="pMsg" role="status"></p><button id="pSave" data-t="pSave">Speichern</button><button id="pShare" data-t="pShare">Teilen</button><button id="pBack" data-t="pBack">Neues Foto</button></div></div>
+</div>
 <div id="menu">
   <section id="pgMain">
-    <h1 data-t="title">Katze in Maribor</h1>
+    <h1 id="title">Katze in Maribor</h1>
     <div id="langs" role="group" data-ta="lang"><button data-lang="de" lang="de">Deutsch</button><button data-lang="en" lang="en">English</button><button data-lang="sl" lang="sl">Slovenščina</button></div>
     <p id="load" data-t="load">Stadt wird aufgebaut …</p>
     <div id="btns" hidden>
       <button id="bPlay" data-t="play">Spielen</button>
       <button class="sub" data-page="pgTravel" data-t="travel">Schnellreise</button>
       <button class="sub" data-page="pgGoals" data-t="goals">Aufgaben</button>
+      <button class="sub" data-page="pgMini" data-t="minis">Minispiele</button>
+      <button class="sub" data-page="pgCat" data-t="myCat">Katze gestalten</button>
       <button class="sub" data-page="pgSet" data-t="settings">Einstellungen</button>
     </div>
     <p class="help"><span data-t="help1"></span><br /><span data-t="help2"></span></p>
-    <p class="osm"><span data-t="osm">Kartendaten:</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-t="osmLink">© OpenStreetMap-Mitwirkende</a></p>
+    <p class="osm"><span data-t="osm">Kartendaten:</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-t="osmLink">© OpenStreetMap-Mitwirkende</a><br /><span data-t="dem">Höhendaten: Copernicus DEM (ESA)</span></p>
   </section>
   <section id="pgTravel" class="page" hidden>
     <header><button class="back" data-ta="back">‹</button><h2 data-t="travel">Schnellreise</h2></header>
@@ -43,8 +57,28 @@
   </section>
   <section id="pgGoals" class="page" hidden>
     <header><button class="back" data-ta="back">‹</button><h2 data-t="goals">Aufgaben</h2><button id="bReset" class="opt" data-t="gReset">Zurücksetzen</button></header>
+    <div id="rank"></div>
+    <h3 data-t="hMice">Mäuse</h3><div id="mice" class="tags"></div><p class="help" data-t="miceTip"></p>
     <ul id="goals"></ul>
+    <h3 data-t="hFinds">Entdeckungen</h3><div id="finds" class="tags"></div>
     <p class="help" data-t="gInfo"></p>
+  </section>
+  <section id="pgMini" class="page" hidden>
+    <header><button class="back" data-ta="back">‹</button><h2 data-t="minis">Minispiele</h2></header>
+    <ul id="miniList"></ul>
+    <p class="help" data-t="miniInfo"></p>
+  </section>
+  <section id="pgDone" class="page" hidden>
+    <h2 id="dGame"></h2><p id="dVal"></p><p id="dBest"></p>
+    <div class="row3"><button id="bAgain" class="opt" data-t="again">Nochmal</button><button id="bShare" class="opt">Teilen</button><button id="bOn" class="opt" data-t="resume">Weiterspielen</button></div>
+  </section>
+  <section id="pgCat" class="page" hidden>
+    <div class="panel">
+      <header><button class="back" data-ta="back">‹</button><label class="name"><span data-t="name">Name</span> <input id="lName" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" /></label></header>
+      <h3 data-t="coat">Fell</h3><div id="lCoat" class="chips" role="group" data-ta="coat"></div>
+      <h3 data-t="eyes">Augen</h3><div id="lEyes" class="chips" role="group" data-ta="eyes"></div>
+      <h3 data-t="collar">Halsband</h3><div id="lCollar" class="chips" role="group" data-ta="collar"></div>
+    </div>
   </section>
   <section id="pgSet" class="page" hidden>
     <header><button class="back" data-ta="back">‹</button><h2 data-t="settings">Einstellungen</h2></header>

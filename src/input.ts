@@ -2,7 +2,7 @@ import { clamp } from './util';
 const $ = (id: string) => document.getElementById(id)!;
 /** Touch (Joystick links, Umsehen rechts, Tasten) sowie Tastatur und Maus */
 export class Input {
-  x = 0; y = 0; jump = false; climb = false; sneak = false; lookX = 0; lookY = 0; enabled = false; onCam = () => {}; onHome = () => {}; onMenu = () => {}; onMeow = () => {}; onCatch = () => false as boolean;
+  x = 0; y = 0; jump = false; climb = false; sneak = false; lookX = 0; lookY = 0; enabled = false; onCam = () => {}; onHome = () => {}; onOut = () => {}; onMenu = () => {}; onMeow = () => {}; onPhoto = () => {}; onAct = () => {}; onCatch = () => false as boolean;
   private keys = new Set<string>(); private sid = -1; private lid = -1; private ox = 0; private oy = 0; private lx = 0; private ly = 0; private sx = 0; private sy = 0; private stick = $('stick'); private knob = $('stick').firstElementChild as HTMLElement;
   constructor(c: HTMLElement) {
     c.addEventListener('pointerdown', (e) => { if (!this.enabled) return; c.setPointerCapture(e.pointerId); if (e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45 && this.sid < 0) { this.sid = e.pointerId; this.ox = e.clientX; this.oy = e.clientY; Object.assign(this.stick.style, { left: this.ox + 'px', top: this.oy + 'px', bottom: 'auto', opacity: '1' }); } else if (this.lid < 0) { this.lid = e.pointerId; this.lx = e.clientX; this.ly = e.clientY; } });
@@ -12,8 +12,8 @@ export class Input {
     });
     const up = (e: PointerEvent) => { if (e.pointerId === this.sid) this.dropStick(); if (e.pointerId === this.lid) this.lid = -1; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('contextmenu', (e) => e.preventDefault());
     const btn = (id: string, f: () => void) => $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); f(); });
-    btn('bJump', () => (this.jump = true)); btn('bClimb', () => (this.climb = true)); btn('bSneak', () => this.toggleSneak()); btn('bCam', () => this.onCam()); btn('bMeow', () => this.onMeow()); btn('bCatch', () => void this.onCatch()); $('bMenu').addEventListener('click', () => this.onMenu());
-    addEventListener('keydown', (e) => { if (e.code === 'Escape') return this.onMenu(); if (!this.enabled) return; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.repeat) return; this.keys.add(e.code); if (e.code === 'Space') this.jump = true; if (e.code === 'KeyE' && !this.onCatch()) this.climb = true; if (e.code === 'KeyC') this.toggleSneak(); if (e.code === 'KeyV') this.onCam(); if (e.code === 'KeyM') this.onMeow(); if (e.code === 'KeyR') this.onHome(); });
+    btn('bJump', () => (this.jump = true)); btn('bClimb', () => (this.climb = true)); btn('bSneak', () => this.toggleSneak()); btn('bCam', () => this.onCam()); btn('bOut', () => this.onOut()); btn('bMeow', () => this.onMeow()); $('bPhoto').addEventListener('click', () => this.onPhoto()); btn('bAct', () => this.onAct()); btn('bCatch', () => void this.onCatch()); $('bMenu').addEventListener('click', () => this.onMenu());
+    addEventListener('keydown', (e) => { if (e.code === 'Escape') return this.onMenu(); if (!this.enabled) return; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.repeat) return; this.keys.add(e.code); if (e.code === 'Space') this.jump = true; if (e.code === 'KeyE' && !this.onCatch()) this.climb = true; if (e.code === 'KeyQ') this.onAct(); if (e.code === 'KeyC') this.toggleSneak(); if (e.code === 'KeyV') this.onCam(); if (e.code === 'KeyM') this.onMeow(); if (e.code === 'KeyP') this.onPhoto(); if (e.code === 'KeyR') this.onHome(); });
     addEventListener('keyup', (e) => this.keys.delete(e.code)); addEventListener('blur', () => this.release()); $('bJump').blur();
     for (const b of document.querySelectorAll('#ui button')) (b as HTMLElement).tabIndex = -1;
   }
