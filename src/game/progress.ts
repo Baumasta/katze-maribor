@@ -3,7 +3,7 @@ import { load, save } from '../store';
 import { MICE, MouseKind, MOUSE_PTS } from '../life/mice';
 /** Punkte, Fang-Serie, Entdeckungen und Katzen-Titel (localStorage) */
 export const RANKS: [Key, number][] = [['r0', 0], ['r1', 60], ['r2', 180], ['r3', 400], ['r4', 800], ['r5', 1400], ['r6', 2300], ['r7', 3600], ['r8', 5400], ['r9', 8000]];
-export const FINDS = ['ball', 'yarn', 'box', 'pot', 'laser', 'fly', 'glow', 'nip', 'scratch', 'wallow', 'groom', 'pet', 'treat', 'alarm', 'bell'] as const; export type Find = (typeof FINDS)[number];
+export const FINDS = ['ball', 'yarn', 'box', 'pot', 'laser', 'fly', 'glow', 'nip', 'scratch', 'wallow', 'groom', 'pet', 'treat', 'alarm', 'bell', 'school', 'piano', 'guitar', 'chalk', 'snack'] as const; export type Find = (typeof FINDS)[number];
 interface State { pts: number; mice: Partial<Record<MouseKind, number>>; best: number; finds: Find[]; mini: Record<string, number>; tricks: string[] }
 const $ = (id: string) => document.getElementById(id)!, num = (v: unknown) => (typeof v === 'number' && isFinite(v) && v > 0 ? Math.floor(v) : 0);
 export class Progress {

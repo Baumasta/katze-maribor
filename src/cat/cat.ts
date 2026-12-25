@@ -64,8 +64,8 @@ export class Cat {
     // Drau: langsame Strömung nach Osten, in der Flussmitte zieht es sanft zum Ufer zurück
     if (d0 > 1 && lv < -5 && this.swim > 0.3) { const e = 3, gx = C.shore(this.x + e, this.z) - C.shore(this.x - e, this.z), gz = C.shore(this.x, this.z + e) - C.shore(this.x, this.z - e), l = Math.hypot(gx, gz) || 1, k = smooth(34, 44, d0), mx = this.x - x0, mz = this.z - z0, out = Math.max(0, (mx * gx + mz * gz) / l), bx = this.x, bz = this.z; this.x += FLOW * smooth(1.5, 12, d0) * dt - (gx / l) * k * (out + 0.35 * dt); this.z -= (gz / l) * k * (out + 0.35 * dt); p.x = this.x; p.z = this.z; if (C.push(p, 0.12, this.y, STEP)) { this.x = p.x; this.z = p.z; } x0 += this.x - bx; z0 += this.z - bz; /* Abdrift zählt nicht zum eigenen Tempo */ }
     // sanfte Grenze am Kartenrand
-    const px = this.x - x0, pz = this.z - z0, soft = (o: number, d: number) => (d > 0 ? 0 : d) + (d > 0 ? d * (1 - smooth(-7, 0, o)) : 0), X1 = AREA.x1, Z1 = AREA.z1, oe = this.x - X1, ow = AREA.x0 - this.x, os = this.z - Z1, on = AREA.z0 - this.z; this.atEdge = Math.max(oe, ow, os, on) > -4;
-    this.x = clamp(x0 + (px > 0 ? soft(oe, px) : -soft(ow, -px)), AREA.x0, X1); this.z = clamp(z0 + (pz > 0 ? soft(os, pz) : -soft(on, -pz)), AREA.z0, Z1);
+    const px = this.x - x0, pz = this.z - z0, soft = (o: number, d: number) => (d > 0 ? 0 : d) + (d > 0 ? d * (1 - smooth(-7, 0, o)) : 0), B = C.room ? { x0: C.room.x0 - 9, x1: C.room.x1 + 9, z0: C.room.z0 - 9, z1: C.room.z1 + 9 } : AREA, X1 = B.x1, Z1 = B.z1, oe = this.x - X1, ow = B.x0 - this.x, os = this.z - Z1, on = B.z0 - this.z; this.atEdge = Math.max(oe, ow, os, on) > -4;
+    this.x = clamp(x0 + (px > 0 ? soft(oe, px) : -soft(ow, -px)), B.x0, X1); this.z = clamp(z0 + (pz > 0 ? soft(os, pz) : -soft(on, -pz)), B.z0, Z1);
     const real = Math.hypot(this.x - x0, this.z - z0) / Math.max(dt, 1e-4); if (this.mode !== 'air' && real < this.v * 0.8) this.v = Math.max(real, Math.min(this.v, 0.12));
     // ---- Höhe ----
     if (this.mode === 'air') {

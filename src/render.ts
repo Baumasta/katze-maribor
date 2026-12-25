@@ -25,9 +25,9 @@ export class View {
     if (f < 48) { this.good = 0; if (++this.bad < 2) return; this.bad = 0; this.hold = Math.min(this.hold + 20, 120); if (this.dpr > top * 0.8) { this.dpr -= 0.2; this.resize(); } else if (this.q > 0) this.level((this.q - 1) as Quality); else if (this.dpr > 0.7) { this.dpr -= 0.1; this.resize(); } }
     else if (f > 57) { this.bad = 0; if (++this.good > 10 + this.hold) { this.good = 0; if (this.dpr < top - 0.05) { this.dpr = Math.min(top, this.dpr + 0.15); this.resize(); } else if (this.q < 2) { this.hold += 40; this.level((this.q + 1) as Quality); } } }
   }
-  render(city: City, fx: number, fz: number, fy = 0) {
+  render(city: City, fx: number, fz: number, fy = 0, inside = false) {
     const c = this.cam; c.updateMatrixWorld(); this.frustum.setFromProjectionMatrix(this.pm.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
-    for (const f of city.fields) f.update(this.frustum, c.position, [0.5, 0.75, 1][this.q]);
+    if (!inside) for (const f of city.fields) f.update(this.frustum, c.position, [0.5, 0.75, 1][this.q]);
     city.grass.density = [0.45, 0.75, 1][this.q];
     // Schattenkamera auf Texel einrasten, damit Kanten nicht flimmern
     const e = this.sun.shadow.camera.right, tx = (2 * e) / this.sun.shadow.mapSize.x, R = new THREE.Vector3(0, 1, 0).cross(SUN).normalize(), U = new THREE.Vector3().crossVectors(SUN, R), v = new THREE.Vector3(fx, fy, fz), a = Math.round(v.dot(R) / tx) * tx, b = Math.round(v.dot(U) / tx) * tx, d = v.dot(SUN);

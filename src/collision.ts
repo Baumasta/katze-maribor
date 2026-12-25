@@ -25,6 +25,7 @@ export class PolyIndex {
 export class TileIndex { m = new Map<string, PolyIndex>(); constructor(private size: number) {} set(k: string, polys: number[][][]) { this.m.set(k, new PolyIndex(polys)); } delete(k: string) { this.m.delete(k); } has(x: number, z: number) { return this.m.get(Math.floor(x / this.size) + '_' + Math.floor(z / this.size))?.has(x, z) ?? false; } }
 const inRings = (rings: number[][], x: number, z: number) => { let c = false; for (const r of rings) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
 
+export interface Inside { x0: number; x1: number; z0: number; z1: number; floor: (x: number, z: number) => number }
 export class Collision {
   cell = 6; grid = new Map<number, Shape[]>(); road: TileIndex; grass: TileIndex; gravel: TileIndex; private n = 0; private stamp = 0;
   /** Kachel, der neue Hindernisse gehören; drop() entfernt sie wieder */
@@ -32,7 +33,8 @@ export class Collision {
   constructor(tile: number) { this.road = new TileIndex(tile); this.grass = new TileIndex(tile); this.gravel = new TileIndex(tile); }
   drop(o: string) { for (const k of this.own.get(o) ?? []) { const a = this.grid.get(k); if (!a) continue; const b = a.filter((s) => s.o !== o); b.length ? this.grid.set(k, b) : this.grid.delete(k); } this.own.delete(o); this.road.delete(o); this.grass.delete(o); this.gravel.delete(o); }
   /** Geländehöhe über der Innenstadt (relief.ts) */
-  terrain(x: number, z: number) { return relief.h(x, z); }
+  terrain(x: number, z: number) { return this.room && x > 2000 ? this.room.floor(x, z) : relief.h(x, z); }
+  /** Innenraum (indoor.ts), liegt weit außerhalb der Karte */ room: Inside | null = null;
   /** während des Kachelaufbaus zählen Höhen ab Gelände; add() und Field heben sie dann an */
   flat = false; /** Grundhöhe des Hauses, das gerade entsteht */ lift: number | null = null;
   /** große Brücken (immer geladen) */
@@ -45,7 +47,7 @@ export class Collision {
   shore(x: number, z: number) { for (const p of this.ponds) { const d = p.shore(x, z); if (d >= 0) return d; } return -1; }
   /** Wasserspiegel-Grundhöhe des Gewässers an dieser Stelle */
   level(x: number, z: number) { for (const p of this.ponds) if (p.shore(x, z) >= 0) return p.y; return 0; }
-  ground(x: number, z: number) { for (const p of this.ponds) { const d = p.shore(x, z); if (d >= 0) return bedAt(d, p.deep) + (this.flat ? 0 : p.y); } return (this.flat ? 0 : relief.h(x, z)) + (this.road.has(x, z) ? 0 : CURB); }
+  ground(x: number, z: number) { if (this.room && x > 2000) return this.room.floor(x, z); for (const p of this.ponds) { const d = p.shore(x, z); if (d >= 0) return bedAt(d, p.deep) + (this.flat ? 0 : p.y); } return (this.flat ? 0 : relief.h(x, z)) + (this.road.has(x, z) ? 0 : CURB); }
   private key(i: number, j: number) { return (i + 1024) * 4096 + j + 1024; }
   private add(s: any) { if (this.flat) { const h = this.lift ?? relief.h((s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2); s.b += h; s.t += h; if (s.tree) s.tree.y = h; if (s.roof) { s.e += h; for (const f of s.roof) f.c += h; } } s.id = this.n++; s.o = this.owner; let own = this.own.get(s.o); if (!own) this.own.set(s.o, (own = [])); const c = this.cell; for (let i = Math.floor(s.x0 / c); i <= Math.floor(s.x1 / c); i++) for (let j = Math.floor(s.z0 / c); j <= Math.floor(s.z1 / c); j++) { const k = this.key(i, j); let a = this.grid.get(k); if (!a) this.grid.set(k, (a = [])); if (a.at(-1)?.o !== s.o) own.push(k); a.push(s); } }
   /** Oberkante an dieser Stelle (Schrägdach) */

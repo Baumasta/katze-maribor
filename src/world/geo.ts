@@ -15,7 +15,7 @@ export class Geo {
   /** Viereck a,b,c,d gegen den Uhrzeigersinn; uv von (u0,v0) bis (u1,v1) */
   quad(a: V3, b: V3, c: V3, d: V3, l: number, col: RGB, uv: [number, number, number, number] = [0, 0, 1, 1], colB?: RGB) {
     const x1 = b[0] - a[0], y1 = b[1] - a[1], z1 = b[2] - a[2], x2 = d[0] - a[0], y2 = d[1] - a[1], z2 = d[2] - a[2];
-    let nx = y1 * z2 - z1 * y2, ny = z1 * x2 - x1 * z2, nz = x1 * y2 - y1 * x2; const q = Math.hypot(nx, ny, nz) || 1; const n: V3 = [nx / q, ny / q, nz / q];
+    let nx = y1 * z2 - z1 * y2, ny = z1 * x2 - x1 * z2, nz = x1 * y2 - y1 * x2; if (Math.hypot(nx, ny, nz) < 1e-9) { const X1 = c[0] - b[0], Y1 = c[1] - b[1], Z1 = c[2] - b[2], X2 = d[0] - b[0], Y2 = d[1] - b[1], Z2 = d[2] - b[2]; nx = Y1 * Z2 - Z1 * Y2; ny = Z1 * X2 - X1 * Z2; nz = X1 * Y2 - Y1 * X2; } /* Dreiecke mit doppeltem Punkt */ const q = Math.hypot(nx, ny, nz) || 1; const n: V3 = [nx / q, ny / q, nz / q];
     const cb = colB ?? col, k = this.v(a, n, uv[0], uv[1], l, cb); this.v(b, n, uv[2], uv[1], l, cb); this.v(c, n, uv[2], uv[3], l, col); this.v(d, n, uv[0], uv[3], l, col);
     this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
