@@ -1,6 +1,7 @@
 // Kollision: Räumliches Raster mit Polygonen (Gebäude), gedrehten Quadern (Autos, Mauern) und Zylindern (Bäume, Masten).
+import { bedAt, Pond } from './world/water';
 export const CURB = 0.12;
-/** f: 0 fest, 1 dünner Zaun (Kamera sieht durch, wird im Lauf übersprungen), 2 Wasser (unsichtbare Sperre) */
+/** f: 0 fest, 1 dünner Zaun (Kamera sieht durch, wird im Lauf übersprungen) */
 export type Shape = { f?: number; o?: string; st?: number; b: number; t: number; x0: number; x1: number; z0: number; z1: number; id: number } & (
   | { k: 'poly'; rings: number[][] } | { k: 'box'; x: number; z: number; hx: number; hz: number; c: number; s: number } | { k: 'cyl'; x: number; z: number; r: number });
 
@@ -26,11 +27,13 @@ export class Collision {
   drop(o: string) { for (const k of this.own.get(o) ?? []) { const a = this.grid.get(k); if (!a) continue; const b = a.filter((s) => s.o !== o); b.length ? this.grid.set(k, b) : this.grid.delete(k); } this.own.delete(o); this.road.delete(o); this.grass.delete(o); }
   /** Geländehöhe – Etappe 1 ist eben. Hier später die Laserscan-Höhen einhängen. */
   terrain(_x: number, _z: number) { return 0; }
-  ground(x: number, z: number) { return this.terrain(x, z) + (this.road.has(x, z) ? 0 : CURB); }
+  /** tiefe Gewässer (immer geladen) */
+  ponds: Pond[] = [];
+  /** Uferabstand im Teich, sonst -1 */
+  shore(x: number, z: number) { for (const p of this.ponds) { const d = p.shore(x, z); if (d >= 0) return d; } return -1; }
+  ground(x: number, z: number) { if (this.ponds.length) { const d = this.shore(x, z); if (d >= 0) return bedAt(d); } return this.terrain(x, z) + (this.road.has(x, z) ? 0 : CURB); }
   private key(i: number, j: number) { return (i + 512) * 1024 + j + 512; }
   private add(s: any) { s.id = this.n++; s.o = this.owner; let own = this.own.get(s.o); if (!own) this.own.set(s.o, (own = [])); const c = this.cell; for (let i = Math.floor(s.x0 / c); i <= Math.floor(s.x1 / c); i++) for (let j = Math.floor(s.z0 / c); j <= Math.floor(s.z1 / c); j++) { const k = this.key(i, j); let a = this.grid.get(k); if (!a) this.grid.set(k, (a = [])); if (a.at(-1)?.o !== s.o) own.push(k); a.push(s); } }
-  /** Wasserfläche: für die Katze in jeder Höhe gesperrt */
-  water(rings: number[][]) { this.poly(rings, -1, 99, 2); }
   poly(rings: number[][], b: number, t: number, f = 0) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const r = rings[0]; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); z0 = Math.min(z0, r[i + 1]); z1 = Math.max(z1, r[i + 1]); } this.add({ k: 'poly', f, rings, b, t, x0, x1, z0, z1 }); }
   /** Quader, a = Drehung um y (lokale z-Achse zeigt nach (sin a, cos a)) */
   box(x: number, z: number, hx: number, hz: number, a: number, b: number, t: number, f = 0) { const c = Math.cos(a), s = Math.sin(a), ex = Math.abs(hx * c) + Math.abs(hz * s), ez = Math.abs(hx * s) + Math.abs(hz * c); this.add({ k: 'box', f, x, z, hx, hz, c, s, b, t, x0: x - ex, x1: x + ex, z0: z - ez, z1: z + ez }); }

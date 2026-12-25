@@ -4,20 +4,8 @@ import { Field, Item, Kit } from './field';
 import { Collision, CURB, PolyIndex } from '../collision';
 import { hash2, rng } from '../util';
 import { crown, leafMat, leafTexture, wind } from './trees';
-import { HAZE, SUN } from './sky';
+import { waterMat } from './water';
 const m1 = (r: number[]) => r.map((v) => v / 100);
-/** Wasserfläche: bewegte Wellennormalen, Himmels- und Uferspiegelung */
-function waterMat() {
-  return new THREE.ShaderMaterial({ uniforms: { uT: wind, sun: { value: SUN }, haze: { value: HAZE } }, vertexShader: 'varying vec3 w; void main(){ vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
-    fragmentShader: `varying vec3 w; uniform float uT; uniform vec3 sun; uniform vec3 haze;
-      vec2 wv(vec2 p){ vec2 g=vec2(0.); float a=.034,f=1.7; for(int i=0;i<5;i++){ float an=float(i)*2.13+.4; vec2 d=vec2(cos(an),sin(an)); g+=d*a*cos(dot(p,d)*f+uT*(1.1+float(i)*.35)+sin(p.y*.7+p.x*.4+float(i))); f*=1.75; a*=.8; } return g; }
-      void main(){ vec3 v=w-cameraPosition; float D=length(v); v/=D; vec2 g=wv(w.xz)*(1./(1.+D*.035)); vec3 n=normalize(vec3(-g.x,1.,-g.y)), r=reflect(v,n); float fr=.05+.95*pow(1.-max(dot(-v,n),0.),4.);
-        float bank=.5+.5*sin(atan(r.x,r.z)*9.)*sin(atan(r.x,r.z)*23.+1.); vec3 sky=mix(vec3(.72,.80,.85),vec3(.30,.50,.78),smoothstep(.1,.7,r.y)); sky=mix(vec3(.10,.16,.07),sky,smoothstep(.05+.1*bank,.16+.14*bank,r.y));
-        vec3 c=mix(vec3(.075,.135,.095)+.03*vec3(.6,1.,.5)*sin(w.x*.23)*sin(w.z*.19),sky,clamp(fr+.12,0.,1.)); c+=vec3(1.,.9,.7)*pow(max(dot(r,sun),0.),260.)*1.6; c=mix(c,haze,1.-exp(-pow(D*.0034,2.))); gl_FragColor=vec4(c,1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }` });
-}
 /** Halme, Schilf, Blumen: farbige Dreiecke mit Windbewegung */
 function bladeMat() {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.onBeforeCompile = (s) => { s.uniforms.uT = wind; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', '#include <begin_vertex>\n float bs=instanceMatrix[3].x+instanceMatrix[3].z*1.7; transformed.x += position.y*position.y*.06*sin(uT*1.4+bs); transformed.z += position.y*position.y*.04*cos(uT*1.1+bs);'); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); }; return m;
@@ -30,7 +18,7 @@ class Blades { p: number[] = []; c: number[] = [];
 export const flowerGeo = () => { const b = new Blades(); b.blade(0, 0, 0.09, 0.003, 1, 0.01, rgb('#5a7a34'), rgb('#7f9c4c')); b.disc(0.01, 0.092, 0, 0.016, 7, WHITE, rgb('#fff2b0')); b.disc(0.01, 0.095, 0, 0.006, 5, rgb('#f2b92c'), rgb('#f2b92c')); return b.build(); };
 export { bladeMat };
 
-let wm0: THREE.Material | undefined, jm0: THREE.Material | undefined;
+let jm0: THREE.Material | undefined;
 /** Wasser, Brunnen, Brücken, Stufen, Paviljon, Sportplätze und Schild einer Kachel; g = gemeinsame Kachelgeometrie */
 export function buildPark(m: any, col: Collision, g: Geo): THREE.Object3D[] {
   const objs: THREE.Object3D[] = [], wg = new Geo(), STONE = rgb('#e3ddd0'), WOOD = rgb('#a27a4e');
@@ -39,9 +27,9 @@ export function buildPark(m: any, col: Collision, g: Geo): THREE.Object3D[] {
   const jets: number[] = [], jet = (x: number, y: number, z: number, h: number, sp: number, n: number, r: () => number) => { for (let i = 0; i < n; i++) { const a = r() * 6.283; jets.push(x, y, z, h * (0.8 + r() * 0.25), Math.cos(a) * sp * (0.3 + r() * 0.7), Math.sin(a) * sp * (0.3 + r() * 0.7), r()); } }, rj = rng(77);
   for (const f0 of m.fountains) { const f = m1(f0), n = f.length / 2; let cx = 0, cz = 0; for (let i = 0; i < n; i++) { cx += f[i * 2] / n; cz += f[i * 2 + 1] / n; } let R = 0; for (let i = 0; i < n; i++) R += Math.hypot(f[i * 2] - cx, f[i * 2 + 1] - cz) / n; const N = 20, ring = (q: number) => Array.from({ length: N }, (_, i) => [cx + Math.cos((i / N) * 6.283) * q, cz + Math.sin((i / N) * 6.283) * q]), a = ring(R), b = ring(R - 0.35), t = CURB + 0.48;
     for (let i = 0; i < N; i++) { const j = (i + 1) % N, u: [number, number, number, number] = [0, 0, 0.8, 0.5]; g.quad([a[j][0], CURB, a[j][1]], [a[i][0], CURB, a[i][1]], [a[i][0], t, a[i][1]], [a[j][0], t, a[j][1]], L.granite, STONE, u); g.quad([b[i][0], CURB, b[i][1]], [b[j][0], CURB, b[j][1]], [b[j][0], t, b[j][1]], [b[i][0], t, b[i][1]], L.granite, STONE, u); g.quad([a[i][0], t, a[i][1]], [b[i][0], t, b[i][1]], [b[j][0], t, b[j][1]], [a[j][0], t, a[j][1]], L.granite, STONE, u); }
-    wg.poly([b.flat()], CURB + 0.33, L.glass, WHITE); g.tube([cx, CURB, cz], [cx, 1.1, cz], 0.3, 0.16, 12, L.granite, STONE); g.tube([cx, 1.1, cz], [cx, 1.3, cz], 0.2, 0.75, 16, L.granite, STONE, true); col.poly([a.flat(), b.flat()], 0, t); col.water([b.flat()]); jet(cx, 1.3, cz, 1.2, 0.7, 110, rj); for (let i = 0; i < 8; i++) { const w = (i / 8) * 6.283; jet(cx + Math.cos(w) * (R - 0.7), CURB + 0.33, cz + Math.sin(w) * (R - 0.7), 0.75, 0.1, 22, rj); } }
+    wg.poly([b.flat()], CURB + 0.33, L.glass, WHITE); g.tube([cx, CURB, cz], [cx, 1.1, cz], 0.3, 0.16, 12, L.granite, STONE); g.tube([cx, 1.1, cz], [cx, 1.3, cz], 0.2, 0.75, 16, L.granite, STONE, true); col.poly([a.flat(), b.flat()], 0, t); col.poly([b.flat()], 0, CURB + 0.26); col.cyl(cx, cz, 0.3, 0, 1.3); jet(cx, 1.3, cz, 1.2, 0.7, 110, rj); for (let i = 0; i < 8; i++) { const w = (i / 8) * 6.283; jet(cx + Math.cos(w) * (R - 0.7), CURB + 0.33, cz + Math.sin(w) * (R - 0.7), 0.75, 0.1, 22, rj); } }
   for (const [x, z] of m.jets) jet(x / 100, 0.04, z / 100, 4.2, 0.9, 260, rj);
-  if (wg.i.length) { const wm = new THREE.Mesh(wg.build(), (wm0 ??= waterMat())); wm.matrixAutoUpdate = false; objs.push(wm); }
+  if (wg.i.length) { const wm = new THREE.Mesh(wg.build(), waterMat()); wm.matrixAutoUpdate = false; objs.push(wm); }
   if (jets.length) { const n = jets.length / 7, a = new Float32Array(n * 3), b = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a.set(jets.slice(i * 7, i * 7 + 3), i * 3); b.set(jets.slice(i * 7 + 3, i * 7 + 7), i * 4); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('k', new THREE.BufferAttribute(b, 4));
     const pm = (jm0 ??= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: wind }, vertexShader: 'attribute vec4 k; uniform float uT; varying float o; void main(){ float v=sqrt(19.6*k.x),T=v/4.9,t=fract(uT/T+k.w)*T; vec3 p=position+vec3(k.y*t,v*t-4.9*t*t,k.z*t); vec4 q=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*q; gl_PointSize=clamp(projectionMatrix[1][1]*26./-q.z,1.,16.); o=clamp(1.2+q.z*.006,.25,.75); }', fragmentShader: 'varying float o; void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard; gl_FragColor=vec4(.93,.97,1.,o*(1.-d*1.6)); }' })), o = new THREE.Points(g, pm); o.renderOrder = 1001; objs.push(o); }
   // ---- Brücken über den Bach: Bohlenbelag, Geländer ----

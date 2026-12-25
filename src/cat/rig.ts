@@ -10,13 +10,13 @@ const m4 = new THREE.Matrix4(), t1 = new V(), t2 = new V(), t3 = new V();
 function frame(q: THREE.Quaternion, a: THREE.Vector3, b: THREE.Vector3, side = X) { t3.subVectors(b, a).normalize(); t2.crossVectors(t3, side).normalize(); t1.crossVectors(t2, t3); return q.setFromRotationMatrix(m4.makeBasis(t1, t2, t3)); }
 
 interface Leg { front: boolean; s: number; off: number; pos: THREE.Vector3; from: THREE.Vector3; swing: boolean; t: number; name: string; lift: number }
-export interface RigIn { x: number; y: number; z: number; yaw: number; v: number; vy: number; yawRate: number; mode: 'ground' | 'crouch' | 'air' | 'land'; modeT: number; sneak: number; sit: number; lookYaw: number; lookPitch: number }
+export interface RigIn { x: number; y: number; z: number; yaw: number; v: number; vy: number; yawRate: number; mode: 'ground' | 'crouch' | 'air' | 'land'; modeT: number; sneak: number; sit: number; lookYaw: number; lookPitch: number; swim: number; shake: number }
 
 export class CatRig {
   group = new THREE.Group(); bones: THREE.Bone[] = []; mesh: THREE.SkinnedMesh; head = new THREE.Group(); ears: THREE.Object3D[] = []; lids: THREE.Mesh[] = [];
   phase = 0; legs: Leg[]; eye = new V(); debug = '';
   private base = new THREE.BufferGeometry(); private shells = 7;
-  private S = { bob: 0, pitch: 0, flex: 0, gR: 0, gF: 0, bend: 0, wg: 0, wt: 0, crouch: 0, sit: 0, air: 0, headY: 0, headP: 0, lookY: 0, lookP: 0, blink: 0, ear: 0, stretch: 0, duty: 0.6, stride: 0.3 };
+  private S = { bob: 0, pitch: 0, flex: 0, gR: 0, gF: 0, bend: 0, wg: 0, wt: 0, crouch: 0, sit: 0, air: 0, headY: 0, headP: 0, swim: 0, lookY: 0, lookP: 0, blink: 0, ear: 0, stretch: 0, duty: 0.6, stride: 0.3 };
   private tail = Array.from({ length: TAIL_N }, () => ({ p: 0, y: 0 })); private time = 0; private earT = [0, 0]; private blinkT = 2; private first = true; private stepNeed = false;
   constructor(private col: Collision) {
     const g = buildCatGeometry(), n = g.pos.length / 3, k = this.shells + 1; const P = new Float32Array(n * 3 * k), N = new Float32Array(n * 3 * k), si = new Uint8Array(n * 4 * k), sw = new Float32Array(n * 4 * k), sh = new Float32Array(n * k), fl = new Float32Array(n * k), ix = new Uint32Array(g.tri.length * k);
@@ -61,19 +61,23 @@ export class CatRig {
 
   update(i: RigIn, dt: number) {
     const S = this.S, C = this.col; this.time += dt; const T = this.time, air = i.mode === 'air' ? 1 : 0; dt = Math.min(dt, 0.05);
-    const v = Math.abs(i.v); S.wt = damp(S.wt, smooth(1.05, 1.5, v), 9, dt); S.wg = damp(S.wg, smooth(2.9, 3.7, v), 7, dt); S.crouch = damp(S.crouch, i.mode === 'crouch' ? 1 : i.mode === 'land' ? 0.75 * (1 - i.modeT) : 0, i.mode === 'crouch' ? 26 : 16, dt); S.sit = damp(S.sit, i.sit, 4.2, dt); S.air = damp(S.air, air, air ? 22 : 18, dt);
+    const v = Math.abs(i.v); S.wt = damp(S.wt, smooth(1.05, 1.5, v), 9, dt); S.wg = damp(S.wg, smooth(2.9, 3.7, v), 7, dt); S.crouch = damp(S.crouch, i.mode === 'crouch' ? 1 : i.mode === 'land' ? 0.75 * (1 - i.modeT) : 0, i.mode === 'crouch' ? 26 : 16, dt); S.sit = damp(S.sit, i.sit, 4.2, dt); S.swim = i.swim; const wet = S.swim > 0.5; S.air = damp(S.air, air, air ? 22 : 18, dt);
     // Schrittlänge folgt dem Tempo, Bodenkontakt so, dass die Beine ihn erreichen
     const stride = 0.27 + 0.25 * v, duty = clamp(lerp(0.265, 0.3, S.wg) / stride, 0.15, 0.66); S.stride = stride; S.duty = duty; const Tc = v > 0.02 ? stride / v : 0.9;
     const offs = [0, lerp(lerp(0.25, 0.5, S.wt), 0.47, S.wg), lerp(0.5, 0.1, S.wg), lerp(lerp(0.75, 1, S.wt), 0.59, S.wg)];
     const h = new V(), me = { x: i.x, z: i.z, yaw: i.yaw }; let far = 0; for (const l of this.legs) { this.home(l, i.sit, h, me); far = Math.max(far, Math.hypot(h.x - l.pos.x, h.z - l.pos.z)); }
     if (far > 0.045) this.stepNeed = true; else if (far < 0.012) this.stepNeed = false;
-    const moving = v > 0.06; if (!air) this.phase = fract(this.phase + (moving ? dt / Tc : this.stepNeed || this.legs.some((l) => l.swing) ? dt * 1.5 : 0));
+    const moving = v > 0.06; if (!air) this.phase = fract(this.phase + (wet ? dt * (1.15 + v * 0.75) : moving ? dt / Tc : this.stepNeed || this.legs.some((l) => l.swing) ? dt * 1.5 : 0));
     const fx = Math.sin(i.yaw), fz = Math.cos(i.yaw), toW = (x: number, y: number, z: number, o: THREE.Vector3) => o.set(i.x + fx * z + fz * x, i.y + y, i.z + fz * z - fx * x), sup = (x: number, z: number) => C.support(x, z, i.y + 0.16, 0.03);
     this.legs.forEach((l, k) => {
       l.off = offs[k]; const p = fract(this.phase - l.off + 1);
       if (this.first) { this.home(l, i.sit, l.pos, me); l.pos.y = sup(l.pos.x, l.pos.z); l.from.copy(l.pos); l.swing = false; }
       if (air) { // in der Luft: Beine relativ zum Körper
         const up = i.vy > 0 ? 1 : 0, r = smooth(2.2, -2.2, i.vy); let y: number, z: number; if (l.front) { y = lerp(0.105, 0.03, r); z = lerp(0.2, 0.225, r); } else { y = lerp(-0.06, 0.075, smooth(1.8, -0.4, i.vy)); z = lerp(-0.285, -0.12, smooth(1.8, -0.4, i.vy)); } void up; toW(l.s * 0.036, y, z, h); l.pos.lerp(h, i.modeT < 0.02 ? 0.25 : 1 - Math.exp(-dt * 24)); const g = sup(l.pos.x, l.pos.z); if (l.pos.y < g) l.pos.y = g; l.swing = true; l.t = 0.5; l.from.copy(l.pos); l.lift = damp(l.lift, 0.6, 12, dt); return;
+      }
+      if (wet) { // Paddeln: vorne gestreckt hinunter und zurück, angewinkelt wieder vor
+        const a = fract(this.phase + (l.front ? 0 : 0.27) + (l.s > 0 ? 0 : 0.5)) * 6.283, c = Math.cos(a), s = Math.sin(a), k = 0.65 + 0.35 * smooth(0, 0.6, v); if (l.front) toW(l.s * 0.036, 0.062 - s * 0.05 * k, 0.165 + c * 0.062 * k, h); else toW(l.s * 0.04, 0.05 - s * 0.042 * k, -0.165 + c * 0.07 * k, h);
+        l.pos.lerp(h, 1 - Math.exp(-dt * 22)); l.swing = true; l.t = 0.5; l.from.copy(l.pos); l.lift = damp(l.lift, s < 0 ? 0.75 : 0.15, 12, dt); return;
       }
       const stance = p < duty || (!moving && !this.stepNeed && !l.swing);
       if (stance) { if (l.swing) { l.swing = false; l.pos.y = sup(l.pos.x, l.pos.z); } l.t = clamp(p / duty); l.lift = 0; }
@@ -86,13 +90,13 @@ export class CatRig {
     }); this.first = false;
 
     // ---- Rumpf ----
-    const ph = this.phase * Math.PI * 2, mv = smooth(0.05, 0.5, v), sit = S.sit, gR = clamp(sup(i.x - fx * 0.13, i.z - fz * 0.13) - i.y, -0.16, 0.16), gF = clamp(sup(i.x + fx * 0.13, i.z + fz * 0.13) - i.y, -0.16, 0.16); S.gR = damp(S.gR, air ? 0 : gR, 14, dt); S.gF = damp(S.gF, air ? 0 : gF, 14, dt);
+    const ph = this.phase * Math.PI * 2, mv = smooth(0.05, 0.5, v), sit = S.sit, gR = clamp(sup(i.x - fx * 0.13, i.z - fz * 0.13) - i.y, -0.16, 0.16), gF = clamp(sup(i.x + fx * 0.13, i.z + fz * 0.13) - i.y, -0.16, 0.16); S.gR = damp(S.gR, air || wet ? 0 : gR, 14, dt); S.gF = damp(S.gF, air || wet ? 0 : gF, 14, dt); const sw = S.swim, sh = i.shake, SH = (o: number) => Math.sin(T * 50 - o) * sh;
     const flex = Math.cos(ph - 0.92 * 2 * Math.PI) * S.wg * (1 - S.air); // +1 gebeugt (Hinterbeine unter dem Bauch), -1 gestreckt
     const walkB = Math.cos(ph * 2 - 0.6) * 0.0035 * mv * (1 - S.wt), trotB = Math.cos(ph * 2 - 1.2) * -0.009 * S.wt * (1 - S.wg), galB = Math.cos(ph - 0.2) * 0.016 * S.wg, br = Math.sin(T * 2.1) * 0.0016 * (1 - mv);
     const low = S.crouch * 0.075 + i.sneak * 0.06 * (1 - S.crouch * 0.5) + 0.004 * mv + 0.007 * S.wt + 0.012 * S.wg, up = i.vy > 0 ? 1 : 0; void up;
     let hipY = R.pel[1] - low + walkB + trotB + galB + S.gR, cheY = R.tho[1] - low * (1 + 0.1 * i.sneak) - walkB + trotB - galB * 0.6 + S.gF + br, hipZ = R.pel[2] + flex * 0.036 - S.crouch * 0.012, cheZ = R.tho[2] - flex * 0.02;
     const at = S.air * clamp(i.vy * 0.17, -0.55, 0.75), stretchA = S.air * smooth(1.2, 3, i.vy) * 0.03; hipY += -Math.sin(at) * 0.085; cheY += Math.sin(at) * 0.085; hipZ += (1 - Math.cos(at)) * 0.08 - stretchA; cheZ -= (1 - Math.cos(at)) * 0.08 - stretchA * 0.6; if (S.air > 0.01) { hipY -= 0.01 * S.air; cheY += 0.0; }
-    hipY = lerp(hipY, 0.083 + S.gR, sit); hipZ = lerp(hipZ, -0.088, sit); cheY = lerp(cheY, 0.186 + S.gF + br, sit); cheZ = lerp(cheZ, 0.012, sit);
+    hipY -= 0.022 * sw; cheY += 0.012 * sw; hipY = lerp(hipY, 0.083 + S.gR, sit); hipZ = lerp(hipZ, -0.088, sit); cheY = lerp(cheY, 0.186 + S.gF + br, sit); cheZ = lerp(cheZ, 0.012, sit);
     S.bend = damp(S.bend, clamp(i.yawRate * 0.13, -0.42, 0.42) * (1 - S.air), 7, dt); const sway = Math.sin(ph - 0.5) * 0.0055 * mv * (1 - S.wt);
     const pel = new V(sway - S.bend * 0.05, hipY, hipZ), tho = new V(-sway * 0.6 + S.bend * 0.015, cheY, cheZ), arch = flex * 0.032 + sit * 0.022 + S.crouch * 0.012 - S.air * 0.012 * smooth(1, 3, i.vy) + S.air * 0.012 * smooth(0, -2, i.vy);
     // Mittelstück mit konstanter Länge andeuten: Wölbung nach oben
@@ -100,13 +104,13 @@ export class CatRig {
     const pp = Math.atan2(dir.y, dir.z), pPitch = pp + (flex * 0.42 + sit * 0.5 + S.crouch * 0.1), cPitch = pp - flex * 0.22 + 0.13 + sit * 0.16 + i.sneak * 0.05, pY = S.bend * -0.7 + sway * 6 + Math.PI, cY = S.bend * 0.9 - sway * 4;
     const along = (o: THREE.Vector3, pitch: number, yaw: number, L: number) => new V(o.x + Math.sin(yaw) * Math.cos(pitch) * L, o.y + Math.sin(pitch) * L, o.z + Math.cos(yaw) * Math.cos(pitch) * L);
     const rump = along(pel, -pPitch, pY, 0.065), che = along(tho, cPitch, cY, 0.0755);
-    const roll = Math.sin(ph + 0.6) * 0.06 * mv * (1 - S.wg), sideP = new V(Math.cos(roll), Math.sin(roll), 0).applyAxisAngle(Y, pY - Math.PI), sideC = new V(Math.cos(roll), -Math.sin(roll), 0).applyAxisAngle(Y, cY);
+    const roll = Math.sin(ph + 0.6) * 0.06 * mv * (1 - S.wg), rP = roll * (1 - sw) + Math.sin(ph) * 0.05 * sw + SH(1.5) * 0.42, rC = roll * (1 - sw) - Math.sin(ph) * 0.04 * sw - SH(0.7) * 0.42, sideP = new V(Math.cos(rP), Math.sin(rP), 0).applyAxisAngle(Y, pY - Math.PI), sideC = new V(Math.cos(rC), -Math.sin(rC), 0).applyAxisAngle(Y, cY);
     this.set(B.pel, rump, pel, sideP); this.set(B.sp1, pel, lum, sideP); this.set(B.sp2, lum, tho, sideC); this.set(B.che, tho, che, sideC);
     // ---- Hals und Kopf (Kopf bleibt ruhig, Blick eilt der Drehung voraus) ----
     S.lookY = damp(S.lookY, clamp(i.lookYaw, -1.1, 1.1), 6, dt); S.lookP = damp(S.lookP, clamp(i.lookPitch, -0.6, 0.6), 6, dt); const nk = this.local(B.che, R.neck, R.tho, R.che);
-    const nP = lerp(lerp(lerp(0.52, 0.36, S.wt), 0.2, S.wg), 0.02, i.sneak * (1 - S.wg)) + sit * 0.45 - S.crouch * 0.1 + Math.sin(ph * 2 + 0.4) * 0.035 * mv * (1 - S.wt) - flex * 0.12 + S.air * 0.12; S.headP = damp(S.headP, nP, 11, dt);
+    const nP = lerp(lerp(lerp(0.52, 0.36, S.wt), 0.2, S.wg), 0.02, i.sneak * (1 - S.wg)) + sit * 0.45 - S.crouch * 0.1 + Math.sin(ph * 2 + 0.4) * 0.035 * mv * (1 - S.wt) - flex * 0.12 + S.air * 0.12 + sw * 0.42 - sh * 0.35; S.headP = damp(S.headP, nP, 11, dt);
     const nY = cY * 0.4 + S.lookY * 0.45, hb = along(nk, S.headP, nY, 0.072), hP = -0.05 + S.lookP - (1 - S.wg) * 0.02 - S.crouch * -0.14 + S.air * clamp(-i.vy * -0.02, -0.2, 0.1), hY = S.lookY + cY * 0.2, tip = along(hb, hP, hY, 0.085);
-    this.set(B.nek, nk, hb, X.clone().applyAxisAngle(Y, nY)); this.set(B.hed, hb, tip, X.clone().applyAxisAngle(Y, hY)); this.eye.copy(along(hb, 0.55, hY, 0.045));
+    this.set(B.nek, nk, hb, X.clone().applyAxisAngle(Y, nY)); const hr = SH(0) * 0.75; this.set(B.hed, hb, tip, new V(Math.cos(hr), Math.sin(hr), 0).applyAxisAngle(Y, hY)); this.eye.copy(along(hb, 0.55, hY, 0.045));
     // ---- Beine ----
     const w2l = (p: THREE.Vector3) => { const dx = p.x - i.x, dz = p.z - i.z; return new V(dx * fz - dz * fx, p.y - i.y + R.fball[1], dx * fx + dz * fz); };
     for (const l of this.legs) {
@@ -121,9 +125,10 @@ export class CatRig {
       const names = l.front ? ['hum', 'rad', 'mca', 'fto'] : ['fem', 'tib', 'met', 'hto']; this.set(B[names[0] + n], root, j2); this.set(B[names[1] + n], j2, j3); this.set(B[names[2] + n], j3, ball); const tp = l.swing ? -0.95 * l.lift : th < 0 ? th * 0.1 : 0; this.set(B[names[3] + n], ball, new V(ball.x, ball.y + Math.sin(tp) * 0.026 - 0.002, ball.z + Math.cos(tp) * 0.026));
     }
     // ---- Schwanz: Kette mit Nachlauf ----
-    const tb = this.local(B.pel, [0, 0.214, -0.178], R.rump, R.pel); let p = -pPitch * 0.6 + lerp(lerp(lerp(-0.62, 0.0, S.wt), 0.12, S.wg), -0.35, i.sneak) + S.air * 0.35, y = pY + S.bend * -1.2; const run = Math.max(S.wt * 0.8, S.wg); let o = tb;
+    const tb = this.local(B.pel, [0, 0.214, -0.178], R.rump, R.pel); let p = -pPitch * 0.6 + lerp(lerp(lerp(-0.62, 0.0, S.wt), 0.12, S.wg), -0.35, i.sneak) + S.air * 0.35, y = pY + SH(2.2) * 0.35 + S.bend * -1.2; const run = Math.max(S.wt * 0.8, S.wg); let o = tb;
     for (let k = 0; k < TAIL_N; k++) { const f = k / (TAIL_N - 1), q = this.tail[k]; let dp = lerp(0.24 * Math.sin(f * 2.6 - 0.35), 0.03, run) * (1 - i.sneak) + i.sneak * 0.09, dy = Math.sin(T * lerp(1.7, 5, S.wg) - k * 0.55 + ph * S.wg) * lerp(0.1, 0.045, S.wg) * (0.4 + f) - S.bend * 0.22; if (sit > 0.01) { dp = lerp(dp, k === 0 ? 0.25 : 0.0, sit); dy = lerp(dy, k > 0 ? 0.36 + 0.05 * Math.sin(T * 1.3) * f : 0.25, sit); }
-      q.p = damp(q.p, dp, 9 - 4 * f, dt); q.y = damp(q.y, dy, 9 - 4 * f, dt); p += q.p; y += q.y; if (sit > 0.3 && k < 2) p = lerp(p, k ? -0.12 : -0.75, sit); const e = along(o, p, y, TAIL_L); const floor = Math.min(S.gR, 0) + 0.014; if (e.y < floor) { e.y = floor; p = Math.max(p, -0.02); } this.set(B['t' + k], o, e); o = e; }
+      if (sw > 0.01) { if (k === 0) p = lerp(p, 0.02, sw); dp = lerp(dp, k < 3 ? 0 : 0.24, sw); dy = lerp(dy, Math.sin(ph - k * 0.7) * 0.13 * (0.4 + f), sw); }
+      q.p = damp(q.p, dp, 9 - 4 * f, dt); q.y = damp(q.y, dy, 9 - 4 * f, dt); p += q.p; y += q.y; if (sit > 0.3 && k < 2) p = lerp(p, k ? -0.12 : -0.75, sit); const e = along(o, p, y, TAIL_L); const floor = wet ? -9 : Math.min(S.gR, 0) + 0.014; if (e.y < floor) { e.y = floor; p = Math.max(p, -0.02); } this.set(B['t' + k], o, e); o = e; }
     // ---- Ohren, Blinzeln ----
     for (let k = 0; k < 2; k++) { if ((this.earT[k] -= dt) < 0) this.earT[k] = 1.2 + Math.random() * 4; const tw = this.earT[k] < 0.16 ? Math.sin((this.earT[k] / 0.16) * Math.PI) * 0.5 : 0, s = k ? -1 : 1, back = S.wg * 0.75 + S.crouch * 0.45 + S.air * 0.4; this.ears[k].rotation.set(-0.1 - back * 0.75, (0.38 + back * 0.5 + tw - S.lookY * 0.25 * s) * s, (-0.3 - back * 0.45 - i.sneak * 0.12) * s); }
     if ((this.blinkT -= dt) < 0) this.blinkT = 2.5 + Math.random() * 4; const bl = this.blinkT < 0.18 ? Math.sin((this.blinkT / 0.18) * Math.PI) : 0; for (const l of this.lids) l.rotation.x = lerp(-0.95 + sit * 0.25, 0.65, bl);

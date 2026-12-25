@@ -1,0 +1,59 @@
+import * as THREE from 'three';
+import { Geo, L, rgb, WHITE } from './geo';
+import { flank } from './ground';
+import { Collision, PolyIndex } from '../collision';
+import { wind } from './trees';
+import { HAZE, SUN } from './sky';
+/** Wasserspiegel und Bodenprofil des Teichs: d = Abstand vom Ufer */
+export const LEVEL = 0.035, DEEP = -0.34, bedAt = (d: number) => Math.max(DEEP, -0.02 - 0.17 * d);
+
+/** Ein Gewässer mit vorausberechnetem Uferabstand (0,5-m-Raster) */
+export class Pond {
+  x0 = 1e9; z0 = 1e9; x1 = -1e9; z1 = -1e9; private w: number; private f: Float32Array; private ix: PolyIndex; private S = 0.5;
+  constructor(public rings: number[][]) {
+    const r = rings[0]; for (let i = 0; i < r.length; i += 2) { this.x0 = Math.min(this.x0, r[i]); this.x1 = Math.max(this.x1, r[i]); this.z0 = Math.min(this.z0, r[i + 1]); this.z1 = Math.max(this.z1, r[i + 1]); }
+    this.ix = new PolyIndex([rings]); const S = this.S; this.w = Math.ceil((this.x1 - this.x0) / S) + 2; const h = Math.ceil((this.z1 - this.z0) / S) + 2; this.f = new Float32Array(this.w * h);
+    for (let j = 0; j < h; j++) for (let i = 0; i < this.w; i++) { const x = this.x0 + i * S, z = this.z0 + j * S; let b = 1e9; for (const q of rings) for (let k = 0, n = q.length; k < n; k += 2) { const ax = q[k], az = q[k + 1], ex = q[(k + 2) % n] - ax, ez = q[(k + 3) % n] - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), dx = x - ax - t * ex, dz = z - az - t * ez; b = Math.min(b, dx * dx + dz * dz); } this.f[j * this.w + i] = Math.sqrt(b) * (this.ix.has(x, z) ? 1 : -1); }
+  }
+  /** Abstand zum Ufer in m, außerhalb -1 */
+  shore(x: number, z: number) {
+    if (x < this.x0 || x > this.x1 || z < this.z0 || z > this.z1 || !this.ix.has(x, z)) return -1; const u = (x - this.x0) / this.S, v = (z - this.z0) / this.S, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, f = this.f, o = j * this.w + i;
+    return Math.max(0, (f[o] * (1 - a) + f[o + 1] * a) * (1 - b) + (f[o + this.w] * (1 - a) + f[o + this.w + 1] * a) * b);
+  }
+}
+const NR = 24, rip = Array.from({ length: NR }, () => new THREE.Vector4(0, 0, -99, 0)); let ri = 0;
+/** Ringwelle an (x,z); viele hintereinander ergeben die Kielspur */
+export function ripple(x: number, z: number, a: number) { rip[ri].set(x, z, wind.value, a); ri = (ri + 1) % NR; }
+let shared: THREE.ShaderMaterial | undefined;
+/** Wasser: bewegte Wellen, Ringwellen, Himmels- und Uferspiegelung, beim steilen Blick durchsichtig */
+export const waterMat = () => (shared ??= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: wind, sun: { value: SUN }, haze: { value: HAZE }, uR: { value: rip } }, vertexShader: 'varying vec3 w; void main(){ vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
+  fragmentShader: `varying vec3 w; uniform float uT; uniform vec3 sun; uniform vec3 haze; uniform vec4 uR[${NR}];
+      vec2 wv(vec2 p){ vec2 g=vec2(0.); float a=.034,f=1.7; for(int i=0;i<5;i++){ float an=float(i)*2.13+.4; vec2 d=vec2(cos(an),sin(an)); g+=d*a*cos(dot(p,d)*f+uT*(1.1+float(i)*.35)+sin(p.y*.7+p.x*.4+float(i))); f*=1.75; a*=.8; } return g; }
+      void main(){ vec3 v=w-cameraPosition; float D=length(v); v/=D; vec2 g=wv(w.xz)*(1./(1.+D*.035)); float crest=0.;
+        if(D<22.) for(int i=0;i<${NR};i++){ float t=uT-uR[i].z; if(t<0.||t>4.) continue; vec2 q=w.xz-uR[i].xy; float d=length(q)+1e-4, r=.06+t*.42, x=(d-r)/(.035+t*.03); if(abs(x)>2.6) continue; float e=.85*uR[i].w*exp(-x*x-t*.95)/(1.+r*.9); g+=q/d*x*e; crest+=e*(1.-x*x)*.5; }
+        vec3 n=normalize(vec3(-g.x,1.,-g.y)), r=reflect(v,n); r.y=abs(r.y); float c0=max(dot(-v,n),0.), fr=.03+.92*pow(1.-c0,5.);
+        float bank=.5+.5*sin(atan(r.x,r.z)*9.)*sin(atan(r.x,r.z)*23.+1.); vec3 sky=mix(vec3(.72,.80,.85),vec3(.30,.50,.78),smoothstep(.1,.7,r.y)); sky=mix(vec3(.10,.16,.07),sky,smoothstep(.05+.1*bank,.16+.14*bank,r.y)); sky+=vec3(1.,.9,.7)*pow(max(dot(r,sun),0.),260.)*1.6;
+        float T=.6*exp(-D*.03)*smoothstep(.0,.32,c0+.06), far=smoothstep(14.,40.,D); T*=1.-far; vec3 body=vec3(.085,.150,.110)+.03*vec3(.6,1.,.5)*sin(w.x*.23)*sin(w.z*.19); float a=1.-(1.-fr)*T; vec3 c=(sky*fr+body*(1.-fr)*(1.-T))/a; c+=max(crest,0.)*vec3(.16,.18,.17);
+        c=mix(c,haze,1.-exp(-pow(D*.0034,2.))); gl_FragColor=vec4(c,a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` }));
+
+/** Teich mit Boden, Böschung und Wasserspiegel; meldet sich bei der Kollision an */
+export function buildPonds(polys: number[][][], col: Collision, mat: THREE.Material): THREE.Object3D[] {
+  const wg = new Geo(), bg = new Geo(), mud = rgb('#8f8a6a');
+  for (const p0 of polys) { const p = p0.map((r) => r.map((v) => v / 100)); col.ponds.push(new Pond(p)); wg.poly(p, LEVEL, L.glass, WHITE); bg.poly(p, DEEP, L.soil, mud, 1.5); flank(bg, p, L.soil, 0, 0, 0, -0.03);
+    const pd = col.ponds.at(-1)!; for (const r of p) for (let i = 0, n = r.length; i < n; i += 2) { // Böschung unter Wasser
+      const at = (k: number): [number, number] => { const a = (k + n - 2) % n, b = (k + 2) % n; let nx = -(r[b + 1] - r[a + 1]), nz = r[b] - r[a]; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; if (pd.shore(r[k] + nx * 0.4, r[k + 1] + nz * 0.4) < 0) { nx = -nx; nz = -nz; } return [r[k] + nx * 1.9, r[k + 1] + nz * 1.9]; }, j = (i + 2) % n, a = at(i), b = at(j), A: [number, number, number] = [r[i], -0.02, r[i + 1]], B: [number, number, number] = [r[j], -0.02, r[j + 1]], C: [number, number, number] = [b[0], DEEP - 0.01, b[1]], D: [number, number, number] = [a[0], DEEP - 0.01, a[1]]; const up = (B[2] - A[2]) * (D[0] - A[0]) - (B[0] - A[0]) * (D[2] - A[2]) > 0; up ? bg.quad(A, B, C, D, L.soil, mud, [0, 0, 1, 1]) : bg.quad(B, A, D, C, L.soil, mud, [0, 0, 1, 1]); } }
+  if (!wg.i.length) return []; const w = new THREE.Mesh(wg.build(), waterMat()), b = new THREE.Mesh(bg.build(), mat); b.receiveShadow = true; for (const o of [w, b]) o.matrixAutoUpdate = false; return [b, w];
+}
+
+/** Tropfen und Staub: ein kleiner Vorrat an Punkten, auf der CPU bewegt */
+export class Spray {
+  N = 220; private p = new Float32Array(this.N * 3); private v = new Float32Array(this.N * 3); private a = new Float32Array(this.N); private i = 0; private live = 0; points: THREE.Points;
+  constructor() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('a', new THREE.BufferAttribute(this.a, 1)); this.points = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'attribute float a; varying float o; void main(){ vec4 q=viewMatrix*vec4(position,1.); gl_Position=projectionMatrix*q; gl_PointSize=a>0.?clamp(projectionMatrix[1][1]*7./-q.z,1.5,11.):0.; o=min(a*3.,1.); if(a<=0.) gl_Position=vec4(2.,2.,2.,1.); }', fragmentShader: 'varying float o; void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard; gl_FragColor=vec4(.90,.95,.98,o*(.85-d)); }' })); this.points.frustumCulled = false; this.points.visible = false; this.points.renderOrder = 5; }
+  emit(x: number, y: number, z: number, vx: number, vy: number, vz: number, life = 0.6) { const i = this.i; this.i = (i + 1) % this.N; this.p.set([x, y, z], i * 3); this.v.set([vx, vy, vz], i * 3); this.a[i] = life; this.live = Math.max(this.live, life); }
+  /** Kranz aus n Tropfen */
+  burst(x: number, y: number, z: number, n: number, out: number, up: number) { for (let i = 0; i < n; i++) { const w = Math.random() * 6.283, r = 0.4 + Math.random() * 0.6; this.emit(x + Math.cos(w) * 0.1, y, z + Math.sin(w) * 0.1, Math.cos(w) * out * r, up * (0.5 + Math.random() * 0.7), Math.sin(w) * out * r, 0.35 + Math.random() * 0.4); } }
+  update(dt: number) { if (this.live <= 0) { this.points.visible = false; return; } this.live -= dt; this.points.visible = true; for (let i = 0; i < this.N; i++) { if (this.a[i] <= 0) continue; this.a[i] -= dt; this.v[i * 3 + 1] -= 9.81 * dt; for (let k = 0; k < 3; k++) this.p[i * 3 + k] += this.v[i * 3 + k] * dt; } const g = this.points.geometry; g.attributes.position.needsUpdate = g.attributes.a.needsUpdate = true; }
+}

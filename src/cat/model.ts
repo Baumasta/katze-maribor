@@ -75,7 +75,7 @@ export function buildCatGeometry() {
   }
   return { pos: new Float32Array(pos), nor, si, sw, fur, tri: new Uint32Array(tri), dist };
 }
-export const catUniforms = { uFP: { value: 0 }, uNoise: { value: null as THREE.Texture | null } };
+export const catUniforms = { uFP: { value: 0 }, uWet: { value: 0 }, uNoise: { value: null as THREE.Texture | null } };
 /** Fell: Tigerzeichnung aus Ruhekoordinaten + wenige Fellschalen */
 export function catMaterial() {
   const S = 256, d = new Uint8Array(S * S * 4), rnd = (x: number, y: number, s: number) => { const v = Math.sin(x * 12.9898 + y * 78.233 + s * 37.7) * 43758.5453; return v - Math.floor(v); };
@@ -84,10 +84,10 @@ export function catMaterial() {
   const m = new THREE.MeshLambertMaterial();
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, catUniforms);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float shell; attribute float furL; varying vec3 vR; varying vec3 vRn; varying float vSh;')
-      .replace('#include <begin_vertex>', 'vec3 transformed = position + normal*shell*furL*.0085 + vec3(0.,-.0022,-.0045)*shell*shell*furL; vR = position; vRn = normal; vSh = shell;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float shell; attribute float furL; varying vec3 vR; varying vec3 vRn; varying float vSh; uniform float uWet;')
+      .replace('#include <begin_vertex>', 'vec3 transformed = position + normal*shell*furL*.0085*(1.-.72*uWet*(1.-.8*smoothstep(.24,.275,position.y)*step(.17,position.z))) + vec3(0.,-.0022,-.0045)*shell*shell*furL; vR = position; vRn = normal; vSh = shell;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vR; varying vec3 vRn; varying float vSh; uniform sampler2D uNoise; uniform float uFP;
+      varying vec3 vR; varying vec3 vRn; varying float vSh; uniform sampler2D uNoise; uniform float uFP; uniform float uWet;
       float band(float v,float w){ float f=abs(fract(v)-.5)*2.; return smoothstep(w,w+.32,f); }`)
       .replace('#include <color_fragment>', `
       if(uFP>.5 && (vR.z<.03 || vR.y>.118)) discard;
@@ -112,8 +112,8 @@ export function catMaterial() {
         c=mix(c,light,max(under,inner)*.85); c=mix(c,light,smoothstep(.045,.012,y)*.75);
       }
       st*=.72+.75*texture2D(uNoise,vR.zy*3.1+vR.x*2.).g*.6;
-      c=mix(c,dark,clamp(st,0.,1.)*.88); c*=.80+.42*str+.22*n2; c*=mix(.62,1.12,vSh>0.?vSh:.25); diffuseColor.rgb=c;`)
-      .replace('#include <opaque_fragment>', 'float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.); outgoingLight += diffuseColor.rgb*rim*.55;\n#include <opaque_fragment>');
+      c=mix(c,dark,clamp(st,0.,1.)*.88); c*=.80+.42*str+.22*n2; c*=mix(.62,1.12,vSh>0.?vSh:.25); float wm=uWet*(1.-.75*smoothstep(.245,.275,vR.y)*step(.17,vR.z)); c*=1.-wm*(.42+.30*smoothstep(.35,.7,texture2D(uNoise,uvN*vec2(3.2,11.)).g)); diffuseColor.rgb=c;`)
+      .replace('#include <opaque_fragment>', 'float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.); outgoingLight += uWet*vec3(.75,.85,1.)*(.05*rim+.16*pow(max(normalize(vNormal).y*.8+dot(normalize(vNormal),normalize(vViewPosition))*.35,0.),14.)); outgoingLight += diffuseColor.rgb*rim*.55;\n#include <opaque_fragment>');
   };
   return m;
 }
