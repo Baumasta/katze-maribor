@@ -3,6 +3,7 @@ import { boneIndex as B, BONES, buildCatGeometry, catMaterial, catUniforms, newU
 import { clamp, damp, fract, lerp, smooth, wrapPi } from '../util';
 import { noPose, Pose } from './acts';
 import { COAT, COLLAR, EYES, Look } from './look';
+import { Limb, limbAt, limbNear, OnLimb } from '../world/limbs';
 import { Collision, Trunk, trunkR } from '../collision';
 const V = THREE.Vector3, v3 = (a: number[]) => new V(a[0], a[1], a[2]), X = new V(1, 0, 0), Y = new V(0, 1, 0), ZA = new V(0, 0, 1);
 const len = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -14,7 +15,7 @@ function frame(q: THREE.Quaternion, a: THREE.Vector3, b: THREE.Vector3, side = X
 interface Leg { front: boolean; s: number; off: number; pos: THREE.Vector3; from: THREE.Vector3; swing: boolean; t: number; name: string; lift: number }
 export interface RigIn { x: number; y: number; z: number; yaw: number; v: number; vy: number; yawRate: number; mode: 'ground' | 'crouch' | 'air' | 'land'; modeT: number; sneak: number; sit: number; lookYaw: number; lookPitch: number; swim: number; shake: number;
   /** am Stamm: (x,z) sind Bogenmaß und Höhe auf der abgerollten Rinde, back = rückwärts */
-  pose?: Pose | null; climb?: { t: Trunk; a: number; h: number; back: boolean } }
+  pose?: Pose | null; climb?: { t: Trunk; a: number; h: number; back: boolean }; /** steht auf diesem Ast */ limb?: Limb; /** harte Landung 0..1 */ hard?: number }
 /** Lage am Stamm: Ursprung auf der Rinde, vorne = oben, Rücken zeigt nach außen */
 export function trunkFrame(t: Trunk, a: number, h: number, p: THREE.Vector3, q: THREE.Quaternion) { const R = trunkR(t, h), up = Math.max(0, h - 0.35), s = Math.sin(a), c = Math.cos(a); p.set(t.x + t.lx * up + s * R, (t.y ?? 0) + h + 0.12, t.z + t.lz * up + c * R); return q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-c, 0, s), new THREE.Vector3(s, 0, c), new THREE.Vector3(0, 1, 0))); }
 
@@ -50,7 +51,9 @@ export class CatRig {
   /** Fell, Augen und Halsband setzen */
   setLook(l: Look) {
     const c = COAT[l.coat], M = this.mats, u = this.u; u.uCb.value.set(...c.b); u.uCd.value.set(...c.d); u.uCl.value.set(...c.l); u.uCm.value.set(...c.m); u.uPat.value.set(...c.pat); M.ear.forEach((m, i) => m.color.set(c.ear[i])); M.lid.color.set(c.lid); M.nose.color.set(c.nose); M.tuft.color.set(l.coat === 'black' || l.coat === 'tuxedo' ? '#5a5356' : '#e6dccb'); this.collar.visible = l.collar !== 'none'; this.collar.userData.on = this.collar.visible; (this.collar.material as THREE.MeshLambertMaterial).color.set(l.collar === 'none' ? '#000' : COLLAR[l.collar]);
-    const k = M.eye.getContext('2d')!, e = EYES[l.eyes], gr = k.createRadialGradient(64, 64, 6, 64, 64, 62); gr.addColorStop(0, e[0]); gr.addColorStop(0.55, e[1]); gr.addColorStop(0.86, e[2]); gr.addColorStop(1, '#1b1a10'); k.fillStyle = gr; k.fillRect(0, 0, 128, 128); k.fillStyle = '#070706'; k.beginPath(); k.ellipse(64, 64, 13, 40, 0, 0, 7); k.fill(); k.fillStyle = 'rgba(255,255,255,.95)'; k.beginPath(); k.arc(78, 44, 8, 0, 7); k.fill(); this.eyes.map!.needsUpdate = true; if (this.npc) this.bake();
+    const k = M.eye.getContext('2d')!, e = EYES[l.eyes], gr = k.createRadialGradient(128, 128, 12, 128, 128, 124); gr.addColorStop(0, e[0]); gr.addColorStop(0.55, e[1]); gr.addColorStop(0.84, e[2]); gr.addColorStop(1, '#14130c'); k.fillStyle = gr; k.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 150; i++) { const a = i * 2.39996, r0 = 26 + ((i * 37) % 30), r1 = 74 + ((i * 53) % 34); k.strokeStyle = i % 3 ? 'rgba(255,255,210,.13)' : 'rgba(20,30,0,.16)'; k.lineWidth = 1.6; k.beginPath(); k.moveTo(128 + Math.cos(a) * r0, 128 + Math.sin(a) * r0); k.lineTo(128 + Math.cos(a + 0.05) * r1, 128 + Math.sin(a + 0.05) * r1); k.stroke(); } // Irisfasern
+    k.fillStyle = 'rgba(8,8,4,.35)'; k.beginPath(); k.ellipse(128, 128, 34, 88, 0, 0, 7); k.fill(); k.fillStyle = '#050504'; k.beginPath(); k.ellipse(128, 128, 26, 80, 0, 0, 7); k.fill(); const sh = k.createLinearGradient(0, 20, 0, 120); sh.addColorStop(0, 'rgba(0,0,0,.45)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); k.fillStyle = sh; k.fillRect(0, 0, 256, 120); const gl = k.createRadialGradient(158, 84, 2, 158, 84, 26); gl.addColorStop(0, 'rgba(255,255,255,1)'); gl.addColorStop(0.55, 'rgba(255,255,255,.95)'); gl.addColorStop(1, 'rgba(230,240,255,0)'); k.fillStyle = gl; k.beginPath(); k.arc(158, 84, 26, 0, 7); k.fill(); k.fillStyle = 'rgba(235,245,255,.4)'; k.beginPath(); k.ellipse(100, 176, 20, 9, 0.6, 0, 7); k.fill(); this.eyes.map!.needsUpdate = true; if (this.npc) this.bake();
   }
   private baked: THREE.Mesh | null = null; private parts: { m: THREE.Mesh; M: THREE.Matrix4; eye: boolean }[] = [];
   /** Gesicht der anderen Katzen: alle Teile mit ihrer Farbe in ein Netz, Augen in ein zweites */
@@ -63,8 +66,8 @@ export class CatRig {
     const h = this.bones[B.hed], inv = new THREE.Matrix4().copy(h.matrix).invert(); this.head.applyMatrix4(inv); h.add(this.head); const add = (o: THREE.Object3D) => { o.traverse((c) => { c.castShadow = false; }); this.head.add(o); return o; };
     const surf = (x: number, y: number) => { let z = 0.3; for (let i = 0; i < 90; i++) { const d = dist(x, y, z); if (d < 0.0004) break; z -= Math.max(d * 0.8, 0.0004); } return z; };
     // Augen mit Schlitzpupille
-    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-    const et = new THREE.CanvasTexture(cv); et.colorSpace = THREE.SRGBColorSpace; const em = new THREE.MeshStandardMaterial({ map: et, roughness: 0.12, emissive: '#c8e070', emissiveMap: et, emissiveIntensity: 0 }), rim = new THREE.MeshLambertMaterial({ color: '#17110c' }), pink = new THREE.MeshLambertMaterial({ color: '#b0716a' }), fur = new THREE.MeshLambertMaterial({ color: '#8d7355', side: THREE.DoubleSide });
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+    const et = new THREE.CanvasTexture(cv); et.colorSpace = THREE.SRGBColorSpace; const em = new THREE.MeshStandardMaterial({ map: et, roughness: 0.06, emissive: '#c8e070', emissiveMap: et, emissiveIntensity: 0 }), rim = new THREE.MeshLambertMaterial({ color: '#17110c' }), pink = new THREE.MeshLambertMaterial({ color: '#b0716a' }), fur = new THREE.MeshLambertMaterial({ color: '#8d7355', side: THREE.DoubleSide });
     this.mats = { ear: [], lid: fur, nose: pink, tuft: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), eye: cv }; for (const m of [rim, pink, fur, this.mats.tuft]) m.defines = { NOSNOW: '' }; em.defines = { ...em.defines, GLOWS: '' }; this.eyes = em;
     for (const s of [1, -1]) {
       const ex = 0.0185, ey = 0.2835, ez = surf(ex, ey), eyeG = new THREE.Group(); eyeG.position.set(ex * s, ey, ez - 0.0052); eyeG.rotation.set(-0.08, 0.42 * s, -0.12 * s);
@@ -88,7 +91,8 @@ export class CatRig {
   /** Maul auf, Kopf heben */
   meow() { this.mt = 0; }
   setFirstPerson(on: boolean) { catUniforms.uFP.value = on ? 1 : 0; this.head.visible = !on; this.collar.visible = !on && !!this.collar.userData.on; }
-  private home(l: Leg, sit: number, out: THREE.Vector3, o: { x: number; z: number; yaw: number }) { const k = this.S.clm, w = lerp(l.front ? 0.036 : 0.042, l.front ? 0.03 : 0.058, sit) + k * (l.front ? 0.036 : 0.028), z = (l.front ? lerp(0.128, 0.098, sit) : lerp(-0.138, -0.04, sit)) + k * (l.front ? 0.055 : 0.03), x = w * l.s, s = Math.sin(o.yaw), c = Math.cos(o.yaw); return out.set(o.x + s * z + c * x, 0, o.z + c * z - s * x); }
+  private lq = {} as OnLimb; private slim = 0;
+  private home(l: Leg, sit: number, out: THREE.Vector3, o: { x: number; z: number; yaw: number }) { const k = this.S.clm, w = lerp(l.front ? 0.036 : 0.042, l.front ? 0.03 : 0.058, sit) + k * (l.front ? 0.036 : 0.028) - this.slim * (l.front ? 0.016 : 0.022), z = (l.front ? lerp(0.128, 0.098, sit) : lerp(-0.138, -0.04, sit)) + k * (l.front ? 0.055 : 0.03) + 0.02 * this.S.wg * (1 - k), x = w * l.s, s = Math.sin(o.yaw), c = Math.cos(o.yaw); return out.set(o.x + s * z + c * x, 0, o.z + c * z - s * x); }
   private ez = { q: new THREE.Quaternion(), p: new V(), t: 0, T: 0.3 }; private claws: THREE.Mesh[] = [];
   /** weicher Übergang zwischen Boden- und Stammlage: ab jetziger Lage, Pfoten bleiben am Körper */
   ease(from: RigIn, to: RigIn, T: number) { this.ez.q.copy(this.group.quaternion); this.ez.p.copy(this.group.position); this.ez.t = this.ez.T = T; const c = Math.cos(from.yaw), s = Math.sin(from.yaw), C = Math.cos(to.yaw), S = Math.sin(to.yaw); for (const l of this.legs) for (const p of [l.pos, l.from]) { const dx = p.x - from.x, dz = p.z - from.z, x = dx * c - dz * s, z = dx * s + dz * c; p.set(to.x + S * z + C * x, p.y - from.y + to.y, to.z + C * z - S * x); } }
@@ -97,14 +101,15 @@ export class CatRig {
 
   update(i: RigIn, dt: number) {
     const S = this.S, C = this.col, cl = i.climb, O = i.pose ?? FLAT; S.clm = damp(S.clm, cl ? 1 : 0, 12, dt); if (cl && !this.claws.length) { const g = this.claw(), m = new THREE.MeshLambertMaterial({ color: '#efe4d2', side: THREE.DoubleSide }); for (const n of ['ftoL', 'ftoR', 'htoL', 'htoR']) { const c = new THREE.Mesh(g, m); this.bones[B[n]].add(c); this.claws.push(c); } } for (const c of this.claws) c.visible = S.clm > 0.3; this.time += dt; const T = this.time, air = i.mode === 'air' ? 1 : 0; dt = Math.min(dt, 0.05);
-    const v = Math.abs(i.v); S.wt = damp(S.wt, smooth(1.05, 1.5, v), 9, dt); S.wg = damp(S.wg, smooth(2.9, 3.7, v), 7, dt); S.crouch = damp(S.crouch, i.mode === 'crouch' ? 1 : i.mode === 'land' ? 0.75 * (1 - i.modeT) : 0, i.mode === 'crouch' ? 26 : 16, dt); S.sit = damp(S.sit, i.sit, 4.2, dt); S.swim = i.swim; const wet = S.swim > 0.5; S.air = damp(S.air, air, air ? 22 : 18, dt);
+    const v = Math.abs(i.v); S.wt = damp(S.wt, smooth(1.05, 1.5, v), 9, dt); S.wg = damp(S.wg, smooth(2.9, 3.7, v), 7, dt); S.crouch = damp(S.crouch, i.mode === 'crouch' ? 1 : i.mode === 'land' ? (0.75 + 0.55 * (i.hard ?? 0)) * (1 - i.modeT) : 0, i.mode === 'crouch' ? 26 : 16, dt); S.sit = damp(S.sit, i.sit, 4.2, dt); S.swim = i.swim; const wet = S.swim > 0.5; S.air = damp(S.air, air, air ? 22 : 18, dt);
     // Schrittlänge folgt dem Tempo, Bodenkontakt so, dass die Beine ihn erreichen
-    const stride = 0.27 + 0.25 * v, duty = clamp(lerp(0.265, 0.3, S.wg) / stride, 0.15, 0.66); S.stride = stride; S.duty = duty; const Tc = v > 0.02 ? stride / v : 0.9;
+    const stride = 0.27 + 0.25 * v, duty = clamp(lerp(0.265, 0.262, S.wg) / stride, 0.12, 0.66); S.stride = stride; S.duty = duty; const Tc = v > 0.02 ? stride / v : 0.9;
     const offs = [0, lerp(lerp(0.25, 0.5, S.wt), 0.47, S.wg), lerp(0.5, 0.1, S.wg), lerp(lerp(0.75, 1, S.wt), 0.59, S.wg)];
     const h = new V(), me = { x: i.x, z: i.z, yaw: i.yaw }; let far = 0; for (const l of this.legs) { this.home(l, i.sit, h, me); far = Math.max(far, Math.hypot(h.x - l.pos.x, h.z - l.pos.z)); }
     if (far > 0.045) this.stepNeed = true; else if (far < 0.012) this.stepNeed = false;
     const moving = v > 0.06; if (!air) this.phase = fract(this.phase + (wet ? dt * (1.15 + v * 0.75) : moving ? dt / Tc : this.stepNeed || this.legs.some((l) => l.swing) ? dt * 1.5 : 0));
-    const fx = Math.sin(i.yaw), fz = Math.cos(i.yaw), toW = (x: number, y: number, z: number, o: THREE.Vector3) => o.set(i.x + fx * z + fz * x, i.y + y, i.z + fz * z - fx * x), sup = cl ? (x: number, z: number) => { const d = x - i.x, R = trunkR(cl.t, i.z); return trunkR(cl.t, z) - R - Math.min(0.09, (d * d) / (2 * R)); } : (x: number, z: number) => C.support(x, z, i.y + 0.16, 0.03);
+    const fx = Math.sin(i.yaw), fz = Math.cos(i.yaw), toW = (x: number, y: number, z: number, o: THREE.Vector3) => o.set(i.x + fx * z + fz * x, i.y + y, i.z + fz * z - fx * x), sup = cl ? (x: number, z: number) => { const d = x - i.x, R = trunkR(cl.t, i.z); return trunkR(cl.t, z) - R - Math.min(0.09, (d * d) / (2 * R)); } : i.limb ? (x: number, z: number) => { const [u, d] = limbNear(i.limb!, x, z), q = limbAt(i.limb!, u, this.lq), e = Math.min(d, q.r * 0.85); return q.y - (q.r - Math.sqrt(q.r * q.r - e * e)); } : (x: number, z: number) => C.support(x, z, i.y + 0.16, 0.03);
+    this.slim = damp(this.slim, i.limb ? 1 : 0, 10, dt);
     this.legs.forEach((l, k) => {
       l.off = offs[k]; const p = fract(this.phase - l.off + 1);
       if (this.first) { this.home(l, i.sit, l.pos, me); l.pos.y = sup(l.pos.x, l.pos.z); l.from.copy(l.pos); l.swing = false; }

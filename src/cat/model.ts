@@ -93,8 +93,8 @@ export function catMaterial(U = catUniforms) {
       .replace('#include <color_fragment>', `
       if(uFP>.5 && (vR.z<.03 || vR.y>.118)) discard;
       vec3 an=abs(vRn); vec2 uvN = an.y>an.x&&an.y>an.z ? vR.xz : an.x>an.z ? vR.zy : vR.xy;
-      vec4 nz = texture2D(uNoise, uvN*vec2(7.5,9.)); float str = texture2D(uNoise, uvN*6.5).r;
-      if(vSh>0.){ float hair = texture2D(uNoise, uvN*7.8).r; if(hair < vSh*.92) discard; }
+      vec4 nz = texture2D(uNoise, uvN*vec2(7.5,9.)); float n0=texture2D(uNoise,uvN*2.1).b-.5; float str = texture2D(uNoise, uvN*6.5).r;
+      vec2 hs=an.y>an.x&&an.y>an.z?vec2(15.,7.5):an.x>an.z?vec2(7.5,15.):vec2(12.,11.); float strand=texture2D(uNoise,uvN*hs+n0*.02).r; if(vSh>0.){ if(strand < vSh*.90) discard; }
       float n1 = texture2D(uNoise, vR.zy*1.7+vec2(.3,.1)).g-.5, n2 = nz.b-.5, ax=abs(vR.x), y=vR.y, z=vR.z;
       vec3 base=uCb, dark=uCd, light=uCl, cream=uCm;
       base=mix(base, base*vec3(.825,.857,.93), smoothstep(.20,.245,y)*step(z,.17)); vec3 c=base; float st=0.;
@@ -119,8 +119,8 @@ export function catMaterial(U = catUniforms) {
         w=max(w,smoothstep(.058,.046,y+n1*.03)); w=max(w,smoothstep(.25,.6,-vRn.y)*smoothstep(.10,.13,y)*step(-.17,z)*(1.-hd)); w=max(w,smoothstep(.095,.125,z+n1*.03)*smoothstep(.05,.034,ax)*smoothstep(.245,.225,y)*smoothstep(.1,.4,vRn.z-vRn.y*.3)*(1.-hd));
         if(hd>.5){ w=max(w,smoothstep(.243,.253,z)*smoothstep(.277,.268,y)); w=max(w,smoothstep(.256,.249,y)); w=max(w,smoothstep(.0015,-.0015,ax-(.302-y)*.33)*step(.262,y)*step(.225,z)); }
         c=mix(c,uCm,w); }
-      c*=.80+.42*str+.22*n2; c*=mix(.62,1.12,vSh>0.?vSh:.25); float wm=uWet*(1.-.75*smoothstep(.245,.275,vR.y)*step(.17,vR.z)); c*=1.-wm*(.42+.30*smoothstep(.35,.7,texture2D(uNoise,uvN*vec2(3.2,11.)).g)); diffuseColor.rgb=c;`)
-      .replace('#include <opaque_fragment>', 'float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.); outgoingLight += uWet*vec3(.75,.85,1.)*(.05*rim+.16*pow(max(normalize(vNormal).y*.8+dot(normalize(vNormal),normalize(vViewPosition))*.35,0.),14.)); outgoingLight += diffuseColor.rgb*rim*.55;\n#include <opaque_fragment>');
+      c*=.74+.30*str+.26*strand+.22*n2; c=mix(c,c*vec3(1.10,1.03,.92),strand*.5); c*=mix(.62,1.12,vSh>0.?vSh:.25); float wm=uWet*(1.-.75*smoothstep(.245,.275,vR.y)*step(.17,vR.z)); c*=1.-wm*(.42+.30*smoothstep(.35,.7,texture2D(uNoise,uvN*vec2(3.2,11.)).g)); diffuseColor.rgb=c;`)
+      .replace('#include <opaque_fragment>', 'float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.); outgoingLight += uWet*vec3(.75,.85,1.)*(.05*rim+.16*pow(max(normalize(vNormal).y*.8+dot(normalize(vNormal),normalize(vViewPosition))*.35,0.),14.)); outgoingLight += diffuseColor.rgb*rim*.55; { vec3 vn=normalize(vNormal), t=normalize(cross(vn,vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x))+1e-4), hv=normalize(normalize((viewMatrix*vec4(.0,1.,.0,0.)).xyz)+normalize(vViewPosition)); float th=dot(t,hv); outgoingLight += diffuseColor.rgb*pow(max(1.-th*th,0.),24.)*.16*max(vn.y,0.)*uE[3].y; }\n#include <opaque_fragment>');
   };
   return m;
 }

@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 /** Gemeinsame Umgebungswerte für ALLE Materialien: E[0] = Nacht, Nässe, Schnee, Regen; E[1] = Himmel oben; E[2] = Himmel am Horizont;
- *  E[3] = Nebeldichte, Helligkeit, Zeit, Zahl der Lampen; E[4..11] = nächste Lampen (Weltlage, Stärke). Ein flaches Feld, weil three.js Vektoren je Material kopieren würde. */
-export const E = new Float32Array(48); E[12] = 0.0021; E[13] = 1;
+ *  E[3] = Nebeldichte, Helligkeit, Zeit, Zahl der Lampen; E[4..11] = nächste Lampen (Weltlage, Stärke); E[12] = Lage der Katze, Laubdurchblick. Ein flaches Feld, weil three.js Vektoren je Material kopieren würde. */
+export const E = new Float32Array(52); E[12] = 0.0021; E[13] = 1;
 export const setE = (i: number, x: number, y: number, z: number, w: number) => { E[i * 4] = x; E[i * 4 + 1] = y; E[i * 4 + 2] = z; E[i * 4 + 3] = w; };
 export const uE = { value: E };
 export const NLAMP = 8, GLOW = 100; // Texturebene + GLOW = leuchtet bei Nacht
-const S = THREE.ShaderChunk as Record<string, string>, V = 'uniform vec4 uE[12];\n';
+const S = THREE.ShaderChunk as Record<string, string>, V = 'uniform vec4 uE[13];\n';
 S.common = V + S.common;
 // Weltlage und Weltnormale aus den Blickwerten; so braucht kein Material eigene Zusatzdaten
 S.lights_lambert_pars_fragment += `
@@ -23,3 +23,5 @@ S.lights_fragment_end += `
 S.emissivemap_fragment += '\n#ifndef GLOWS\n totalEmissiveRadiance*=uE[3].y;\n#endif\n';
 S.lights_lambert_pars_fragment = '#define LAMBERT\n' + S.lights_lambert_pars_fragment;
 for (const k of ['lambert', 'phong', 'standard', 'physical', 'basic', 'depth', 'points']) if ((THREE.ShaderLib as any)[k]) (THREE.ShaderLib as any)[k].uniforms.uE = uE;
+// Farbstimmung: Schatten etwas kühler, Lichter etwas wärmer, wenig mehr Kontrast
+S.tonemapping_fragment += '\n{ float gl=dot(gl_FragColor.rgb,vec3(.3,.59,.11)); gl_FragColor.rgb*=mix(vec3(.95,.985,1.06),vec3(1.025,1.,.965),smoothstep(.03,.5,gl))*(.955+.075*smoothstep(.0,.35,gl)); }\n';

@@ -305,6 +305,11 @@ for (const [k] of steps) {
   let p = inter(union(layers[k]), BOX); if (k === 'side') p = sub(p, [...greenU, ...strip24, ...nearRow]); if (k === 'apron') p = sub(p, near24);
   p = sub(p, union([...used, ...solidGround])); ground[k] = exp(p); used = union([...used, ...p]);
 }
+{ // Ausgesparte Umrisse, auf denen dann doch kein Haus steht (Wahrzeichen sind aus Teilen gebaut): pflastern, sonst klafft dort ein Loch
+  const flat = (r) => { const o = []; for (let i = 0; i < r.length; i += 2) o.push([r[i] / 100, r[i + 1] / 100]); return orient(o); };
+  const built = union([...buildings.filter((b) => !isMark(b.b)).map((b) => orient(b.rings[0])), ...lands.map((l) => flat(l.p))]), gap = clean(sub(solidGround, grow(built, 0.03)), 0.3);
+  if (process.env.LOCH) for (const r of fromC(gap)) { const xs = r.map((p) => p[0]), zs = r.map((p) => p[1]); console.log('Lücke', Math.min(...xs).toFixed(0), Math.max(...xs).toFixed(0), Math.min(...zs).toFixed(0), Math.max(...zs).toFixed(0)); }
+  ground.yard.push(...exp(inter(gap, BOX))); console.log('Lücken geschlossen', gap.length); }
 { // Wiese in 60-m-Feldern: große Flächen mit vielen Löchern lassen sich sonst nicht sauber in Dreiecke zerlegen
   const G = sub(BOX, union([...used, ...solidGround])); ground.grass = []; for (let z = Z0; z < Z1; z += 60) { const row = inter(G, [rect(X0, z, X1, Math.min(Z1, z + 60.02))]); for (let x = X0; x < X1; x += 60) ground.grass.push(...exp(inter(row, [rect(x, z, Math.min(X1, x + 60.02), Math.min(Z1, z + 60.02))]))); }
 }

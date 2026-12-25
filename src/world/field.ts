@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Collision } from '../collision';
 import { relief } from './relief';
 const sph = new THREE.Sphere();
-export interface Lod { geo: THREE.BufferGeometry; mat: THREE.Material; max: number; tint?: boolean; cast?: boolean; depth?: THREE.Material }
+export interface Lod { geo: THREE.BufferGeometry; mat: THREE.Material; max: number; tint?: boolean; cast?: boolean; depth?: THREE.Material; /** nur ab Stufe Mittel */ fine?: boolean }
 export type Item = { m: THREE.Matrix4; c?: THREE.Color };
 /** Baustein einer Objektart: Geometrie einmal, Exemplare je Kachel */
 export interface Kit { fields: Field[]; place(m: any, col: Collision, key: string): void }
@@ -25,12 +25,12 @@ export class Field {
   }
   remove(tile: string) { for (const c of this.parts.get(tile) ?? []) this.n -= c.n; this.parts.delete(tile); }
   update(fr: THREE.Frustum, cam: THREE.Vector3, scale: number) {
-    const cnt = this.meshes.map(() => 0), L = this.lods;
+    const cnt = this.meshes.map(() => 0), L = this.lods, castR = this.castR * (scale < 0.6 ? 0.62 : 1); // Niedrig: Schatten reichen nur 16 m
     for (const cells of this.parts.values()) for (const c of cells) {
-      const dc = Math.hypot(c.x - cam.x, c.z - cam.z); if (dc - c.r > this.far * scale) continue; if (dc - c.r > this.castR) { sph.center.set(c.x, c.y, c.z); sph.radius = c.r + this.radius * 1.5; if (!fr.intersectsSphere(sph)) continue; }
+      const dc = Math.hypot(c.x - cam.x, c.z - cam.z); if (dc - c.r > this.far * scale) continue; if (dc - c.r > castR) { sph.center.set(c.x, c.y, c.z); sph.radius = c.r + this.radius * 1.5; if (!fr.intersectsSphere(sph)) continue; }
       for (let i = 0; i < c.n; i++) {
-        const x = c.pos[i * 3], y = c.pos[i * 3 + 1], z = c.pos[i * 3 + 2], d = Math.hypot(x - cam.x, z - cam.z); if (d > this.castR) { sph.center.set(x, y, z); sph.radius = this.radius; if (!fr.intersectsSphere(sph)) continue; }
-        let lo = 0, level = -1; for (let k = 0; k < L.length; k++) { const l = L[k]; if (d >= lo * scale && d < l.max * scale) { level = l.max; break; } if (k + 1 < L.length && L[k + 1].max !== l.max) lo = l.max; } if (level < 0) continue;
+        const x = c.pos[i * 3], y = c.pos[i * 3 + 1], z = c.pos[i * 3 + 2], d = Math.hypot(x - cam.x, z - cam.z); if (d > castR) { sph.center.set(x, y, z); sph.radius = this.radius; if (!fr.intersectsSphere(sph)) continue; }
+        let lo = 0, level = -1; for (let k = 0; k < L.length; k++) { const l = L[k]; if (l.fine && scale < 0.6) continue; if (d >= lo * scale && d < l.max * scale) { level = l.max; break; } if (k + 1 < L.length && L[k + 1].max !== l.max) lo = l.max; } if (level < 0) continue;
         for (let k = 0; k < L.length; k++) if (L[k].max === level) { const o = this.meshes[k], q = cnt[k]++, a = o.instanceMatrix.array as Float32Array; for (let j = 0; j < 16; j++) a[q * 16 + j] = c.mats[i * 16 + j]; if (o.instanceColor && c.cols) { const b = o.instanceColor.array as Float32Array; b[q * 3] = c.cols[i * 3]; b[q * 3 + 1] = c.cols[i * 3 + 1]; b[q * 3 + 2] = c.cols[i * 3 + 2]; } }
       } }
     this.meshes.forEach((o, k) => { o.count = cnt[k]; o.visible = cnt[k] > 0; if (!cnt[k]) return; o.instanceMatrix.clearUpdateRanges(); o.instanceMatrix.addUpdateRange(0, cnt[k] * 16); o.instanceMatrix.needsUpdate = true; if (o.instanceColor) { o.instanceColor.clearUpdateRanges(); o.instanceColor.addUpdateRange(0, cnt[k] * 3); o.instanceColor.needsUpdate = true; } });

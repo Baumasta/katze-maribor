@@ -11,7 +11,7 @@ export const WHITE: RGB = [1, 1, 1];
 export class Geo {
   /** Gelände, dem jeder Punkt folgt */ H: Relief | null = null; /** feste Zusatzhöhe (Haus auf seiner Grundhöhe) */ lift = 0;
   p: number[] = []; n: number[] = []; u: number[] = []; c: number[] = []; i: number[] = [];
-  v(p: V3, n: V3, u: number, v: number, l: number, c: RGB) { this.p.push(p[0], p[1] + this.lift + (this.H ? this.H.h(p[0], p[2]) : 0), p[2]); this.n.push(n[0], n[1], n[2]); this.u.push(u, v, l); this.c.push(c[0], c[1], c[2]); return this.p.length / 3 - 1; }
+  v(p: V3, n: V3, u: number, v: number, l: number, c: RGB) { this.p.push(p[0], p[1] + this.lift + (this.H ? this.H.h(p[0], p[2]) : 0), p[2]); this.n.push(n[0], n[1], n[2]); this.u.push(u, v, l + (p[1] > -1 && p[1] < 58 ? 0.4 - Math.max(0, p[1]) / 150 : 0)); /* Nachkomma = Höhe über dem Boden, für Schmutz am Sockel */ this.c.push(c[0], c[1], c[2]); return this.p.length / 3 - 1; }
   /** Viereck a,b,c,d gegen den Uhrzeigersinn; uv von (u0,v0) bis (u1,v1) */
   quad(a: V3, b: V3, c: V3, d: V3, l: number, col: RGB, uv: [number, number, number, number] = [0, 0, 1, 1], colB?: RGB) {
     const x1 = b[0] - a[0], y1 = b[1] - a[1], z1 = b[2] - a[2], x2 = d[0] - a[0], y2 = d[1] - a[1], z2 = d[2] - a[2];
@@ -37,6 +37,16 @@ export class Geo {
     for (let i = 0; i <= seg; i++) { const w = (i / seg) * Math.PI * 2, c = Math.cos(w), q = Math.sin(w), n: V3 = [s.x * c + t.x * q, s.y * c + t.y * q, s.z * c + t.z * q]; this.v([a[0] + n[0] * ra, a[1] + n[1] * ra, a[2] + n[2] * ra], n, (i / seg) * 2, 0, l, col); this.v([b[0] + n[0] * rb, b[1] + n[1] * rb, b[2] + n[2] * rb], n, (i / seg) * 2, len / vs, l, col); }
     for (let i = 0; i < seg; i++) { const q = k + i * 2; this.i.push(q, q + 2, q + 3, q, q + 3, q + 1); }
     if (cap) { const n: V3 = [d.x, d.y, d.z], m = this.v(b, n, 0.5, 0.5, l, col); for (let i = 0; i < seg; i++) { const w = (i / seg) * Math.PI * 2, c = Math.cos(w) * rb, q = Math.sin(w) * rb; this.v([b[0] + s.x * c + t.x * q, b[1] + s.y * c + t.y * q, b[2] + s.z * c + t.z * q], n, 0.5 + c, 0.5 + q, l, col); } for (let i = 0; i < seg; i++) this.i.push(m, m + 1 + i, m + 1 + ((i + 1) % seg)); }
+  }
+  /** durchgehendes Rohr über Stützpunkte [x, y, z, Radius] mit weichen Normalen; form = Abweichung vom Kreis (Winkel, Stützpunkt) */
+  pipe(P: number[][], seg: number, l: number, col: RGB, vs = 1, form?: (w: number, i: number) => number) {
+    const k = this.p.length / 3, d = new THREE.Vector3(), s = new THREE.Vector3(), t = new THREE.Vector3(), n = P.length; let L = 0;
+    for (let i = 0; i < n; i++) {
+      const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], q = P[i]; d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); if (!i) s.set(Math.abs(d.y) > 0.9 ? 1 : 0, Math.abs(d.y) > 0.9 ? 0 : 1, 0); s.addScaledVector(d, -s.dot(d)).normalize(); t.crossVectors(d, s); if (i) L += Math.hypot(q[0] - P[i - 1][0], q[1] - P[i - 1][1], q[2] - P[i - 1][2]);
+      const taper = (a[3] - b[3]) / (Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1);
+      for (let j = 0; j <= seg; j++) { const w = (j / seg) * Math.PI * 2, c = Math.cos(w), e = Math.sin(w), r = q[3] * (form ? form(w, i) : 1), x = s.x * c + t.x * e, y = s.y * c + t.y * e, z = s.z * c + t.z * e, h = Math.hypot(1, taper); this.v([q[0] + x * r, q[1] + y * r, q[2] + z * r], [(x + d.x * taper) / h, (y + d.y * taper) / h, (z + d.z * taper) / h], (j / seg) * 2, L / vs, l, col); }
+    }
+    for (let i = 1; i < n; i++) for (let j = 0; j < seg; j++) { const a = k + (i - 1) * (seg + 1) + j, b = a + seg + 1; this.i.push(a, a + 1, b + 1, a, b + 1, b); }
   }
   /** Ebenes Polygon (Ringe [x,z,...] in m) auf Höhe y, nach oben zeigend */
   poly(rings: number[][], y: number, l: number, col: RGB, s = 2, down = false) {

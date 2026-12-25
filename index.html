@@ -28,6 +28,7 @@
   <div id="tip" role="dialog" hidden><small id="tNo"></small><p id="tText"></p><div class="row3"><button id="tSkip" data-t="skip">Überspringen</button><button id="tNext">Weiter</button></div></div>
   <button id="bAct" class="act" hidden></button>
   <button id="bCatch" class="act" data-t="catch" hidden>Fangen</button>
+  <div id="alt" hidden><i></i><b id="altN"></b></div>
   <button id="bClimb" class="act" data-t="climb" hidden>Klettern</button>
   <div id="fps" hidden></div>
 </div>
@@ -89,7 +90,7 @@
     <h3 data-t="iImp">Impressum</h3><p data-t="iOwner"></p><p data-t="iPriv"></p><p data-t="iFree"></p>
     <h3 data-t="iData">Datenschutz</h3><p data-t="iTrack"></p><p data-t="iStore"></p><p data-t="iHost"></p>
     <h3 data-t="iCont">Kontakt</h3><p><a href="mailto:baumasta777@gmail.com">baumasta777@gmail.com</a></p>
-    <h3 data-t="iSrc">Quellen</h3><p><span data-t="osm">Kartendaten:</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-t="osmLink">© OpenStreetMap-Mitwirkende</a> (<a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL</a>)</p><p data-t="dem"></p><p data-t="iSoft"></p>
+    <h3 data-t="iSrc">Quellen</h3><p><span data-t="osm">Kartendaten:</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-t="osmLink">© OpenStreetMap-Mitwirkende</a> (<a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL</a>)</p><p data-t="dem"></p><p data-t="iSoft"></p><h3 data-t="iMat">Oberflächen und Klänge</h3><div id="credits"></div>
   </section>
   <section id="pgSet" class="page" hidden>
     <header><button class="back" data-ta="back">‹</button><h2 data-t="settings">Einstellungen</h2></header>
@@ -99,7 +100,7 @@
       <label><span data-t="slowmo">Zeitlupe bei Kombos</span> <input type="checkbox" id="oSlow" /></label>
       <label><span data-t="vol">Lautstärke</span> <input type="range" id="oVol" min="0" max="100" /></label>
       <label><span data-t="mute">Stumm</span> <input type="checkbox" id="oMute" /></label>
-      <label><span data-t="gfx">Grafik</span> <select id="oQ"><option value="auto">Auto</option><option value="0" data-t="q0">Niedrig</option><option value="1" data-t="q1">Mittel</option><option value="2" data-t="q2">Hoch</option></select></label>
+      <label><span data-t="gfx">Grafik</span> <select id="oQ"><option value="auto">Auto</option><option value="0" data-t="q0">Niedrig</option><option value="1" data-t="q1">Mittel</option><option value="2" data-t="q2">Hoch</option><option value="3" data-t="q3">Sehr hoch</option></select></label>
       <label><span data-t="fps">Bildrate anzeigen</span> <input type="checkbox" id="oFps" /></label>
     </div>
     <p class="help" data-t="help3"></p>

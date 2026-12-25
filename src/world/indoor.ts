@@ -31,6 +31,8 @@ export class Indoor {
   room(x: number, z: number) { const u = x - OX, v = z - OZ; for (const r of Object.values(ROOMS)) if (u > r.x0 - 0.1 && u < r.x1 + 0.1 && v > r.z0 - 0.1 && v < r.z1 + 0.1) return r.id; return null; }
   /** steht die Katze in der Ausgangstür? */
   leaving(cat: Cat) { return Math.abs(cat.x - OX) < 1.05 && cat.z > OZ + 6.86; }
+  /** Fensterbrett im ersten Klassenzimmer (gekipptes Fenster) */ sill = { x: OX + 11.25, z: OZ - 8.72, y: 0.82, yaw: 0 };
+  atWindow(cat: Cat) { return Math.abs(cat.x - this.sill.x) < 0.8 && cat.z < this.sill.z + 0.12 && cat.y > this.sill.y - 0.12 && Math.cos(cat.yaw) < -0.5; }
   // ---------- Bausteine ----------
   private g = new Geo(); private f = new Geo(); private w = new Geo(); private l = new Geo();
   /** je Raum ein Netz für Hülle, Möbel, Fenster, Leuchten */
@@ -102,6 +104,7 @@ export class Indoor {
   }
   private klasse(r: Room, no: number) {
     const x0 = r.x0, cx = (r.x0 + r.x1) / 2, cz = -5.5, c = no === 1 ? sh(C('#f6efd9'), 1.2) : sh(C('#e6f0ea'), 1.2); this.floor(r, L.wood, C('#d6b283'), 0.8, [[x0 + (no === 1 ? 1 : 0.8), -1.7, x0 + (no === 1 ? 2 : 1.8), -1.6]]); this.wall(r, 's', [{ a: x0 + (no === 1 ? 1 : 0.8), b: x0 + (no === 1 ? 2 : 1.8), y1: 2.1 }], c); this.wall(r, 'n', [{ a: x0 + 0.5, b: x0 + 3.6, y0: 0.85, y1: 2.8, k: 'win' }, { a: x0 + 4.2, b: x0 + 7.3, y0: 0.85, y1: 2.8, k: 'win' }], c, { blind: 0.42 }); this.wall(r, 'e', [], c); this.wall(r, 'w', [], c); this.ceil(r); for (const x of [-2, 2]) for (const z of [-7.2, -3.8]) this.light(cx + x, z, 0.2, 1.5, r.h - 0.01); const dx = x0 + (no === 1 ? 1 : 0.8); this.leaf(dx, -1.75, Math.PI - 0.15, 0.95, 2.05, C('#8a5a34'));
+    if (no === 1) { const w = 1.5, X = x0 + 2.05; this.b(X, -8.82, w, 0.5, 0, 0.82, L.wood, sh(HOLZ, 0.95)); this.b(X, -8.8, 1.1, 0.4, 0.82, 0.85, L.plaster, C('#c8553d'), 0, false); for (const e of [-1, 1]) this.b(X + e * 0.5, -8.93, 0.05, 0.05, 0.9, 2.2, L.plain, W0, 0, false); this.T([X - 0.54, 0.95, -8.98], [X - 0.54, 2.2, -8.66], 0.03, 0.03, 6, L.plain, W0); this.T([X + 0.54, 0.95, -8.98], [X + 0.54, 2.2, -8.66], 0.03, 0.03, 6, L.plain, W0); this.T([X - 0.54, 2.2, -8.66], [X + 0.54, 2.2, -8.66], 0.03, 0.03, 6, L.plain, W0); }
     // Tische und Sessel im Kreis
     const n = 9; for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832 + 0.35, X = cx + Math.sin(a) * 1.75, Z = cz + Math.cos(a) * 1.55; if (Z > -4.2 && X < x0 + 2.4) continue; this.table(X, Z, 0.95, 0.5, 0.58, a, no === 1 ? HOLZ : C('#d8c49a')); this.chair(X + Math.sin(a) * 0.5, Z + Math.cos(a) * 0.5, a + Math.PI, HOLZ, 0, 0.86); } this.T([cx, 0.001, cz], [cx, 0.012, cz], 0.95, 0.95, 28, L.plain, no === 1 ? C('#d9674a') : C('#4f8fc0'), true); this.T([cx, 0.002, cz], [cx, 0.016, cz], 0.6, 0.6, 24, L.plain, no === 1 ? C('#f0c65a') : C('#a9d08a'), true);
     // Tafeln, Buchstabenleiste, Zahlenstrahl, Uhr (Ost), Lehrertisch
