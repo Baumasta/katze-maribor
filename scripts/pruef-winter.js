@@ -1,0 +1,11 @@
+// Winter und Adventmarkt: Zufallslauf zwischen den Hütten, Sprung aufs Dach, Menschen, Schalter, Spuren
+async (g, H) => {
+  const c = g.cat, C = g.city.col, R = Math.random; g.view.auto = false; g.view.setQuality(1); g.weather.set('day', 'snow'); g.market.set('on'); g.stalls(); await H.go(-450, 664, 0, 130); for (let i = 0; i < 80; i++) g.market.update(c.x, c.z);
+  const P = g.market.posts, inHut = (x, z) => P.some(([a, b, w]) => { const dx = x - a, dz = z - b; return Math.abs(dx * Math.cos(w) - dz * Math.sin(w)) < 1.22 && Math.abs(dx * Math.sin(w) + dz * Math.cos(w)) < 0.85; });
+  let inside = 0, still = 0, longest = 0, roof = 0, men = 0, n = 0, lx = c.x, lz = c.z, a = 0; const hit = new Set();
+  for (let k = 0; k < 5000; k++) { if (k % 45 === 0) a = R() * 6.28; if (Math.hypot(c.x + 452, c.z - 667) > 26) await H.go(-458 + R() * 14, 663 + R() * 9, 0, 20); g.cam.yaw = 0; g.step(1 / 30, { x: Math.sin(a), y: Math.cos(a), jump: k % 40 === 20, sneak: false, lx: 0, ly: 0 }); const h = c.y - C.terrain(c.x, c.z); if (inHut(c.x, c.z) && h < 1.9) inside++; if (h > 2.1) roof++; if (Math.hypot(c.x - lx, c.z - lz) > 0.3) { still = 0; lx = c.x; lz = c.z; } else longest = Math.max(longest, ++still / 30); if (k % 30 === 0) for (const m of g.life.people.men) if (!m.up) { n++; if (inHut(m.x, m.z)) men++; } else hit.add(m.seat); }
+  H.out.push(`Zufallslauf: in Hütten ${inside}, längster Stillstand ${longest.toFixed(1)} s, auf Dächern ${(roof / 30).toFixed(0)} s; Menschen in Hütten ${men}/${n}, Verkäufer ${hit.size} von ${P.length}`);
+  H.out.push('Pfotenabdrücke ' + g.weather.prints.count + ', Boden „' + g.audio.under(c) + '“');
+  g.market.set('off'); g.stalls(); H.run(10); H.out.push('aus: Hindernisse ' + (C.own.get('markt')?.length ?? 0) + ', Verkäufer ' + g.life.people.men.filter((m) => m.up && !m.gone).length + ', sichtbar ' + g.market.group.visible); g.market.set('auto'); g.stalls(); H.out.push('Automatik jetzt: ' + g.market.on + ' (Monat ' + (new Date().getMonth() + 1) + ')'); g.view.setQuality(3);
+  for (const [n, p, q] of [['markt1', [-466, 1.2, 668], [-451, 2.6, 667]], ['markt2', [-452, 0.7, 664.5], [-452.5, 1.4, 659]]]) { g.weather.set(n === 'markt1' ? 'evening' : 'day', 'snow'); await H.go(-455, 668, 0, 90); for (let i = 0; i < 40; i++) g.market.update(c.x, c.z); H.run(40); H.view(n, p, q, 62); }
+}
