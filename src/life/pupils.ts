@@ -7,10 +7,10 @@ import { BOT, HAIR, SKIN, TOP, manGeo, type People } from './people';
 /** Schulkinder auf dem Vorplatz: frei erfunden. Unterricht und Pause wechseln (Glocke), nach 17 Uhr und nachts leer. */
 type Do = 'go' | 'run' | 'talk' | 'hop' | 'sit' | 'home' | 'leave';
 interface Kid { kind: number; s: number; x: number; z: number; y: number; yaw: number; v: number; vmax: number; path: number[][]; do: Do; t: number; ph: number; amp: number; sit: number; /** gleitend */ seat: number; low: number; pet: number; shy: number; cols: Float32Array; bag: Float32Array; bagOn: boolean; gone: boolean; face: number; stuck: number }
-/** Knoten auf freier Fläche; 0 = Schultür unter dem Portal, 1 = Zugang von der Prešernova */
-const N = [[-24.4, -27.7], [-9.9, -24.9], [-24.4, -24.6], [-24.4, -20.4], [-19.6, -21.2], [-19.6, -26.4], [-12.7, -24.9], [-12.7, -32], [-19.2, -34.2], [-19.4, -38.8], [-14.0, -42], [-19.2, -43.4], [-14.9, -45.8], [-15, -50], [-30, -24.6], [-35, -24.4], [-40.4, -23], [-44, -26.5], [-12.6, -54.2], [-19.4, -47.6]];
+/** Knoten auf freier Fläche; 0 = Schultür im Portal, 1 = Zugang von der Prešernova */
+const N = [[-21.7, -56.4], [-9.9, -56.4], [-24.4, -24.6], [-24.4, -20.4], [-19.6, -21.2], [-19.6, -26.4], [-12.7, -24.9], [-12.7, -32], [-19.2, -34.2], [-19.4, -38.8], [-14.0, -42], [-19.2, -43.4], [-14.9, -45.8], [-15, -50], [-30, -24.6], [-35, -24.4], [-40.4, -23], [-44, -26.5], [-13.4, -53.6], [-18.6, -47.6], [-15.2, -56.4], [-18.6, -51.8]];
 /** Sitzplätze auf den Bänken: x, z, Blick */
-const SEAT = [[-13, -49.6, 1], [-13, -48.6, 1], [-13, -47, 1], [-13, -41, 1], [-13, -39.8, 1], [-13, -38.2, 1], [-39.6, -26.4, 0], [-38.4, -26.4, 0], [-36.6, -26.4, 0], [-32.6, -26.4, 0], [-31, -26.4, 0]];
+const SEAT = [[-11.9, -49, 1], [-11.9, -48, 1], [-11.9, -46.4, 1], [-11.9, -41, 1], [-11.9, -39.8, 1], [-11.9, -38.2, 1], [-39.6, -26.4, 0], [-38.4, -26.4, 0], [-36.6, -26.4, 0], [-32.6, -26.4, 0], [-31, -26.4, 0]];
 const BAG = ['#d8463a', '#2f6fc0', '#e07ab0', '#4a9a4e', '#7a4ab0', '#e9a52c', '#26a0a8'].map(rgb), HOP = [-16.4, -46.9];
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 /** Schulglocke: Sekunden Unterricht und Pause */
@@ -25,7 +25,7 @@ export class Pupils {
   private graph() { return (this.seen ??= N.map((a, i) => N.map((_, j) => j).filter((j) => j !== i && this.line(a[0], a[1], N[j][0], N[j][1])))); }
   /** kürzester Weg über die Knoten */
   private route(x: number, z: number, to: number): number[][] | null { const G = this.graph(), D = N.map(() => 1e9), P = N.map(() => -1), open = new Set<number>(); N.forEach((n, i) => { const d = Math.hypot(n[0] - x, n[1] - z); if (d < 16 && (d < 0.4 || this.line(x, z, n[0], n[1], 3))) { D[i] = d; open.add(i); } }); while (open.size) { let u = -1; for (const i of open) if (u < 0 || D[i] < D[u]) u = i; open.delete(u); if (u === to) break; for (const j of G[u]) { const d = D[u] + Math.hypot(N[u][0] - N[j][0], N[u][1] - N[j][1]); if (d < D[j]) { D[j] = d; P[j] = u; open.add(j); } } } if (D[to] > 1e8) return null; const r: number[][] = []; for (let u = to; u >= 0; u = P[u]) r.unshift(N[u]); return r; }
-  private make(at: number): Kid { const R = Math.random, cols = new Float32Array(12); [pick(TOP), pick(BOT), pick(HAIR), pick(SKIN)].map(rgb).forEach((c: RGB, k) => cols.set(c, k * 3)); const bag = new Float32Array(12).fill(1); bag.set(pick(BAG), 0); bag.set([0.95, 0.95, 0.9], 3); const x = N[at][0] + (R() - 0.5) * 0.5, z = N[at][1]; return { kind: R() < 0.5 ? 1 : 0, s: 0.66 + R() * 0.2, x, z, y: this.col.ground(x, z), yaw: at ? -1.57 : 0, v: 0, vmax: 1.1 + R() * 0.5, path: [], do: 'go', t: 0, ph: R() * 6, amp: 0, sit: 0, seat: 0, low: 0, pet: 0, shy: R() * 8, cols, bag, bagOn: R() < 0.55, gone: false, face: 0, stuck: 0 }; }
+  private make(at: number): Kid { const R = Math.random, cols = new Float32Array(12); [pick(TOP), pick(BOT), pick(HAIR), pick(SKIN)].map(rgb).forEach((c: RGB, k) => cols.set(c, k * 3)); const bag = new Float32Array(12).fill(1); bag.set(pick(BAG), 0); bag.set([0.95, 0.95, 0.9], 3); const x = N[at][0] + (R() - 0.5) * 0.5, z = N[at][1]; return { kind: R() < 0.5 ? 1 : 0, s: 0.66 + R() * 0.2, x, z, y: this.col.ground(x, z), yaw: at ? -1.57 : 1.57, v: 0, vmax: 1.1 + R() * 0.5, path: [], do: 'go', t: 0, ph: R() * 6, amp: 0, sit: 0, seat: 0, low: 0, pet: 0, shy: R() * 8, cols, bag, bagOn: R() < 0.55, gone: false, face: 0, stuck: 0 }; }
   /** neue Beschäftigung */
   private next(k: Kid) {
     const r = Math.random(); k.sit = 0; k.stuck = 0; if (k.do === 'home' || k.do === 'leave') { k.gone = true; return; }
