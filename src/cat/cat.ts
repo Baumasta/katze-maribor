@@ -18,7 +18,7 @@ export class Cat {
   constructor(private col: Collision, public rig: CatRig) { this.reset(); }
   reset() { this.place(START.x, START.z, START.yaw); }
   /** an eine Stelle setzen (Start, Schnellreise) */
-  place(x: number, z: number, yaw: number) { Object.assign(this, { x, z, yaw, v: 0, vy: 0, mode: 'ground', t: 0, idle: 0, sit: 0, yawRate: 0, swim: 0, wet: 0, shake: 0, due: false, inWater: false, onTree: null, near: null, goal: null, nest: null, align: null, zoom: 0, pouncing: false, prey: null }); this.actor.start(null); this.y = this.vis = this.col.support(this.x, this.z, this.col.terrain(this.x, this.z) + 0.5); this.rig.reset(this.input(0, 0, 0)); }
+  place(x: number, z: number, yaw: number, y?: number) { Object.assign(this, { x, z, yaw, v: 0, vy: 0, mode: 'ground', t: 0, idle: 0, sit: 0, yawRate: 0, swim: 0, wet: 0, shake: 0, due: false, inWater: false, onTree: null, near: null, goal: null, nest: null, align: null, zoom: 0, pouncing: false, prey: null }); this.actor.start(null); this.y = this.vis = this.col.support(this.x, this.z, y ?? this.col.terrain(this.x, this.z) + 0.5); this.rig.reset(this.input(0, 0, 0)); }
   /** Standhöhe; im tiefen Teich trägt das Wasser */
   private floor(yMax: number) { this.level = this.col.level(this.x, this.z); const s = this.col.support(this.x, this.z, yMax, 0.06), f = this.level + FLOAT; return s < f && this.col.shore(this.x, this.z) >= 0 ? f : s; }
   /** Grundhöhe des Wassers unter der Katze */

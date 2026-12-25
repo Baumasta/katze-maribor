@@ -20,6 +20,8 @@
   <button id="bSneak" data-t="sneak">Schleichen</button>
   <button id="bJump" data-t="jump">Springen</button>
   <button id="bMeow" data-t="meow">Miau</button>
+  <div id="mini" hidden><i id="mArrow" hidden>▲</i><div><b id="mText"></b><small id="mHint"></small></div><button id="mQuit" data-ta="quit">✕</button></div>
+  <div id="tip" role="dialog" hidden><small id="tNo"></small><p id="tText"></p><div class="row3"><button id="tSkip" data-t="skip">Überspringen</button><button id="tNext">Weiter</button></div></div>
   <button id="bAct" class="act" hidden></button>
   <button id="bCatch" class="act" data-t="catch" hidden>Fangen</button>
   <button id="bClimb" class="act" data-t="climb" hidden>Klettern</button>
@@ -40,6 +42,7 @@
       <button id="bPlay" data-t="play">Spielen</button>
       <button class="sub" data-page="pgTravel" data-t="travel">Schnellreise</button>
       <button class="sub" data-page="pgGoals" data-t="goals">Aufgaben</button>
+      <button class="sub" data-page="pgMini" data-t="minis">Minispiele</button>
       <button class="sub" data-page="pgCat" data-t="myCat">Katze gestalten</button>
       <button class="sub" data-page="pgSet" data-t="settings">Einstellungen</button>
     </div>
@@ -57,6 +60,15 @@
     <ul id="goals"></ul>
     <h3 data-t="hFinds">Entdeckungen</h3><div id="finds" class="tags"></div>
     <p class="help" data-t="gInfo"></p>
+  </section>
+  <section id="pgMini" class="page" hidden>
+    <header><button class="back" data-ta="back">‹</button><h2 data-t="minis">Minispiele</h2></header>
+    <ul id="miniList"></ul>
+    <p class="help" data-t="miniInfo"></p>
+  </section>
+  <section id="pgDone" class="page" hidden>
+    <h2 id="dGame"></h2><p id="dVal"></p><p id="dBest"></p>
+    <div class="row3"><button id="bAgain" class="opt" data-t="again">Nochmal</button><button id="bShare" class="opt">Teilen</button><button id="bOn" class="opt" data-t="resume">Weiterspielen</button></div>
   </section>
   <section id="pgCat" class="page" hidden>
     <div class="panel">

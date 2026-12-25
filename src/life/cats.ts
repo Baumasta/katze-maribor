@@ -9,6 +9,7 @@ const TOWN: (Look & { shy: boolean })[] = [['Mimi', 'red', 'amber', 'blue', 0], 
 interface Stray { rig: CatRig; who: number; on: boolean; x: number; y: number; z: number; yaw: number; v: number; rate: number; st: 'sit' | 'walk' | 'greet' | 'flee'; t: number; tx: number; tz: number; sit: number; cool: number; said: boolean; call: number; stuck: number }
 export interface Me { x: number; y: number; z: number; v: number; onTree?: unknown; swim: number }
 export class Strays {
+  /** Versteck im Minispiel: dort sitzt die erste Katze still */ hideout: { x: number; z: number } | null = null; get hidden() { return this.hideout && this.list[0].on ? this.list[0] : null; }
   group = new THREE.Group(); list: Stray[] = []; greeted = 0; private warm = true; private me = { x: 0, z: 0 };
   constructor(private col: Collision, private sound: (k: 'meow' | 'chirrup', x: number, z: number, p: number) => void, private hello: (name: string) => void) {
     const g = buildCatGeometry(0.0066); for (let i = 0; i < 3; i++) { const rig = new CatRig(col, g); rig.group.visible = false; this.group.add(rig.group); this.list.push({ rig, who: -1, on: false, x: 0, y: 0, z: 0, yaw: 0, v: 0, rate: 0, st: 'sit', t: 0, tx: 0, tz: 0, sit: 1, cool: 0, said: false, call: 0, stuck: 0 }); }
@@ -23,8 +24,9 @@ export class Strays {
   hear(me: Me) { for (const s of this.list) { const d = Math.hypot(s.x - me.x, s.z - me.z); if (!s.on || d > 32) continue; s.call = 0.7 + Math.random() * 0.7; if (!TOWN[s.who].shy && s.st !== 'flee' && d > 1) { s.st = 'greet'; s.t = 25; s.said = false; s.cool = 0; } } }
   update(dt: number, me: Me, cam: THREE.Camera, max: number, q: number) {
     const dir = new THREE.Vector3(); cam.getWorldDirection(dir); let i = 0; this.me = me;
+    { const h = this.hideout, s = this.list[0]; if (h) { if (h.x !== s.tx || h.z !== s.tz || !s.on) { const w = s.on && s.who >= 0 ? s.who : 0; s.rig.setLook(TOWN[w]); Object.assign(s, { who: w, on: true, x: h.x, z: h.z, tx: h.x, tz: h.z, y: this.col.ground(h.x, h.z), yaw: Math.random() * 6.283, v: 0, st: 'sit', sit: 1, call: 0 }); s.rig.reset(this.inp(s, 0)); } s.t = 9; max = Math.max(max, 1); } }
     for (const s of this.list) {
-      if (i++ >= max) { s.on = false; s.rig.group.visible = false; continue; } let dx = me.x - s.x, dz = me.z - s.z, d = Math.hypot(dx, dz); if (!s.on || d > 68) { s.on = s.rig.group.visible = false; if (this.warm || Math.random() < dt * 1.5) this.place(s, me, dir); continue; }
+      if (i++ >= max) { s.on = false; s.rig.group.visible = false; continue; } let dx = me.x - s.x, dz = me.z - s.z, d = Math.hypot(dx, dz); if (this.hideout && s === this.list[0]) { s.rig.group.visible = d < 60; s.rig.update(this.inp(s, Math.sin(me.x) * 0.3), dt); continue; } if (!s.on || d > 68) { s.on = s.rig.group.visible = false; if (this.warm || Math.random() < dt * 1.5) this.place(s, me, dir); continue; }
       const who = TOWN[s.who], ground = !me.onTree && me.swim < 0.3; s.cool -= dt; s.t -= dt; if (s.call > 0 && (s.call -= dt) <= 0) { this.sound('meow', s.x, s.z, 0.82 + (s.who % 5) * 0.12); s.rig.meow(); }
       if (who.shy ? s.st !== 'flee' && d < 3.6 + me.v * 0.6 : s.st !== 'greet' && s.st !== 'flee' && me.v > 5 && d < 1.6) this.flee(s, me); else if (!who.shy && s.st !== 'greet' && s.st !== 'flee' && s.cool <= 0 && d < 7.5 && me.v < 4 && ground && this.line(s.x, s.z, me.x - (dx / d) * 0.5, me.z - (dz / d) * 0.5)) { s.st = 'greet'; s.t = 14; s.said = false; }
       let want = 0, face = s.yaw, sit = 0; const lx = me.x, lz = me.z;
