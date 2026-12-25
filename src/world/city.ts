@@ -34,11 +34,12 @@ interface Tile { key: string; i: number; j: number; load: () => Promise<any>; st
 export class City {
   group = new THREE.Group(); col = new Collision(base.tile); fields: Field[] = []; sky = buildSky(); hills = buildHills(); grass: Grass; park: PolyIndex; streets: { name: string; p: number[] }[]; base: any = base;
   far = new Far(base); spray = new Spray(); tiles: Tile[] = []; private kits: Kit[]; mat: THREE.Material; private mark: THREE.Material; private keep = false; private wait = 0; private rails: THREE.Object3D[] = [];
+  /** Textur sofort auf die Grafikkarte bringen (setzt main.ts) */ up: (t: THREE.Texture) => void = () => {};
   private tex!: THREE.DataArrayTexture; private aniso = 1; private since = 0;
   /** Oberflächen je Grafikstufe: Niedrig bleibt beim gezeichneten Material; sonst Fotos nach dem Start nachladen und einblenden */
   look(q: number, on: boolean) {
-    const d = q ? 1 : 0; for (const m of [this.mat, this.mark]) if (m.defines!.DETAIL !== d) { m.defines!.DETAIL = d; m.needsUpdate = true; } if (!q) return;
-    if (on) this.since++; if (this.since > 45) { const big = q > 1 && ((navigator as any).deviceMemory ?? 4) >= 6; void loadPhotos(this.tex, big ? 1024 : 512, this.aniso); } if (photo.ready && photo.uPh.value < 1) photo.uPh.value = Math.min(1, photo.uPh.value + 0.03);
+    const d = q; for (const m of [this.mat, this.mark]) if (m.defines!.DETAIL !== d) { m.defines!.DETAIL = d; m.needsUpdate = true; } if (!q) return;
+    if (on && !this.since) this.since = performance.now(); if (this.since && performance.now() - this.since > 1500) { const big = q > 1 && ((navigator as any).deviceMemory ?? 4) >= 6; void loadPhotos(this.tex, big ? 1024 : 512, this.aniso, this.up); } if (photo.ready && photo.uPh.value < 1) photo.uPh.value = Math.min(1, photo.uPh.value + 0.03);
   }
   constructor(aniso: number) {
     const mat = (this.mat = worldMaterial((this.tex = buildTextures((this.aniso = aniso))))), mm = (this.mark = mat.clone()); mm.onBeforeCompile = mat.onBeforeCompile; mm.defines = { ...mat.defines }; mm.polygonOffset = true; mm.polygonOffsetFactor = -2; mm.polygonOffsetUnits = -4;
@@ -67,7 +68,7 @@ export class City {
   update(x: number, z: number, ms = 3) {
     const near = NEAR[this.level], drop = near + SLACK;
     const until = performance.now() + ms; let gap = 1e9, next: Tile | undefined, nd = 1e9, job: Tile | undefined, jd = 1e9;
-    for (const t of this.tiles) { const d = this.dist(t, x, z); if (t.fine) t.fine.visible = d < 55; if (t.state !== 3) gap = Math.min(gap, d); if (t.state === 0 && d < near && d < nd) { nd = d; next = t; } if (t.state === 2 && (t.gen ? -1 : d) < jd) { jd = t.gen ? -1 : d; job = t; } if (t.state === 3 && d > drop && !this.keep) this.drop(t); }
+    for (const t of this.tiles) { const d = this.dist(t, x, z); if (t.fine) t.fine.visible = d < [30, 45, 55, 75][this.level]; if (t.state !== 3) gap = Math.min(gap, d); if (t.state === 0 && d < near && d < nd) { nd = d; next = t; } if (t.state === 2 && (t.gen ? -1 : d) < jd) { jd = t.gen ? -1 : d; job = t; } if (t.state === 3 && d > drop && !this.keep) this.drop(t); }
     for (const o of this.rails) { const d = o.userData.deck, e = Math.max(0, Math.min(d.len, (x - d.d.a[0]) * d.dx + (z - d.d.a[1]) * d.dz)), p = d.pos(e, 0); o.visible = Math.hypot(p[0] - x, p[1] - z) < 160; }
     this.far.hide(x, z, gap); if (next && this.wait < 3) this.fetch(next); if (job) this.run(job, until);
   }

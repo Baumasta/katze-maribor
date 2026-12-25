@@ -1,5 +1,5 @@
 import { credits } from './ui/credits';
-import { photo as surf } from './world/photo';
+import { forgetPhotos, photo as surf } from './world/photo';
 import { WINDOW } from './world/school';
 import './style.css';
 import { City } from './world/city';
@@ -63,6 +63,7 @@ async function main() {
   const cred = credits($('credits')); for (const b of document.querySelectorAll<HTMLElement>('[data-page]')) b.onclick = () => { if (b.dataset.page === 'pgInfo') cred(); page(b.dataset.page!); }; for (const b of document.querySelectorAll<HTMLElement>('.back')) b.onclick = () => page('pgMain');
   const start = () => { $('bPlay').dataset.t = 'resume'; $('bPlay').textContent = t('resume'); menu(false); if (!tipped) { tipped = true; if (!load('tipps', false)) tips(() => save('tipps', true)); } if (matchMedia('(pointer:coarse)').matches) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); }; $('bPlay').onclick = start;
   const label = (q: Quality) => { ($('oQ') as HTMLSelectElement).options[0].text = t('auto') + (view.auto ? ` (${t('now')}: ${t(('q' + q) as Key)})` : ''); }; onLang(() => label(view.q)); view.onAuto = (q) => { label(q); try { localStorage.qa = String(q); } catch { /* privat */ } };
+  city.up = (x) => view.r.initTexture(x); view.r.domElement.addEventListener('webglcontextrestored', forgetPhotos);
   const setQ = (v: string) => { view.auto = v === 'auto'; let a = 2; try { a = +(localStorage.qa ?? 2); } catch { /* privat */ } const q = (v === 'auto' ? a : +v) as Quality; view.setQuality(q); label(q); try { localStorage.q = v; } catch { /* privat */ } }, oq = $('oQ') as HTMLSelectElement; let saved = 'auto'; try { saved = localStorage.q || 'auto'; } catch { /* privat */ } oq.value = saved; setQ(saved); oq.onchange = () => setQ(oq.value);
   { const a = $('oClock') as HTMLSelectElement, b = $('oSky') as HTMLSelectElement, fill = () => { for (const [s, L, v, p] of [[a, CLOCKS, weather.clock, 'c_'], [b, SKIES, weather.sky, 'w_']] as [HTMLSelectElement, string[], string, string][]) { s.replaceChildren(...L.map((k) => new Option(t((p + k) as Key), k))); s.value = v; } }; onLang(fill); fill(); a.onchange = b.onchange = () => weather.set(a.value as Clock, b.value as Sky); }
   ($('oFps') as HTMLInputElement).onchange = (e) => ($('fps').hidden = !(e.target as HTMLInputElement).checked);
@@ -70,7 +71,7 @@ async function main() {
   const nameAt = (x: number, z: number) => { let b = 9, n = ''; for (const s of city.streets) for (let i = 2; i < s.p.length; i += 2) { const ax = s.p[i - 2], az = s.p[i - 1], ex = s.p[i] - ax, ez = s.p[i + 1] - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), d = Math.hypot(x - ax - ex * t, z - az - ez * t); if (d < b) { b = d; n = s.name; } } return n; };
   /** ein Simulationsschritt; getrennt vom Zeichnen, damit Tests ihn aufrufen können */
   const step = (dt: number, m: { x: number; y: number; jump: boolean; climb?: boolean; sneak: boolean; lx: number; ly: number }) => { time += dt; wind.value = time; cam.look(m.lx, m.ly); const n = Math.ceil(dt / 0.021); for (let i = 0; i < n; i++) { const q = { ...m, jump: m.jump && !i, climb: m.climb && !i }; tricks.before(dt / n, q); cat.update(dt / n, tricks.move(q), tricks.yaw ?? cam.yaw, cam, cam.fp); tricks.after(dt / n); } cam.update(dt); city.spray.update(dt); weather.update(dt, cam.fp); if (indoor) { indoor.night = weather.outNight; indoor.update(dt, cat); } life.update(dt, cat, view.q); rig.group.visible = !cam.tooClose; pose(); };
-  const draw = () => { city.level = view.q; if (!indoor) { city.update(cat.x, cat.z, playing ? 3 : 8); city.grass.update(cat.x, cat.z); } rig.setShells([3, 5, 7, 10][view.q]); city.look(view.q, playing); view.render(city, cat.x, cat.z, cat.y, !!indoor); };
+  const draw = () => { city.level = view.q; if (!indoor) { city.update(cat.x, cat.z, playing ? 3 : 8); city.grass.update(cat.x, cat.z); } rig.setShells([3, 5, 7, 7][view.q]); city.look(view.q, playing); view.render(city, cat.x, cat.z, cat.y, !!indoor); };
   const shut = () => { photo.close(); orbit.stop(); $('ui').hidden = false; if (cam.fp) rig.setFirstPerson(true); cam.reset(); playing = input.enabled = true; audio.level(false); };
   const photo = new Photo(view.r, draw, (f) => { orbit.zoom(f); }, shut, () => $('title').textContent!);
   input.onPhoto = () => { if (!playing || photo.on) return; tricks.reset(); playing = input.enabled = false; input.release(); $('ui').hidden = true; if (cam.fp) rig.setFirstPerson(false); orbit.min = 0.35; orbit.max = 9; orbit.start(cam.fp ? orbit.clear(cat.x, cat.vis, cat.z, cat.yaw, 1.2) : cam.yaw, 1.5, 0.2, -0.12); photo.open(); };

@@ -124,9 +124,9 @@ export function buildTextures(maxAniso: number) {
 
 /** Lage der Fenster in den Fassadenebenen (u0, v0, u1, v1, Leibungstiefe in m), für die Tiefenwirkung im Shader */
 const RECT: [number, number[]][] = [[L.histWin, [166, 120, 180, 300]], [L.histWin2, [166, 120, 180, 300]], [L.histGF, [172, 118, 168, 296]], [L.histDoor, [150, 76, 212, 440]], [L.modWin, [120, 130, 272, 252]], [L.modWin2, [120, 130, 272, 252]], [L.modDoor, [90, 110, 180, 404]], [L.modEntry, [110, 60, 292, 456]], [L.histPair, [110, 120, 292, 300]], [L.histShut, [170, 122, 172, 296]], [L.histShut2, [170, 122, 172, 296]], [L.shop, [36, 110, 440, 370]], [L.strip, [-512, 134, 1536, 228]], [L.garage, [46, 70, 420, 446]]];
-/** Gemeinsames Material der Stadt: Array-Textur + Vertexfarbe + Himmelsspiegelung im Glas. detail 0 = nur gezeichnete Oberflächen (Stufe Niedrig), 1 = Fotos, Relief, Leibungen, 2 = dazu Innenräume und Abnutzung */
+/** Gemeinsames Material der Stadt: Array-Textur + Vertexfarbe + Himmelsspiegelung im Glas. DETAIL 0 = nur gezeichnete Oberflächen (Stufe Niedrig), 1 = Fotos, Leibungen, Abnutzung (Mittel), 2 = dazu Relief, Glanz, zweite Fotolage, Innenräume (Hoch), 3 = dasselbe weiter hinaus (Sehr hoch) */
 export function worldMaterial(tex: THREE.DataArrayTexture) {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true }), R = new Float32Array(N * 4).fill(-9); for (const [l, [x, y, w, h]] of RECT) R.set([x / SZ, 1 - (y + h) / SZ, (x + w) / SZ, 1 - y / SZ], l * 4); m.defines = { DETAIL: 1 };
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true }), R = new Float32Array(N * 4).fill(-9); for (const [l, [x, y, w, h]] of RECT) R.set([x / SZ, 1 - (y + h) / SZ, (x + w) / SZ, 1 - y / SZ], l * 4); m.defines = { DETAIL: 2 };
   m.onBeforeCompile = (s) => {
     s.uniforms.uTex = { value: tex }; Object.assign(s.uniforms, { uC: photo.uC, uNR: photo.uN, uG: photo.uG, uS: photo.uS, uPh: photo.uPh, uOld: photo.uOld, uR: { value: R } }); const num = (t: string) => t.replace(/GRASSL/g, L.grass.toFixed(1)).replace(/HEDGEL/g, L.hedge.toFixed(1)).replace(/ASPH/g, String(L.asphalt)).replace(/NL/g, String(N));
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 uvl; varying vec3 vUvl; varying vec3 vWp; varying vec3 vWn;')
@@ -144,7 +144,11 @@ vec2 rot(vec2 p){ return vec2(p.x*.79-p.y*.61,p.x*.61+p.y*.79); }
 #endif`)
       .replace('#include <color_fragment>', `
       int li = int(floor(mod(vUvl.z,100.)+.5)); float fr0 = mod(vUvl.z,100.)-float(li), hg = fr0>.0005 ? (.4-fr0)*150. : 60.; vec2 tuv = vUvl.xy; gAO = 1.; gSpec = 0.; gNm = vec3(0.); gRev = 1.; gT = vec3(1.,0.,0.); gB = vec3(0.,0.,-1.);
-      vec3 N0 = normalize(vWn), eye = vWp-cameraPosition; gD = length(eye); eye /= gD; bool rev = false;
+      vec3 N0 = normalize(vWn), eye = vWp-cameraPosition; gD = length(eye); eye /= gD;
+      #if DETAIL > 2
+      gD *= .6; // alle Nahbereiche reichen weiter
+      #endif
+      bool rev = false;
       #if DETAIL > 0
       vec4 S = uS[li], G = uG[li]; bool flatG = abs(N0.y)>.9; int kind = int(S.y+.5);
       if(!flatG){ gT = normalize(vec3(N0.z,0.,-N0.x)); gB = cross(N0,gT); }
@@ -158,8 +162,16 @@ vec2 rot(vec2 p){ return vec2(p.x*.79-p.y*.61,p.x*.61+p.y*.79); }
       float tint = smoothstep(.55,.95,tx.a); gGlow = step(50.,vUvl.z); gGlass = 1.-smoothstep(.05,.45,tx.a);
       #if DETAIL > 0
       if(G.w>-.5 && uPh>0.){ // Foto-Oberfläche in richtiger Größe
-        bool mesh = (kind&1)==1; vec2 p = mesh ? vUvl.xy*S.x : (flatG ? vec2(vWp.x,-vWp.z) : vec2(dot(vWp,gT),dot(vWp,gB)))*S.x; vec2 gx=dFdx(p), gy=dFdy(p); vec3 ph = textureGrad(uC, vec3(p,G.w), gx, gy).rgb; vec4 nr = vec4(.5,.5,.9,1.); bool near = gD<38.; if(near) nr = textureGrad(uNR, vec3(p,G.w), gx, gy);
+        bool mesh = (kind&1)==1; vec2 p = mesh ? vUvl.xy*S.x : (flatG ? vec2(vWp.x,-vWp.z) : vec2(dot(vWp,gT),dot(vWp,gB)))*S.x; vec2 gx=dFdx(p), gy=dFdy(p); vec3 ph = textureGrad(uC, vec3(p,G.w), gx, gy).rgb; vec4 nr = vec4(.5,.5,.9,1.); 
+        #if DETAIL > 1
+        bool near = gD<38.;
+        #else
+        const bool near = false;
+        #endif
+        if(near) nr = textureGrad(uNR, vec3(p,G.w), gx, gy);
+        #if DETAIL > 1
         if((kind&2)==2 && gD<90.){ float w = smoothstep(.35,.65,eN(p*.55)); vec2 p2=rot(p)*.83+3.7; ph = mix(ph, textureGrad(uC, vec3(p2,G.w), rot(gx)*.83, rot(gy)*.83).rgb, w); }
+        #endif
         vec3 q = ph*G.rgb; q *= .90+.2*eN(vWp.xz*.13+vWp.y*.09); if((kind&4)==4) q = tx.rgb*mix(vec3(1.),q,tint); tx.rgb = mix(tx.rgb, q, uPh*((kind&4)==4 ? tint : 1.));
         if(near){ float k = uPh*smoothstep(38.,22.,gD)*(rev?.3:1.); vec2 n = (nr.xy*2.-1.)*S.z*k*((kind&4)==4?tint:1.); if(mesh){ float a=dot(dPx,gT); vec3 bt=normalize(dPx*dUy.x-dPy*dUx.x), tt=normalize(dPx*dUy.y-dPy*dUx.y); if(dot(cross(tt,bt),N0)<0.) tt=-tt; if(dot(tt,tt)>0.&&dot(bt,bt)>0.) gNm = tt*n.x+bt*n.y; } else gNm = gT*n.x+gB*n.y; gAO *= mix(1., nr.a, k*.55); gSpec = S.w*k*(1.-nr.z*.8); }
       }
@@ -183,7 +195,7 @@ vec2 rot(vec2 p){ return vec2(p.x*.79-p.y*.61,p.x*.61+p.y*.79); }
       .replace('#include <opaque_fragment>', `
       if(gGlass>.01){ vec3 vd = eye, rn = reflect(vd, N0); float fr = .16+.84*pow(1.-abs(dot(vd,N0)),4.);
         vec3 sky = mix(uE[2].rgb*1.03, uE[1].rgb*1.25, smoothstep(0.,.6,rn.y)); sky = mix(vec3(.20,.20,.17)*uE[3].y, sky, smoothstep(-.02,.16,rn.y));
-        #if DETAIL > 0
+        #if DETAIL > 1
         if(vUvl.x>=1. && abs(vWn.y)<.3 && gD<48.){ // angedeuteter Raum hinter der Scheibe, dazu Häuserzeile in der Spiegelung
           vec3 rs = vec3(3.1,2.9,3.6), o = vec3(fract(dot(vWp,gT)/rs.x),fract(vWp.y/rs.y),0.)*rs, dr = vec3(dot(vd,gT),vd.y,-dot(vd,N0)); dr = sign(dr)*max(abs(dr),vec3(1e-3)); vec3 t3 = vec3((dr.x>0.?rs.x-o.x:-o.x)/dr.x,(dr.y>0.?rs.y-o.y:-o.y)/dr.y,rs.z/dr.z); float t = min(min(t3.x,t3.y),t3.z); vec3 h = o+dr*t; float id = fract(sin(dot(floor(vec2(dot(vWp,gT)/rs.x,vWp.y/rs.y)),vec2(12.9,78.2)))*437.5);
           vec3 wc = mix(vec3(.62,.55,.44),mix(vec3(.45,.55,.56),vec3(.66,.62,.58),fract(id*7.)),fract(id*13.)); vec3 c = t==t3.y ? (dr.y<0.?vec3(.30,.20,.12):vec3(.70,.69,.66)) : wc; if(t==t3.z){ vec2 w = h.xy; float cab = step(abs(w.x-1.1-id),.55)*step(w.y,1.9*fract(id*31.)+.4); c = mix(c,vec3(.25,.16,.10)*(1.+.3*step(.5,fract(w.y*2.5))),cab); float pic = step(abs(w.x-2.3+id*.5),.3)*step(abs(w.y-1.6),.22); c = mix(c,vec3(.5+.4*id,.45,.35),pic); }
