@@ -2,6 +2,7 @@ import { Geo, L, RGB, rgb, V3, WHITE } from './geo';
 import { hash2, lerp } from '../util';
 import type { Collision, Facet } from '../collision';
 import { relief } from './relief';
+import { isSchool, schoolEdge } from './school';
 import { buildHouse24, dressNeighbours } from './house24';
 
 export interface BData { p: number[][]; e: string; h: number; n: number; s: number; r: number; m?: number; c?: string; g?: 1; col?: string; rc?: string; rv?: number[]; rf?: number[][]; nr?: 1; fr?: number[][] }
@@ -30,7 +31,7 @@ export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, f
     if (b.c === 'h24') tint = rgb('#d6ae66'); if (b.c === 'h26') tint = rgb('#eadfc2'); if (b.c === 'h22') tint = rgb('#a3907a'); if (b.c === 'izum') tint = rgb('#e9e8e2');
     const plain = b.c === 'h22' ? L.rough : L.plaster, plinth = b.s === 3 ? 0 : b.s === 0 ? 0.65 : 0.4;
     const base = m > 0 ? m : 0, gfH = b.s === 0 ? 4.0 : b.c === 'izum' ? 3.6 : 3.1, floors = Math.max(1, b.n);
-    const edges = b.e.split('|');
+    const edges = b.e.split('|'), once = new Set<string>();
     rings.forEach((r, ri) => {
       const n = r.length / 2; let frontDone = false;
       // längste Straßenkante bekommt die Haustür
@@ -45,6 +46,7 @@ export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, f
         const strip = (y0: number, y1: number, d: number, l: number, c: RGB, sc = 2) => { g.quad(P(-d, y0, d), P(len + d, y0, d), P(len + d, y1, d), P(-d, y1, d), l, c, [0, y0 / sc, len / sc, y1 / sc]); g.quad(P(-d, y1, d), P(len + d, y1, d), P(len + d, y1, 0), P(-d, y1, 0), l, c, [0, 0, len / sc, d / sc]); if (y0 > 0.1) g.quad(P(-d, y0, 0), P(len + d, y0, 0), P(len + d, y0, d), P(-d, y0, d), l, mul(c, 0.8), [0, 0, len / sc, d / sc]); };
         if (b.c === 'h24' && nx < -0.9 && len > 8) { buildHouse24(g, P, len, H, tint, col, { bx, bz, dx, dz, nx, nz }); continue; }
         if (m === 0) { const T = relief.cuts(bx, bz, ax, az), gy = (s: number) => relief.h(bx - dx * s, bz - dz * s) - Y; for (let k = 1; k < T.length; k++) { const s0 = T[k - 1] * len, s1 = T[k] * len, y0 = gy(s0), y1 = gy(s1); if (Math.min(y0, y1) < -0.02) g.quad(P(s0, Math.min(0, y0) - 0.25, 0.05), P(s1, Math.min(0, y1) - 0.25, 0.05), P(s1, 0.02, 0.05), P(s0, 0.02, 0.05), L.concrete, mul(STONE, 0.92), [s0 / 2, y0 / 2, s1 / 2, 0]); } } // Sockelmauer am Hang
+        if (isSchool(b.c)) { schoolEdge(g, D, col, b, m, H, bx, bz, ax, az, once); continue; }
         const blind = f === '1' || f === '2' || len < 1.5, bay = b.s === 0 ? 2.9 : b.s === 2 ? 3.4 : b.c === 'izum' ? 3.2 : 3.0, nb = Math.max(1, Math.round((len - 0.6) / bay)), side = blind ? 0 : Math.max(0, (len - nb * bay) / 2) * 0.6, bw = (len - side * 2) / nb;
         const isFront = i === best && !frontDone && m === 0; if (isFront) frontDone = true;
         const door = isFront ? Math.floor(nb / 2) : -1, shops = b.s !== 3 && f === '3' && r0[1] > 70 && len > 6 && seed > 0.35;
@@ -85,7 +87,7 @@ export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, f
         if (b.s === 0 && !blind) strip(H - 0.42, H - 0.02, 0.22, L.plaster, WHITEW); else if (!b.rf && !b.nr) strip(H - 0.05, H + 0.35, 0.03, L.concrete, b.s === 3 ? mul(tint, 0.8) : rgb('#c9c7c1'));
       }
     });
-    if (m > 0) g.poly(rings, m, L.plaster, mul(tint, 0.75), 3, true);
+    if (m > 0) g.poly(rings, m, L.plaster, b.c === 'izum' ? rgb('#b9b2a0') : mul(tint, 0.75), 3, true);
     if (b.rf && b.rv) {
       const rv = b.rv, c = b.rc ? rgb(b.rc) : pick(ROOF), V = (k: number): V3 => [rv[k * 3] / 100, H + rv[k * 3 + 2] / 100, rv[k * 3 + 1] / 100];
       for (const f of b.rf) { // Traufkante suchen: zwei aufeinanderfolgende Punkte mit Höhe 0

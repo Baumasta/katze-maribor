@@ -111,6 +111,7 @@ push('pave', buf([[-8.0, 52], [-8.3, -18], [-8.7, -88]], 1.0));
 push('side', buf([[9.7, 60], [8.55, 7], [7.7, -20], [6.0, -86]], 1.3)); // Gehsteig vor der Häuserzeile 22-32
 push('pave', buf([[8.6, -18.2], [14.4, -18.2]], 0.75, 'butt')); // Zugang Haus Nr. 24
 push('pave', [rect(-26, -14, -7.6, 14)]); // Vorplatz IZUM
+push('pave', [rect(-21, -56, -11.2, -19.2), rect(-46, -28.6, -20, -19.2), rect(-11.4, -27, -9.2, -22.8)]); push('bed', [rect(-11.2, -56, -9.3, -19.2)]); push('pave', buf([[-36.4, -80], [-36.4, -90]], 1.5, 'butt')); // Schule: Vorplatz, Bodendecker, Zugang Altbau
 // ---------- Flächen ----------
 const relPolys = (r) => { const o = [], i = []; for (const m of r.members) { const w = ways.get(m.ref); if (w && pts(w).length > 2 && w.nd[0] === w.nd.at(-1)) (m.role === 'inner' ? i : o).push(orient(pts(w))); } return o.length ? sub(union(o), i) : []; };
 const greens = [], fountains = [], playgrounds = [], pitches = [], parks = [], forests = [], vineyards = [], meadows = [];
@@ -157,6 +158,7 @@ for (const b of raw) {
     continue;
   }
   if (b.id === IZUM) { b.custom = 'izum'; b.levels = 4; b.h = 15; b.style = 2; list.push(b); continue; }
+  if (b.id === '140311571') { b.custom = 'neu19'; b.levels = 3; b.h = 10.5; b.style = 2; list.push(b); continue; } if (b.id === '140311569') { b.custom = 'alt6'; b.levels = 3; b.h = 15.2; b.style = 0; list.push(b); continue; } // Schule: Fassaden in school.ts
   // sonstige lange Zeilen an den Hausnummern trennen
   const cp = fromC(b.poly)[0]; if (!cp) continue;
   const inside = []; for (const n of addr) if (inPoly([cp], n.x, n.z) && !inside.some((q) => hyp(q.x - n.x, q.z - n.z) < 7)) inside.push(n);
@@ -189,7 +191,7 @@ for (const b of list) {
   if (!lv) lv = tag ? Math.max(1, Math.round((tag - 3) / 3.4)) : small ? 1 : k === 'house' ? 2 : /school|univers|public|office/.test(k) ? 3 : b.area < 110 ? 2 : b.area < 260 ? 2 + (r > 0.4) : 3 + (r > 0.45) + (old && r > 0.75);
   b.style = b.style ?? (b.custom ? 1 : small ? 3 : /office|commercial|retail|transport|public/.test(k) || (lv >= 6) ? 2 : k === 'apartments' && r < 0.6 ? 1 : k === 'house' && r < 0.6 ? 1 : 0);
   const fh = b.style === 0 ? 3.7 : b.style === 3 ? 2.6 : 3.05, shape = t['roof:shape'];
-  b.flat = shape ? shape === 'flat' || shape === 'skillion' : b.custom === 'izum' || small || (b.style === 2 && (r > 0.3 || lv >= 6)) || b.area > 1800;
+  b.flat = shape ? shape === 'flat' || shape === 'skillion' : b.custom === 'izum' || b.custom === 'neu19' || small || (b.style === 2 && (r > 0.3 || lv >= 6)) || b.area > 1800;
   let wall = b.h || (tag ? (b.flat ? tag : Math.max(tag * 0.78, tag - 4.5)) : lv * fh + (small ? 0 : 0.7));
   if (tag && small) wall = tag;
   if (b.id === 'r2233620') { wall = 13.5; lv = 3; b.style = 0; b.flat = false; b.t = { ...t, 'building:colour': '#e6d9b8' }; } if (b.id === '226259891') { wall = 12.5; lv = 3; b.style = 0; b.flat = false; b.t = { ...t, 'building:colour': '#ece2c8' }; } if (b.id === '505640288' || b.id === '539479841') { wall = 7.4; lv = 2; b.style = 0; b.flat = false; b.t = { ...t, 'building:colour': '#efe6d0' }; }
@@ -198,6 +200,7 @@ for (const b of list) {
   if (b.custom === 'izum') {
     const over = [rect(-22.6, -10, 0, 10)], body = sub(b.poly, over), part = inter(b.poly, over);
     emit(b, body, 0, b.wall); emit(b, inter(part, [rect(-22.7, -5.2, -14.5, 5.2)]), 0, 3.6, { top: 3.6, glass: 1 }); emit(b, part, 3.6, b.wall);
+  } else if (b.custom === 'neu19') { const over = [rect(-21.27, -45.45, -19, -36.75)]; emit(b, sub(b.poly, over), 0, b.wall); emit(b, inter(b.poly, over), 6.88, b.wall);
   } else if (cut.length && !small && b.wall > 5) { const i0 = buildings.length; emit(b, sub(b.poly, passPoly), 0, b.wall); emit(b, cut, 3.4, b.wall, { bridge: 1 }); for (let i = i0; i < buildings.length; i++) buildings[i].noRoof = i > i0; if (buildings[i0]) buildings[i0].roofOf = b.poly; }
   else emit(b, b.poly, 0, b.wall);
 }
@@ -251,7 +254,7 @@ for (const w of ways.values()) if (['fence', 'wall', 'hedge'].includes(w.tags.ba
   let run = []; const flush = () => { if (run.length > 1) walls.push([w.tags.barrier === 'fence' ? 'mesh' : w.tags.barrier, cm(+w.tags.height || (w.tags.barrier === 'wall' ? 0.9 : 1.2)), ...P2(simp(run))]); run = []; };
   for (const [x, z] of along(pts(w), 0.5, 0)) if (inside(x, z) && !hard(x, z) && !nearB(x, z, 0.1)) run.push([x, z]); else flush(); flush(); }
 function simp(l) { if (l.length < 3) return l; let m = 0, k = 0; for (let i = 1; i < l.length - 1; i++) { const d = segDist(l[i][0], l[i][1], l[0], l.at(-1)); if (d > m) { m = d; k = i; } } return m < 0.09 ? [l[0], l.at(-1)] : [...simp(l.slice(0, k + 1)), ...simp(l.slice(k)).slice(1)]; }
-const special = (x, z) => x > 8 && x < 16 && z > -40 && z < 9; // Zeile Nr. 22-26 ist von Hand gestaltet
+const special = (x, z) => (x > -48 && x < -9 && z > -58 && z < -15) || (x > -11 && x < -8 && z > -84 && z < -56) || (Math.abs(x + 36.4) < 1.6 && z < -80 && z > -92) || x > 8 && x < 16 && z > -40 && z < 9; // Zeile Nr. 22-26 ist von Hand gestaltet
 const allee = [...ways.values()].filter((w) => w.tags.natural === 'tree_row').map(pts);
 const okF = (x, z) => !allee.some((l) => lineDist(x, z, l) < 1.5) && inside(x, z) && !hardFat(x, z) && !nearB(x, z, 0.45) && !special(x, z) && !nb(osmT, x, z).some((n) => hyp(n[0] - x, n[1] - z) < 0.6);
 /** Punktfolge (Abstand 0,5 m) in Zaunstücke zerlegen; hole = Wahrscheinlichkeit einer Schlupflücke je Punkt */
@@ -321,6 +324,7 @@ for (const n of osmTrees) if (!nearB(n.x, n.z, 0.8)) addTree(n.x, n.z, hash(n.id
 for (const w of ways.values()) if (w.tags.natural === 'tree_row') for (const [x, z] of along(pts(w), 8.5)) if (!roadH(x, z)) addTree(x, z, 0, 0.9 + rnd() * 0.3);
 // Prešernova ulica: große alte Bäume am Gehsteigrand (nicht in OSM, laut Vorgabe)
 for (let y = -50; y < 184; y += 9.2) for (const [ox, dy] of [[5.35, 0], [-3.9, 4.5]]) { const yy = y + dy + (rnd() - 0.5), x = (y > 7 ? -0.1 - (y - 7) * 0.0215 : 1.7 - (y + 61) * 0.0265) + ox; if (Math.abs(yy - 93.8) < 9 || (ox > 0 && (Math.abs(yy - 29.2) < 2.6 || Math.abs(yy - 18) < 3)) || serviceRoads.some((s) => lineDist(x, -yy, s) < 2.4) || nearB(x, -yy, 1.4)) continue; addTree(x, -yy, 0, 1.02 + rnd() * 0.25); }
+for (const z of [-78, -72.5, -67, -61.5]) addTree(-10.7, z, 2, 0.62 + rnd() * 0.12, 1); // Magnolien vor dem Altbau
 const wallSeg = walls.map((w) => { const l = []; for (let i = 2; i < w.length; i += 2) l.push([w[i] / 100, w[i + 1] / 100]); return { l, x0: Math.min(...l.map((p) => p[0])) - 1, x1: Math.max(...l.map((p) => p[0])) + 1, z0: Math.min(...l.map((p) => p[1])) - 1, z1: Math.max(...l.map((p) => p[1])) + 1 }; });
 const wG = new Map(); for (const w of wallSeg) for (let i = Math.floor(w.x0 / 20); i <= Math.floor(w.x1 / 20); i++) for (let j = Math.floor(w.z0 / 20); j <= Math.floor(w.z1 / 20); j++) { const k = i * 4096 + j; if (!wG.has(k)) wG.set(k, []); wG.get(k).push(w); }
 const nearW = (x, z, d) => (wG.get(Math.floor(x / 20) * 4096 + Math.floor(z / 20)) ?? []).some((w) => x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && lineDist(x, z, w.l) < d);
@@ -371,7 +375,7 @@ const plant = (k, x, z, s) => plants.push([k, cm(x), cm(z), Math.round(s * 100)]
 const clash = (x, z, d) => nb(trees, x, z).some((t) => Math.abs(t[0] - x) < d && hyp(t[0] - x, t[1] - z) < d) || nb(props, x, z, 1).some((p) => hyp(p[1] - x, p[2] - z) < d + 0.5);
 const walkF = rows(grow(union([...layers.cycle, ...layers.pave, ...layers.sett, ...layers.walk, ...layers.gravel, ...layers.road]), 1.6));
 for (const r of pondR) { const big = Math.abs(Clip.Clipper.Area(toC(r))) / S / S > 100; const R1 = [...r, r[0]]; for (const [x, z, dx, dz] of along(R1, big ? 0.3 : 0.9)) { if (!inside(x, z)) continue; const n = Math.sin(x * 0.35) + Math.sin(z * 0.27 + 1.3) + Math.sin((x + z) * 0.11), o = (rnd() - 0.65) * (big ? 1.5 : 0.35); if (n > (big ? 0.1 : 0.9) && !walkF(x, z)) plant(0, x - dz * o, z + dx * o, 0.7 + rnd() * 0.55); else if (rnd() < (big ? 0.3 : 0.25) && !walkF(x, z) === !walkF(x, z)) { const q = 0.15 + rnd() * 0.2; if (!hardH(x + dz * q, z - dx * q) || true) plant(6, x + dz * 0.12, z - dx * 0.12, 0.5 + rnd() * 0.8); } } }
-for (const r of fromC(union([...layers.flower, ...layers.bed]))) { const xs = r.map((p) => p[0]), zs = r.map((p) => p[1]); for (let x = Math.min(...xs); x < Math.max(...xs); x += 0.45) for (let z = Math.min(...zs); z < Math.max(...zs); z += 0.45) if (inPoly([r], x, z) && inside(x, z) && lineDist(x, z, [...r, r[0]]) > 0.15) plant(4, x + rnd() * 0.12, z + rnd() * 0.12, 0.8 + rnd() * 0.4); }
+for (const r of fromC(union([...layers.flower, ...layers.bed]))) { const xs = r.map((p) => p[0]), zs = r.map((p) => p[1]); for (let x = Math.min(...xs); x < Math.max(...xs); x += 0.45) for (let z = Math.min(...zs); z < Math.max(...zs); z += 0.45) if (inPoly([r], x, z) && inside(x, z) && lineDist(x, z, [...r, r[0]]) > 0.15) if (x > -11.4 && x < -9 && z > -57 && z < -19) { if (rnd() < 0.62) plant(1, x + rnd() * 0.2, z + rnd() * 0.2, 0.3 + rnd() * 0.12); } else plant(4, x + rnd() * 0.12, z + rnd() * 0.12, 0.8 + rnd() * 0.4); }
 for (const r of fromC(inter(union(vineyards), BOX))) for (let x = X0 + 2; x < X1; x += 2.8) for (let z = Z0 + 2; z < -340; z += 4) if (inPoly([r], x, z) && !hardH1(x, z) && !nearB(x, z, 2) && !nearW(x, z, 1) && !clash(x, z, 1.6)) plant(5, x, z, 0.95 + rnd() * 0.15);
 let nS = 0; for (let i = 0; i < 30000 && nS < 620; i++) { const x = -640 + rnd() * 540, z = -1040 + rnd() * 1110; if (!inPark(x, z) || !freeT(x, z) || nearB(x, z, 1.5) || clash(x, z, 1.5)) continue; if (Math.sin(x * 0.09) + Math.sin(z * 0.08 + 2) < 0.4) continue; nS++; plant(rnd() < 0.6 ? 1 : 2, x, z, 0.8 + rnd() * 0.8); }
 nS = 0; for (let i = 0; i < 40000 && nS < 3600; i++) { const w = i % 3, x = w ? -640 + rnd() * 540 : X0 + rnd() * (X1 - X0), z = w ? -1040 + rnd() * 1110 : Z0 + rnd() * 760; if (!(inPark(x, z) || inMeadow(x, z) || inForest(x, z)) || !freeT(x, z) || Math.sin(x * 0.13 + 1) + Math.sin(z * 0.12) < 0.5) continue; nS++; plant(3, x, z, 0.7 + rnd() * 0.7); }

@@ -9,6 +9,7 @@ import { buildBuildings, seats } from './buildings';
 import { treeKit } from './trees';
 import { carKit } from './cars';
 import { propKit } from './props';
+import { buildYard } from './school';
 import { bitKit, buildShops } from './details';
 import { fenceKit, gateKit } from './fences';
 import { buildPark, plantKit } from './park';
@@ -45,7 +46,7 @@ export class City {
   private dist(t: Tile, x: number, z: number) { const s = base.tile, dx = Math.max(t.i * s - x, 0, x - (t.i + 1) * s), dz = Math.max(t.j * s - z, 0, z - (t.j + 1) * s); return Math.hypot(dx, dz); }
   private *build(t: Tile): Generator {
     const m = t.data, col = this.col, gg = new Geo(), sg = new Geo(), mg = new Geo(), dg = new Geo(); for (const g of [gg, sg, mg, dg]) g.H = relief; m.ground ??= {}; for (const k of LISTS) m[k] ??= [];
-    yield* buildGround(m, col, gg, t.key, base.tile, t.i, t.j); this.mesh(gg, this.mat, false, t.objs); yield; buildMarks(m, mg); this.mesh(mg, this.mark, false, t.objs); yield;
+    yield* buildGround(m, col, gg, t.key, base.tile, t.i, t.j); this.mesh(gg, this.mat, false, t.objs); yield; buildMarks(m, mg); if (t.key === '-1_-1') buildYard(sg, dg, mg, col, m.trees); this.mesh(mg, this.mark, false, t.objs); yield;
     seats.length = 0; yield* buildBuildings(m.buildings, col, sg, dg, m.shops); buildShops(m.shops, sg, dg, seats); yield; const n = t.objs.length; this.mesh(dg, this.mat, false, t.objs); t.fine = t.objs[n]; yield; t.objs.push(...buildPark(m, col, sg)); yield; this.mesh(sg, this.mat, true, t.objs); yield;
     for (const k of this.kits) { k.place(m, col, t.key); yield; }
   }
