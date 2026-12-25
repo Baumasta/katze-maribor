@@ -36,6 +36,8 @@ export class Sounds {
   squeak(g = 0.1, pan = 0) { for (let i = 0; i < 2 + R() * 2; i++) { const f = rnd(4200, 5600); this.tone([f, f * 1.25, f * 0.9], rnd(0.04, 0.08), g, i * 0.09, pan, 'triangle', 0.006); } }
   /** Spielzeug und Gegenstände */
   toy(k: string, g = 1, pan = 0) {
+    if (k === 'school') { for (let i = 0; i < 44; i++) { this.tone([1480, 1476], 0.16, 0.05 * g, i * 0.058, pan, 'triangle', 0.002); this.tone([2390, 2384], 0.1, 0.026 * g, i * 0.058, pan, 'sine', 0.002); } return; }
+    if (k === 'kid') { const f = rnd(420, 680), n = 1 + Math.floor(R() * 3); for (let i = 0; i < n; i++) { const a = f * rnd(0.9, 1.35); this.tone([a, a * rnd(1.05, 1.5), a * rnd(0.8, 1.1)], rnd(0.1, 0.24), 0.035 * g, i * rnd(0.16, 0.26), pan, 'triangle', 0.03); } return; }
     if (k === 'boing') { this.tone([190, 120], 0.13, 0.3 * g, 0, pan, 'sine', 0.004); this.hit(700, 1, 0.05, 0.12 * g, 0, pan); }
     else if (k === 'soft') this.hit(420, 0.8, 0.08, 0.16 * g, 0, pan);
     else if (k === 'clack') { for (const [f, t] of [[2300, 0], [2700, 0.09], [2100, 0.15]]) { this.tone([f, f * 0.98], 0.09, 0.09 * g, t, pan, 'triangle', 0.002); this.hit(f * 1.6, 5, 0.03, 0.2 * g, t, pan); } }

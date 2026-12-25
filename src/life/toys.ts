@@ -12,7 +12,7 @@ import { Body, Swarm, swarmMaterial } from './swarm';
 type Kind = 'ball' | 'yarn' | 'box' | 'nip' | 'cup' | 'pot' | 'treat';
 interface Toy { k: Kind; x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; q: THREE.Quaternion; w: THREE.Vector3; yaw: number; cols: Float32Array; rest: boolean; home: string; done: boolean; t: number }
 interface Fly { x: number; y: number; z: number; tx: number; ty: number; tz: number; t: number; ph: number; yaw: number; cols: Float32Array }
-export type Snd = 'boing' | 'soft' | 'clack' | 'crash' | 'rustle' | 'alarm' | 'pop' | 'rasp' | 'munch' | 'lick' | 'bell';
+export type Snd = 'school' | 'kid' | 'boing' | 'soft' | 'clack' | 'crash' | 'rustle' | 'alarm' | 'pop' | 'rasp' | 'munch' | 'lick' | 'bell';
 export interface Env { night: number; rain: number; snow: number }
 const CELL = 44, BALLS = ['#d8402e', '#2f6fb8', '#f0c02e', '#4a9a4e', '#e8e4da'], YARN = ['#c8384a', '#3a7ac0', '#e08a2c', '#7a4a9a', '#4a9a7a'], pack = (a: string[]) => { const c = new Float32Array(12); a.forEach((s, i) => c.set(rgb(s), i * 3)); return c; }, UP = new THREE.Vector3(0, 1, 0);
 export class Toys {
