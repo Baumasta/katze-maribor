@@ -25,13 +25,14 @@
 </div>
 <div id="menu">
   <section id="pgMain">
-    <h1 data-t="title">Katze in Maribor</h1>
+    <h1 id="title">Katze in Maribor</h1>
     <div id="langs" role="group" data-ta="lang"><button data-lang="de" lang="de">Deutsch</button><button data-lang="en" lang="en">English</button><button data-lang="sl" lang="sl">Slovenščina</button></div>
     <p id="load" data-t="load">Stadt wird aufgebaut …</p>
     <div id="btns" hidden>
       <button id="bPlay" data-t="play">Spielen</button>
       <button class="sub" data-page="pgTravel" data-t="travel">Schnellreise</button>
       <button class="sub" data-page="pgGoals" data-t="goals">Aufgaben</button>
+      <button class="sub" data-page="pgCat" data-t="myCat">Katze gestalten</button>
       <button class="sub" data-page="pgSet" data-t="settings">Einstellungen</button>
     </div>
     <p class="help"><span data-t="help1"></span><br /><span data-t="help2"></span></p>
@@ -45,6 +46,14 @@
     <header><button class="back" data-ta="back">‹</button><h2 data-t="goals">Aufgaben</h2><button id="bReset" class="opt" data-t="gReset">Zurücksetzen</button></header>
     <ul id="goals"></ul>
     <p class="help" data-t="gInfo"></p>
+  </section>
+  <section id="pgCat" class="page" hidden>
+    <div class="panel">
+      <header><button class="back" data-ta="back">‹</button><label class="name"><span data-t="name">Name</span> <input id="lName" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" /></label></header>
+      <h3 data-t="coat">Fell</h3><div id="lCoat" class="chips" role="group" data-ta="coat"></div>
+      <h3 data-t="eyes">Augen</h3><div id="lEyes" class="chips" role="group" data-ta="eyes"></div>
+      <h3 data-t="collar">Halsband</h3><div id="lCollar" class="chips" role="group" data-ta="collar"></div>
+    </div>
   </section>
   <section id="pgSet" class="page" hidden>
     <header><button class="back" data-ta="back">‹</button><h2 data-t="settings">Einstellungen</h2></header>

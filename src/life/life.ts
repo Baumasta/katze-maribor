@@ -4,23 +4,27 @@ import type { Cat } from '../cat/cat';
 import { PondLife } from './pond';
 import { RiverLife } from './river';
 import { Doves, People } from './people';
+import { Strays } from './cats';
 import { Traffic } from './traffic';
 import { CURB } from '../collision';
 /** Höchstzahlen je Grafikstufe: Fußgänger, Autos, Busse, Räder, Tauben */
 const COUNT = [[9, 5, 1, 2, 8], [18, 9, 1, 4, 15], [30, 13, 2, 6, 25]];
+/** Hunde und andere Katzen je Grafikstufe */
+const PETS = [[1, 1], [2, 2], [3, 3]];
 /** Alles, was sich außer der Katze bewegt; simuliert nur in ihrem Umkreis */
 export class Life {
-  group = new THREE.Group(); ponds: PondLife[]; traffic: Traffic; people: People; doves: Doves; river: RiverLife | null = null; private lx = 0; private lz = 0;
+  group = new THREE.Group(); ponds: PondLife[]; traffic: Traffic; people: People; doves: Doves; river: RiverLife | null = null; cats: Strays; /** Tierlaute und Begrüßung, von main.ts belegt */ sound = (_k: 'meow' | 'chirrup' | 'bark', _x: number, _z: number, _p: number) => {}; hello = (_name: string) => {}; private lx = 0; private lz = 0;
   constructor(private city: City, private cam: THREE.PerspectiveCamera) {
-    this.ponds = city.col.ponds.map((p) => new PondLife(p, city.spray)); const net = city.base.net; this.traffic = new Traffic(net, city.base.box, city.mat, city.col); this.people = new People(net, city.col); this.doves = new Doves(net, city.col); const rv = city.col.ponds.find((p) => p.y < -5); if (rv) { this.river = new RiverLife(rv, city.col, city.mat); this.group.add(this.river.group); } this.group.add(...this.ponds.map((p) => p.group), this.traffic.group, this.people.group, this.doves.sw.mesh);
+    this.cats = new Strays(city.col, (k, x, z, p) => this.sound(k, x, z, p), (n) => this.hello(n)); this.ponds = city.col.ponds.map((p) => new PondLife(p, city.spray)); const net = city.base.net; this.traffic = new Traffic(net, city.base.box, city.mat, city.col); this.people = new People(net, city.col); this.doves = new Doves(net, city.col); const rv = city.col.ponds.find((p) => p.y < -5); if (rv) { this.river = new RiverLife(rv, city.col, city.mat); this.group.add(this.river.group); } this.group.add(...this.ponds.map((p) => p.group), this.traffic.group, this.people.group, this.doves.sw.mesh, this.cats.group); this.people.woof = (x, z, s) => this.sound('bark', x, z, s);
   }
   /** Andrang je nach Tageszeit und Wetter */ crowd = 1;
   update(dt: number, cat: Cat, q: number) {
     const k = this.crowd, c = COUNT[q].map((v, i) => Math.round(v * (i === 2 ? 1 : i === 1 ? 0.5 + 0.5 * k : k))), vx = dt > 0 ? (cat.x - this.lx) / dt : 0, vz = dt > 0 ? (cat.z - this.lz) / dt : 0, jump = Math.hypot(vx, vz) > 14; this.lx = cat.x; this.lz = cat.z;
     for (const p of this.ponds) { p.density = [0.5, 0.8, 1][q]; p.group.position.y = p.pond.y; p.update(dt, cat.x, cat.z, cat.y - p.pond.y, cat.v, cat.swim); }
-    this.river?.update(dt, cat.x, cat.z); this.people.update(dt, cat, this.cam, c[0], this.traffic.movers); this.traffic.update(dt, { x: cat.x, z: cat.z, y: cat.y, vx: jump ? 0 : vx, vz: jump ? 0 : vz, free: !cat.onTree }, this.people.road, this.cam, [c[1], c[2], c[3]]); this.doves.update(dt, cat, c[4]);
+    this.river?.update(dt, cat.x, cat.z); this.people.update(dt, cat, this.cam, c[0], PETS[q][0], this.traffic.movers); if (jump) this.cats.refresh(); this.cats.update(dt, cat, this.cam, PETS[q][1], q); this.traffic.update(dt, { x: cat.x, z: cat.z, y: cat.y, vx: jump ? 0 : vx, vz: jump ? 0 : vz, free: !cat.onTree }, this.people.road, this.cam, [c[1], c[2], c[3]]); this.doves.update(dt, cat, c[4]);
     // bewegliche Hindernisse für die Katze
     const col = this.city.col; col.dyn.length = 0; for (const m of this.traffic.movers) if (Math.hypot(m.x - cat.x, m.z - cat.z) < m.hl + 4) { if (m.kind === 4) col.moving(m.x, m.z, 0.12, m.hl - 0.05, m.yaw, m.y, m.y + 1.75, 3); else col.moving(m.x, m.z, m.hw * 0.95, m.hl - 0.04, m.yaw, m.y + 0.1, m.y + (m.kind === 3 ? 3.1 : m.top)); }
+    for (const d of this.people.dogs.list) if (Math.hypot(d.x - cat.x, d.z - cat.z) < 3) col.moving(d.x, d.z, 0.11 * d.s, 0.3 * d.s, d.yaw, d.y - CURB, d.y + 2, 3);
     for (const m of this.people.men) if (!m.sit && Math.hypot(m.x - cat.x, m.z - cat.z) < 3) col.moving(m.x, m.z, 0.15, 0.15, m.yaw, m.y - CURB, m.y + 2.6, 3);
   }
 }
