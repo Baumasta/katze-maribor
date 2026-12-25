@@ -15,6 +15,7 @@
   <div id="street"></div>
   <div id="note" role="status"></div>
   <button id="bMenu" data-ta="menu" aria-label="Menü">☰</button>
+  <button id="bPhoto" data-ta="photo" aria-label="Fotomodus">📷</button>
   <button id="bCam" data-t="cam">Kamera</button>
   <button id="bSneak" data-t="sneak">Schleichen</button>
   <button id="bJump" data-t="jump">Springen</button>
@@ -22,6 +23,12 @@
   <button id="bCatch" class="act" data-t="catch" hidden>Fangen</button>
   <button id="bClimb" class="act" data-t="climb" hidden>Klettern</button>
   <div id="fps" hidden></div>
+</div>
+<div id="photo" hidden>
+  <div class="bar"><button id="pClose" data-ta="back">✕</button><button id="pHide" data-t="pHide">Knöpfe aus</button></div>
+  <div class="bar side"><button id="pIn" data-ta="pIn">+</button><button id="pOut" data-ta="pOut">−</button></div>
+  <button id="pShot" data-ta="pShot"></button>
+  <div id="pView" hidden><img id="pImg" alt="" data-ta="photo" /><div class="col"><p id="pMsg" role="status"></p><button id="pSave" data-t="pSave">Speichern</button><button id="pShare" data-t="pShare">Teilen</button><button id="pBack" data-t="pBack">Neues Foto</button></div></div>
 </div>
 <div id="menu">
   <section id="pgMain">

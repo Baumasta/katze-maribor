@@ -31,6 +31,8 @@ const T = {
   e_green: ['Grün', 'Green', 'Zelene'], e_amber: ['Gelb', 'Yellow', 'Rumene'], e_blue: ['Blau', 'Blue', 'Modre'], e_copper: ['Kupfer', 'Copper', 'Bakrene'],
   b_none: ['Ohne', 'None', 'Brez'], b_red: ['Rot', 'Red', 'Rdeča'], b_blue: ['Blau', 'Blue', 'Modra'], b_green: ['Grün', 'Green', 'Zelena'], b_yellow: ['Gelb', 'Yellow', 'Rumena'],
   hello: ['{n} grüßt dich', '{n} says hello', '{n} te pozdravlja'],
+  photo: ['Fotomodus', 'Photo mode', 'Fotografiranje'], pHide: ['Knöpfe aus', 'Hide buttons', 'Skrij gumbe'], pIn: ['Näher', 'Zoom in', 'Približaj'], pOut: ['Weiter weg', 'Zoom out', 'Oddalji'], pShot: ['Foto aufnehmen', 'Take photo', 'Posnemi fotografijo'], pSave: ['Speichern', 'Save', 'Shrani'], pShare: ['Teilen', 'Share', 'Deli'], pBack: ['Neues Foto', 'New photo', 'Nova fotografija'],
+  pHold: ['Dein Foto. Lange auf das Bild drücken geht auch.', 'Your photo. Long-pressing the image works too.', 'Tvoja fotografija. Lahko tudi dolgo pritisneš na sliko.'], pDone: ['Foto gespeichert.', 'Photo saved.', 'Fotografija je shranjena.'], pNo: ['Hier nicht erlaubt. Lange auf das Bild drücken, um es zu speichern.', 'Not allowed here. Long-press the image to save it.', 'Tukaj ni dovoljeno. Za shranjevanje dolgo pritisni na sliko.'],
   osm: ['Kartendaten:', 'Map data:', 'Podatki zemljevida:'],
   osmLink: ['© OpenStreetMap-Mitwirkende', '© OpenStreetMap contributors', '© avtorji OpenStreetMap'],
   lang: ['Sprache', 'Language', 'Jezik'], menu: ['Menü', 'Menu', 'Meni'],
