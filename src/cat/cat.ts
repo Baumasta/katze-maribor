@@ -39,6 +39,11 @@ export class Cat {
   /** um (dx, dz) versetzen, samt Pfoten, ohne durch Hindernisse zu gehen */
   shift(dx: number, dz: number) { const p = { x: this.x + dx, z: this.z + dz }; this.col.push(p, 0.12, this.y, 0.1); if (Math.abs(this.col.support(p.x, p.z, this.y + STEP, 0.06) - this.y) > STEP || this.col.shore(p.x, p.z) >= 0) return false; const ex = p.x - this.x, ez = p.z - this.z; this.x = p.x; this.z = p.z; for (const l of this.rig.legs) for (const q of [l.pos, l.from]) { q.x += ex; q.z += ez; } return Math.hypot(ex, ez) > Math.hypot(dx, dz) * 0.4; }
   /** Haltung beginnen; unterbricht sich bei Bewegung selbst */
+  /** Was die Katze gerade verfolgt (Vogel, Maus, Geräusch), kommt aus `Life.attend` */ watch: { x: number; y: number; z: number } | null = null; private heard = { x: 0, y: 0, z: 0, t: 0 }; private gazeY = 0; private gazeP = 0; private sat = 0;
+  /** Geräusch: Ohren zucken hin, in Ruhe schaut die Katze kurz nach */
+  hear(x: number, z: number) { const d = Math.hypot(x - this.x, z - this.z); if (d < 0.8 || d > 25) return; this.rig.prick(wrapPi(Math.atan2(x - this.x, z - this.z) - this.yaw)); this.heard = { x, y: this.y + 0.3, z, t: 1.6 }; }
+  /** Blick auf das Ziel, solange es vor der Katze liegt; im Lauf kaum */
+  private gaze(dt: number) { this.heard.t -= dt; const w = this.watch ?? (this.heard.t > 0 ? this.heard : null), k = this.actor.k || this.mode !== 'ground' || this.swim > 0.2 ? 0 : smooth(2.6, 0.6, this.v); let a = 0, p = 0, on = 0; if (w && k) { const dx = w.x - this.x, dz = w.z - this.z; a = wrapPi(Math.atan2(dx, dz) - this.yaw); if (Math.abs(a) < 1.9) { on = k; a = clamp(a, -1, 1); p = clamp(Math.atan2(w.y - this.y - 0.28, Math.hypot(dx, dz)), -0.5, 0.5); } } this.gazeY = damp(this.gazeY, on ? a * on : 0, 7, dt); this.gazeP = damp(this.gazeP, on ? p * on : 0, 7, dt); return on; }
   act(k: ActName | null) { if (k && (this.mode !== 'ground' || this.onTree || this.onLimb || this.swim > 0.2)) return false; this.actor.start(k); this.align = null; if (k) this.idle = 0; return true; }
   private sn = 0; get sneaking() { return this.sn > 0.5; }
   /** Absprung berechnen: Kante bis 1,5 m vor der Katze suchen und genau dorthin springen */
@@ -86,8 +91,9 @@ export class Cat {
     this.water(dt, d0); this.unstick(dt, mag);
     // ---- Pause -> Sitzen ----
     this.idle = mag > 0.08 || d0 >= 0 || this.shake > 0 || this.mode !== 'ground' || m.sneak || A.k || Math.abs(dy) > 0.5 ? 0 : this.idle + dt; this.sit = this.idle > 3.2 ? 1 : 0; if (this.sit === 0 && this.idle === 0) this.sit = 0;
-    const turnLook = clamp(this.yawRate * 0.22, -0.7, 0.7), idleLook = this.idle > 0.6 ? Math.sin(this.idle * 0.7) * Math.sin(this.idle * 0.31 + 1) * 0.75 : 0;
-    this.rig.update(this.input(this.sn, fp ? clamp(wrapPi(look.yaw - this.yaw), -0.9, 0.9) : turnLook + idleLook, fp ? look.pitch * 0.5 : idleLook * 0.12), dt);
+    if (this.sit) { this.sat += dt; if (this.sat > 16) { this.sat = -30; this.act('stretch'); } } else if (this.idle === 0 && !A.k) this.sat = 0;
+    const seen = 1 - this.gaze(dt), turnLook = clamp(this.yawRate * 0.22, -0.7, 0.7), idleLook = this.idle > 0.6 ? Math.sin(this.idle * 0.7) * Math.sin(this.idle * 0.31 + 1) * 0.75 : 0;
+    this.rig.update(this.input(this.sn, fp ? clamp(wrapPi(look.yaw - this.yaw), -0.9, 0.9) : turnLook + idleLook * seen + this.gazeY, fp ? look.pitch * 0.5 : idleLook * seen * 0.12 + this.gazeP), dt);
   }
   private wish: number | null = null; private sx = 0; private sz = 0; private st = 0; private sd: number[] = []; /** wie oft befreit wurde */ freed = 0;
   /** 3 s Eingabe ohne Fortkommen: ist die Katze ringsum eingeklemmt, sanft auf die nächste freie Stelle setzen */

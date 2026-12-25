@@ -12,6 +12,8 @@ const TAU = Math.PI * 2, ease = (a: number, b: number, t: number) => { const u =
 export const ACTS = {
   /** Lauerstellung: vorne tief, Hinterteil wackelt */
   lurk: { T: 0, f: (t, P) => { P.lowF = 0.035; P.lowH = 0.012; P.wig = S(t * 15) * smooth(0.25, 0.7, t) * (0.65 + 0.35 * S(t * 2.3)); P.tail = -0.15; P.hP = 0.05; } },
+  /** Strecken nach langem Sitzen: vorne tief, Pfoten nach vorn, Po hoch, dabei gähnen */
+  stretch: { T: 2.6, f: (t, P) => { const k = smooth(0.1, 0.8, t) * smooth(2.6, 1.9, t); P.lowF = 0.058 * k; P.lowH = -0.012 * k; P.hP = 0.3 * k; P.tail = 0.5 * k; P.shut = smooth(0.7, 1.1, t) * smooth(2.1, 1.7, t); P.loose[1] = P.loose[3] = k; P.paw[1] = [0.042, 0.008, 0.128 + 0.075 * k]; P.paw[3] = [-0.042, 0.008, 0.128 + 0.075 * k]; } },
   /** Maus zwischen den Pfoten halten */
   hold: { T: 1.5, lock: true, f: (t, P) => { const k = smooth(0, 0.2, t) * smooth(1.5, 1.2, t); P.lowF = 0.045 * k; P.hP = -0.5 * k; P.hR = S(t * 5) * 0.12 * k; P.tail = 0.5 * k; P.loose[1] = P.loose[3] = k; P.paw[1] = [0.042, 0.022 + 0.006 * S(t * 9), 0.232]; P.paw[3] = [-0.042, 0.022 - 0.006 * S(t * 9), 0.232]; } },
   /** mit der Pfote anstupsen */

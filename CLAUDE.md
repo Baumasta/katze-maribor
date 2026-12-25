@@ -57,6 +57,7 @@
 - Leistung: `render.ts` senkt die Auflösung nur bei Bedarf (`adapt`), `warm()` übersetzt Shader und lädt Modelle vor dem Start; `Geo.steps()` baut Netze in Häppchen, `city.build` hängt je Bild ein Netz ein. Fellschalen und Katzenschatten nutzen das grobe Netz. `Field`/`Swarm`: `GHOST` = nur Schatten, `nearShade`/`SHADE` = Schatten nur im Nahbereich.
 - `src/world/shade.ts`: Kontaktschatten an Hausfuß, Traufe und Stamm (ein durchsichtiges Netz je Kachel, `FADE` = Sichtweite je Stufe). Sonnenschatten der Fensterleibung: `gSun` in `textures.ts`.
 - Bäche haben Grund und Wasserspiegel (`cg` in `city.ts`); `far.ts` senkt das Ferngelände im geladenen Umkreis ab (`low`). Der Kartenbau meldet am Schluss „ohne Boden m²“ und füllt diese Flächen; Ritzen ab ca. 6 mm liegen verbreitert als `gap` knapp darunter. Außerhalb der Karte bleibt das Ferngelände stehen (`low` = 999), eine Böschung schließt den Rand an.
+- Lebendigkeit: `Life.attend` wählt Maus, Taube oder Ente (`cat.watch`), `cat.gaze` dreht Kopf und Blick, `cat.hear` lässt die Ohren zucken (`rig.prick`; aus `life.sound` und `toys.snd`), `stretch` nach 16 s Sitzen; Test `scripts/pruef-leben.js`.
 - Katze: `corner`/`veer` drehen sie aus Innenecken, bewegliche Hindernisse sind kein Sprungziel. `main.ts` merkt den Standort (`katze.ort`, 24 h; im Debug nur mit `&ort`).
 
 ## Regeln
