@@ -128,7 +128,7 @@ const RECT: [number, number[]][] = [[L.histWin, [166, 120, 180, 300]], [L.histWi
 export function worldMaterial(tex: THREE.DataArrayTexture) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true }), R = new Float32Array(N * 4).fill(-9); for (const [l, [x, y, w, h]] of RECT) R.set([x / SZ, 1 - (y + h) / SZ, (x + w) / SZ, 1 - y / SZ], l * 4); m.defines = { DETAIL: 2 };
   m.onBeforeCompile = (s) => {
-    s.uniforms.uTex = { value: tex }; Object.assign(s.uniforms, { uC: photo.uC, uNR: photo.uN, uG: photo.uG, uS: photo.uS, uPh: photo.uPh, uOld: photo.uOld, uR: { value: R } }); const num = (t: string) => t.replace(/GRASSL/g, L.grass.toFixed(1)).replace(/HEDGEL/g, L.hedge.toFixed(1)).replace(/ASPH/g, String(L.asphalt)).replace(/NL/g, String(N));
+    s.uniforms.uTex = { value: tex }; Object.assign(s.uniforms, { uC: photo.uC, uNR: photo.uN, uG: photo.uG, uS: photo.uS, uPh: photo.uPh, uOld: photo.uOld, uR: { value: R } }); const num = (t: string) => t.replace(/GRASSL/g, L.grass.toFixed(1)).replace(/HEDGEL/g, L.hedge.toFixed(1)).replace(/ROOFA/g, String(L.tiles)).replace(/ROOFB/g, String(L.tiles2)).replace(/ASPH/g, String(L.asphalt)).replace(/NL/g, String(N));
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 uvl; varying vec3 vUvl; varying vec3 vWp; varying vec3 vWn;')
       .replace('#include <project_vertex>', `#include <project_vertex>
       vUvl = uvl; vec4 wpp = vec4(transformed,1.); vec3 wnn = objectNormal;
@@ -150,7 +150,8 @@ vec2 rot(vec2 p){ return vec2(p.x*.79-p.y*.61,p.x*.61+p.y*.79); }
       #endif
       bool rev = false;
       #if DETAIL > 0
-      vec4 S = uS[li], G = uG[li]; bool flatG = abs(N0.y)>.9; int kind = int(S.y+.5);
+      vec4 S = uS[li], G = uG[li]; int kind = int(S.y+.5); bool flatG = abs(N0.y)>((kind&1)==1||li==ROOFA||li==ROOFB ? .9 : .5); // Boden am Hang von oben projizieren, sonst verschmiert ihn die weiche Normale
+     
       if(!flatG){ gT = normalize(vec3(N0.z,0.,-N0.x)); gB = cross(N0,gT); }
       vec2 dUx = dFdx(vUvl.xy), dUy = dFdy(vUvl.xy); vec3 dPx = dFdx(vWp), dPy = dFdy(vWp);
       if(uR[li].x>-5. && gD<45. && !flatG){ // Fenster liegen in einer Leibung: Blickstrahl bis auf die zurückgesetzte Ebene führen
