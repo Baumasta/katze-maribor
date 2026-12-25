@@ -28,7 +28,7 @@ export class Tricks {
   }
   /** Trick beginnen; läuft noch einer, wird er vorgemerkt */
   start(k: Trick): boolean {
-    const c = this.cat, C = this.city.col; if (this.on || c.actor.lock) { this.next = k; return false; } if (c.mode !== 'ground' || c.onTree || c.swim > 0.1 || c.inWater || c.nest || c.shake > 0) { if (c.mode === 'air' || c.mode === 'land') { this.next = k; this.lost = 1.2; } else this.note(t('tNot')); return false; }
+    const c = this.cat, C = this.city.col; if (this.on || c.actor.lock) { this.next = k; return false; } if (c.mode !== 'ground' || c.aloft || c.swim > 0.1 || c.inWater || c.nest || c.shake > 0) { if (c.mode === 'air' || c.mode === 'land') { this.next = k; this.lost = 1.2; } else this.note(t('tNot')); return false; }
     this.flag = false; this.way = 0; this.T = 0; this.vel = 0; this.side = Math.random() < 0.5 ? 1 : -1; let al: Cat['align'] = null;
     if (k === 'flip') { const w = this.wall(); if (!w) { this.note(t('tWall')); return false; } al = w; }
     if (k === 'bal' || k === 'slide') { const a = this.axis(k === 'slide'); if (a === null) { this.note(t('tRail')); return false; } this.ax = a; if (k === 'slide' && !this.ahead(0.5)) { this.note(t('tRail')); return false; } }

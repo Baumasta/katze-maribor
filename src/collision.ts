@@ -1,12 +1,13 @@
 // Kollision: Räumliches Raster mit Polygonen (Gebäude), gedrehten Quadern (Autos, Mauern) und Zylindern (Bäume, Masten).
 import { bedAt, Pond } from './world/water';
 import { relief } from './world/relief';
+import type { Limb } from './world/limbs';
 import type { Deck } from './world/bridges';
 export const CURB = 0.12;
 /** f: 0 fest, 1 dünner Zaun (Kamera sieht durch, wird im Lauf übersprungen), 3 Mensch/Rad (Kamera sieht durch) */
 /** Sichtbarer Stamm: Radius r0 (in 0,35 m Höhe x1,1; oben x0,8), Höhe h, Neigung je m */
-export interface Trunk { /** Bodenhöhe */ y?: number; x: number; z: number; r0: number; h: number; lx: number; lz: number }
-export const trunkR = (t: Trunk, y: number) => t.r0 * 0.975 * (y < 0.35 ? 1.55 - (0.45 * Math.max(0, y)) / 0.35 : 1.1 - (0.3 * (y - 0.35)) / (t.h - 0.35));
+export interface Trunk { /** Bodenhöhe */ y?: number; x: number; z: number; r0: number; h: number; lx: number; lz: number; /** Verjüngung bis oben (sonst 0,3) */ tp?: number; /** großer Baum mit begehbaren Ästen (limbs.ts): Form, Drehung, Größe, Fußhöhe */ big?: { v: number; w: number; sc: number; sy: number; y0: number; l?: Limb[] } }
+export const trunkR = (t: Trunk, y: number) => t.r0 * 0.975 * (y < 0.35 ? 1.55 - (0.45 * Math.max(0, y)) / 0.35 : 1.1 - ((t.tp ?? 0.3) * (y - 0.35)) / (t.h - 0.35));
 export interface Facet { r: number[]; a: number; b: number; c: number }
 export type Shape = { tree?: Trunk; f?: number; o?: string; st?: number; b: number; t: number; x0: number; x1: number; z0: number; z1: number; id: number } & (
   | { k: 'poly'; rings: number[][]; /** Dachflächen: Umriss und Ebene y = a·x + b·z + c; e = Traufhöhe */ roof?: Facet[]; e?: number } | { k: 'box'; x: number; z: number; hx: number; hz: number; c: number; s: number } | { k: 'cyl'; x: number; z: number; r: number });
@@ -82,6 +83,8 @@ export class Collision {
   }
   /** nächster kletterbarer Stamm, dessen Rinde höchstens m entfernt ist */
   trunk(x: number, z: number, m: number): Trunk | null { let b = m, r: Trunk | null = null; this.each(x, z, m, (s) => { if (s.tree && s.tree.r0 > 0.22 && s.k === 'cyl') { const d = Math.hypot(x - s.x, z - s.z) - s.r; if (d < b) { b = d; r = s.tree; } } }); return r; }
+  /** große Bäume mit begehbaren Ästen im Umkreis */
+  trees(x: number, z: number, m: number): Trunk[] { const o: Trunk[] = []; this.each(x, z, m, (s) => { if (s.tree?.big && Math.hypot(x - s.tree.x, z - s.tree.z) < m) o.push(s.tree); }); return o; }
   /** Ist eine Kugel in einem Hindernis? (Kamera) */
   solid(x: number, y: number, z: number, r: number) { if (y - r < this.ground(x, z)) return true; let h = false; this.each(x, z, r, (s) => { if (!h && !s.f && y + r > s.b && y - r < s.t && this.dist(s, x, z, this.o) < r && y - r < this.top(s, x, z)) h = true; }); return h; }
   /** Liegt die Kante h an dieser Stelle auf einem dünnen Zaun? */

@@ -3,6 +3,7 @@ import { boneIndex as B, BONES, buildCatGeometry, catMaterial, catUniforms, newU
 import { clamp, damp, fract, lerp, smooth, wrapPi } from '../util';
 import { noPose, Pose } from './acts';
 import { COAT, COLLAR, EYES, Look } from './look';
+import { Limb, limbAt, limbNear, OnLimb } from '../world/limbs';
 import { Collision, Trunk, trunkR } from '../collision';
 const V = THREE.Vector3, v3 = (a: number[]) => new V(a[0], a[1], a[2]), X = new V(1, 0, 0), Y = new V(0, 1, 0), ZA = new V(0, 0, 1);
 const len = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -14,7 +15,7 @@ function frame(q: THREE.Quaternion, a: THREE.Vector3, b: THREE.Vector3, side = X
 interface Leg { front: boolean; s: number; off: number; pos: THREE.Vector3; from: THREE.Vector3; swing: boolean; t: number; name: string; lift: number }
 export interface RigIn { x: number; y: number; z: number; yaw: number; v: number; vy: number; yawRate: number; mode: 'ground' | 'crouch' | 'air' | 'land'; modeT: number; sneak: number; sit: number; lookYaw: number; lookPitch: number; swim: number; shake: number;
   /** am Stamm: (x,z) sind Bogenmaß und Höhe auf der abgerollten Rinde, back = rückwärts */
-  pose?: Pose | null; climb?: { t: Trunk; a: number; h: number; back: boolean } }
+  pose?: Pose | null; climb?: { t: Trunk; a: number; h: number; back: boolean }; /** steht auf diesem Ast */ limb?: Limb; /** harte Landung 0..1 */ hard?: number }
 /** Lage am Stamm: Ursprung auf der Rinde, vorne = oben, Rücken zeigt nach außen */
 export function trunkFrame(t: Trunk, a: number, h: number, p: THREE.Vector3, q: THREE.Quaternion) { const R = trunkR(t, h), up = Math.max(0, h - 0.35), s = Math.sin(a), c = Math.cos(a); p.set(t.x + t.lx * up + s * R, (t.y ?? 0) + h + 0.12, t.z + t.lz * up + c * R); return q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-c, 0, s), new THREE.Vector3(s, 0, c), new THREE.Vector3(0, 1, 0))); }
 
@@ -88,7 +89,8 @@ export class CatRig {
   /** Maul auf, Kopf heben */
   meow() { this.mt = 0; }
   setFirstPerson(on: boolean) { catUniforms.uFP.value = on ? 1 : 0; this.head.visible = !on; this.collar.visible = !on && !!this.collar.userData.on; }
-  private home(l: Leg, sit: number, out: THREE.Vector3, o: { x: number; z: number; yaw: number }) { const k = this.S.clm, w = lerp(l.front ? 0.036 : 0.042, l.front ? 0.03 : 0.058, sit) + k * (l.front ? 0.036 : 0.028), z = (l.front ? lerp(0.128, 0.098, sit) : lerp(-0.138, -0.04, sit)) + k * (l.front ? 0.055 : 0.03), x = w * l.s, s = Math.sin(o.yaw), c = Math.cos(o.yaw); return out.set(o.x + s * z + c * x, 0, o.z + c * z - s * x); }
+  private lq = {} as OnLimb; private slim = 0;
+  private home(l: Leg, sit: number, out: THREE.Vector3, o: { x: number; z: number; yaw: number }) { const k = this.S.clm, w = lerp(l.front ? 0.036 : 0.042, l.front ? 0.03 : 0.058, sit) + k * (l.front ? 0.036 : 0.028) - this.slim * (l.front ? 0.016 : 0.022), z = (l.front ? lerp(0.128, 0.098, sit) : lerp(-0.138, -0.04, sit)) + k * (l.front ? 0.055 : 0.03), x = w * l.s, s = Math.sin(o.yaw), c = Math.cos(o.yaw); return out.set(o.x + s * z + c * x, 0, o.z + c * z - s * x); }
   private ez = { q: new THREE.Quaternion(), p: new V(), t: 0, T: 0.3 }; private claws: THREE.Mesh[] = [];
   /** weicher Übergang zwischen Boden- und Stammlage: ab jetziger Lage, Pfoten bleiben am Körper */
   ease(from: RigIn, to: RigIn, T: number) { this.ez.q.copy(this.group.quaternion); this.ez.p.copy(this.group.position); this.ez.t = this.ez.T = T; const c = Math.cos(from.yaw), s = Math.sin(from.yaw), C = Math.cos(to.yaw), S = Math.sin(to.yaw); for (const l of this.legs) for (const p of [l.pos, l.from]) { const dx = p.x - from.x, dz = p.z - from.z, x = dx * c - dz * s, z = dx * s + dz * c; p.set(to.x + S * z + C * x, p.y - from.y + to.y, to.z + C * z - S * x); } }
@@ -97,14 +99,15 @@ export class CatRig {
 
   update(i: RigIn, dt: number) {
     const S = this.S, C = this.col, cl = i.climb, O = i.pose ?? FLAT; S.clm = damp(S.clm, cl ? 1 : 0, 12, dt); if (cl && !this.claws.length) { const g = this.claw(), m = new THREE.MeshLambertMaterial({ color: '#efe4d2', side: THREE.DoubleSide }); for (const n of ['ftoL', 'ftoR', 'htoL', 'htoR']) { const c = new THREE.Mesh(g, m); this.bones[B[n]].add(c); this.claws.push(c); } } for (const c of this.claws) c.visible = S.clm > 0.3; this.time += dt; const T = this.time, air = i.mode === 'air' ? 1 : 0; dt = Math.min(dt, 0.05);
-    const v = Math.abs(i.v); S.wt = damp(S.wt, smooth(1.05, 1.5, v), 9, dt); S.wg = damp(S.wg, smooth(2.9, 3.7, v), 7, dt); S.crouch = damp(S.crouch, i.mode === 'crouch' ? 1 : i.mode === 'land' ? 0.75 * (1 - i.modeT) : 0, i.mode === 'crouch' ? 26 : 16, dt); S.sit = damp(S.sit, i.sit, 4.2, dt); S.swim = i.swim; const wet = S.swim > 0.5; S.air = damp(S.air, air, air ? 22 : 18, dt);
+    const v = Math.abs(i.v); S.wt = damp(S.wt, smooth(1.05, 1.5, v), 9, dt); S.wg = damp(S.wg, smooth(2.9, 3.7, v), 7, dt); S.crouch = damp(S.crouch, i.mode === 'crouch' ? 1 : i.mode === 'land' ? (0.75 + 0.55 * (i.hard ?? 0)) * (1 - i.modeT) : 0, i.mode === 'crouch' ? 26 : 16, dt); S.sit = damp(S.sit, i.sit, 4.2, dt); S.swim = i.swim; const wet = S.swim > 0.5; S.air = damp(S.air, air, air ? 22 : 18, dt);
     // Schrittlänge folgt dem Tempo, Bodenkontakt so, dass die Beine ihn erreichen
     const stride = 0.27 + 0.25 * v, duty = clamp(lerp(0.265, 0.3, S.wg) / stride, 0.15, 0.66); S.stride = stride; S.duty = duty; const Tc = v > 0.02 ? stride / v : 0.9;
     const offs = [0, lerp(lerp(0.25, 0.5, S.wt), 0.47, S.wg), lerp(0.5, 0.1, S.wg), lerp(lerp(0.75, 1, S.wt), 0.59, S.wg)];
     const h = new V(), me = { x: i.x, z: i.z, yaw: i.yaw }; let far = 0; for (const l of this.legs) { this.home(l, i.sit, h, me); far = Math.max(far, Math.hypot(h.x - l.pos.x, h.z - l.pos.z)); }
     if (far > 0.045) this.stepNeed = true; else if (far < 0.012) this.stepNeed = false;
     const moving = v > 0.06; if (!air) this.phase = fract(this.phase + (wet ? dt * (1.15 + v * 0.75) : moving ? dt / Tc : this.stepNeed || this.legs.some((l) => l.swing) ? dt * 1.5 : 0));
-    const fx = Math.sin(i.yaw), fz = Math.cos(i.yaw), toW = (x: number, y: number, z: number, o: THREE.Vector3) => o.set(i.x + fx * z + fz * x, i.y + y, i.z + fz * z - fx * x), sup = cl ? (x: number, z: number) => { const d = x - i.x, R = trunkR(cl.t, i.z); return trunkR(cl.t, z) - R - Math.min(0.09, (d * d) / (2 * R)); } : (x: number, z: number) => C.support(x, z, i.y + 0.16, 0.03);
+    const fx = Math.sin(i.yaw), fz = Math.cos(i.yaw), toW = (x: number, y: number, z: number, o: THREE.Vector3) => o.set(i.x + fx * z + fz * x, i.y + y, i.z + fz * z - fx * x), sup = cl ? (x: number, z: number) => { const d = x - i.x, R = trunkR(cl.t, i.z); return trunkR(cl.t, z) - R - Math.min(0.09, (d * d) / (2 * R)); } : i.limb ? (x: number, z: number) => { const [u, d] = limbNear(i.limb!, x, z), q = limbAt(i.limb!, u, this.lq), e = Math.min(d, q.r * 0.85); return q.y - (q.r - Math.sqrt(q.r * q.r - e * e)); } : (x: number, z: number) => C.support(x, z, i.y + 0.16, 0.03);
+    this.slim = damp(this.slim, i.limb ? 1 : 0, 10, dt);
     this.legs.forEach((l, k) => {
       l.off = offs[k]; const p = fract(this.phase - l.off + 1);
       if (this.first) { this.home(l, i.sit, l.pos, me); l.pos.y = sup(l.pos.x, l.pos.z); l.from.copy(l.pos); l.swing = false; }

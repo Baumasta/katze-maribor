@@ -35,7 +35,7 @@ export class Mice {
   update(dt: number, cat: Cat, q: number) {
     this.time += dt; const L = this.list, max = (this.rush ? 9 : 5) + q, C = this.city.col; for (let i = L.length - 1; i >= 0; i--) { const m = L[i]; if (Math.hypot(m.hx - cat.x, m.hz - cat.z) > (this.rush ? 30 : 48) && m !== this.held && Math.hypot(m.x - cat.x, m.z - cat.z) > 14) L.splice(i, 1); }
     if (L.length < max && (this.scan -= dt) < 0) { this.scan = this.rush ? 0.04 : 0.2; const h = this.nest(cat); if (h && !L.some((m) => Math.hypot(m.hx - h[0], m.hz - h[1]) < (this.rush ? 1.5 : this.fixed ? 1 : 4))) L.push(this.make(h)); }
-    let prey: Mouse | null = null, pd = 2.5; const fx = Math.sin(cat.yaw), fz = Math.cos(cat.yaw), airborne = cat.mode === 'air' || cat.mode === 'land'; if (!cat.onTree && cat.swim < 0.2 && !this.held) for (const m of L) { if (m.st === 'in' || Math.abs(m.y - cat.y) > 0.5) continue; const dx = m.x - cat.x, dz = m.z - cat.z, d = Math.hypot(dx, dz); if (d < pd && (dx * fx + dz * fz) / d > 0.6) { pd = d; prey = m; } } cat.prey = prey;
+    let prey: Mouse | null = null, pd = 2.5; const fx = Math.sin(cat.yaw), fz = Math.cos(cat.yaw), airborne = cat.mode === 'air' || cat.mode === 'land'; if (!cat.aloft && cat.swim < 0.2 && !this.held) for (const m of L) { if (m.st === 'in' || Math.abs(m.y - cat.y) > 0.5) continue; const dx = m.x - cat.x, dz = m.z - cat.z, d = Math.hypot(dx, dz); if (d < pd && (dx * fx + dz * fz) / d > 0.6) { pd = d; prey = m; } } cat.prey = prey;
     this.sw.begin(); this.holes.begin();
     for (const m of L) {
       const dx = cat.x - m.x, dz = cat.z - m.z, d = Math.hypot(dx, dz); m.t -= dt;
@@ -43,7 +43,7 @@ export class Mice {
       else if (m.st === 'in') { if (m.t < 0 && d > (this.rush ? 1.6 : 2.6) + cat.v) { m.st = 'run'; m.away = false; m.fear = 0; m.x = m.hx + Math.sin(m.hn) * 0.03; m.z = m.hz + Math.cos(m.hn) * 0.03; m.yaw = m.hn; this.pick(m); } }
       else {
         // Gehör: Schleichen ist fast lautlos, Rennen weithin hörbar; die Maus richtet sich zuerst auf
-        const loud = cat.onTree || cat.pouncing ? 0 : cat.sneaking ? 0.42 + cat.v * 0.7 : cat.v < 0.1 ? 0.8 : 1.5 + cat.v * 1.15, near = clamp((loud - d) / 0.5 + 0.35), see = !cat.sneaking && d < 2 && Math.cos(Math.atan2(dx, dz) - m.yaw) > 0.3 ? 0.5 : 0; m.fear = clamp(m.fear + dt * (near + see > 0.02 ? (near + see) * (this.rush ? 1.5 : 2) : -0.4));
+        const loud = cat.aloft || cat.pouncing ? 0 : cat.sneaking ? 0.42 + cat.v * 0.7 : cat.v < 0.1 ? 0.8 : 1.5 + cat.v * 1.15, near = clamp((loud - d) / 0.5 + 0.35), see = !cat.sneaking && d < 2 && Math.cos(Math.atan2(dx, dz) - m.yaw) > 0.3 ? 0.5 : 0; m.fear = clamp(m.fear + dt * (near + see > 0.02 ? (near + see) * (this.rush ? 1.5 : 2) : -0.4));
         if (m.st !== 'flee' && (m.fear > 0.95 || (cat.mode === 'land' && d < 1.1))) { m.st = 'flee'; m.t = 6; this.onSqueak(m.x, m.z); if (d < 1.6 && airborne) this.onMiss(); }
         if (m.st === 'sniff') { m.v = damp(m.v, 0, 16, dt); m.up = damp(m.up, m.fear > 0.3 ? 1 : 0.35 * Math.max(0, Math.sin(m.ph * 1.7)), 9, dt); if (m.t < 0 && m.fear < 0.3) this.pick(m); }
         else {
