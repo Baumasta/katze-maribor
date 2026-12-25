@@ -1,7 +1,7 @@
 // Kollision: Räumliches Raster mit Polygonen (Gebäude), gedrehten Quadern (Autos, Mauern) und Zylindern (Bäume, Masten).
 export const CURB = 0.12;
 /** f: 0 fest, 1 dünner Zaun (Kamera sieht durch, wird im Lauf übersprungen), 2 Wasser (unsichtbare Sperre) */
-export type Shape = { f?: number; b: number; t: number; x0: number; x1: number; z0: number; z1: number; id: number } & (
+export type Shape = { f?: number; o?: string; st?: number; b: number; t: number; x0: number; x1: number; z0: number; z1: number; id: number } & (
   | { k: 'poly'; rings: number[][] } | { k: 'box'; x: number; z: number; hx: number; hz: number; c: number; s: number } | { k: 'cyl'; x: number; z: number; r: number });
 
 /** Punkt-in-Polygon für viele große Polygone über Zeilen-Index */
@@ -14,15 +14,21 @@ export class PolyIndex {
   }
   has(x: number, z: number) { const e = this.rows.get(Math.floor(z)); if (!e) return false; let c = false; for (let i = 0; i < e.length; i += 4) { const z0 = e[i + 1], z1 = e[i + 3]; if (z0 > z !== z1 > z && x < ((e[i + 2] - e[i]) * (z - z0)) / (z1 - z0) + e[i]) c = !c; } return c; }
 }
+/** Bodenarten je Kachel */
+export class TileIndex { m = new Map<string, PolyIndex>(); constructor(private size: number) {} set(k: string, polys: number[][][]) { this.m.set(k, new PolyIndex(polys)); } delete(k: string) { this.m.delete(k); } has(x: number, z: number) { return this.m.get(Math.floor(x / this.size) + '_' + Math.floor(z / this.size))?.has(x, z) ?? false; } }
 const inRings = (rings: number[][], x: number, z: number) => { let c = false; for (const r of rings) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
 
 export class Collision {
-  cell = 6; grid = new Map<number, Shape[]>(); road!: PolyIndex; grass!: PolyIndex; private n = 0; private stamp = 0; private seen: number[] = [];
+  cell = 6; grid = new Map<number, Shape[]>(); road: TileIndex; grass: TileIndex; private n = 0; private stamp = 0;
+  /** Kachel, der neue Hindernisse gehören; drop() entfernt sie wieder */
+  owner = ''; private own = new Map<string, number[]>();
+  constructor(tile: number) { this.road = new TileIndex(tile); this.grass = new TileIndex(tile); }
+  drop(o: string) { for (const k of this.own.get(o) ?? []) { const a = this.grid.get(k); if (!a) continue; const b = a.filter((s) => s.o !== o); b.length ? this.grid.set(k, b) : this.grid.delete(k); } this.own.delete(o); this.road.delete(o); this.grass.delete(o); }
   /** Geländehöhe – Etappe 1 ist eben. Hier später die Laserscan-Höhen einhängen. */
   terrain(_x: number, _z: number) { return 0; }
   ground(x: number, z: number) { return this.terrain(x, z) + (this.road.has(x, z) ? 0 : CURB); }
   private key(i: number, j: number) { return (i + 512) * 1024 + j + 512; }
-  private add(s: any) { s.id = this.n++; const c = this.cell; for (let i = Math.floor(s.x0 / c); i <= Math.floor(s.x1 / c); i++) for (let j = Math.floor(s.z0 / c); j <= Math.floor(s.z1 / c); j++) { const k = this.key(i, j); let a = this.grid.get(k); if (!a) this.grid.set(k, (a = [])); a.push(s); } }
+  private add(s: any) { s.id = this.n++; s.o = this.owner; let own = this.own.get(s.o); if (!own) this.own.set(s.o, (own = [])); const c = this.cell; for (let i = Math.floor(s.x0 / c); i <= Math.floor(s.x1 / c); i++) for (let j = Math.floor(s.z0 / c); j <= Math.floor(s.z1 / c); j++) { const k = this.key(i, j); let a = this.grid.get(k); if (!a) this.grid.set(k, (a = [])); if (a.at(-1)?.o !== s.o) own.push(k); a.push(s); } }
   /** Wasserfläche: für die Katze in jeder Höhe gesperrt */
   water(rings: number[][]) { this.poly(rings, -1, 99, 2); }
   poly(rings: number[][], b: number, t: number, f = 0) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const r = rings[0]; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); z0 = Math.min(z0, r[i + 1]); z1 = Math.max(z1, r[i + 1]); } this.add({ k: 'poly', f, rings, b, t, x0, x1, z0, z1 }); }
@@ -30,7 +36,7 @@ export class Collision {
   box(x: number, z: number, hx: number, hz: number, a: number, b: number, t: number, f = 0) { const c = Math.cos(a), s = Math.sin(a), ex = Math.abs(hx * c) + Math.abs(hz * s), ez = Math.abs(hx * s) + Math.abs(hz * c); this.add({ k: 'box', f, x, z, hx, hz, c, s, b, t, x0: x - ex, x1: x + ex, z0: z - ez, z1: z + ez }); }
   cyl(x: number, z: number, r: number, b: number, t: number) { this.add({ k: 'cyl', x, z, r, b, t, x0: x - r, x1: x + r, z0: z - r, z1: z + r }); }
   private each(x: number, z: number, r: number, f: (s: Shape) => void) {
-    this.stamp++; const c = this.cell; for (let i = Math.floor((x - r) / c); i <= Math.floor((x + r) / c); i++) for (let j = Math.floor((z - r) / c); j <= Math.floor((z + r) / c); j++) { const a = this.grid.get(this.key(i, j)); if (a) for (const s of a) if (x + r >= s.x0 && x - r <= s.x1 && z + r >= s.z0 && z - r <= s.z1 && this.seen[s.id] !== this.stamp) { this.seen[s.id] = this.stamp; f(s); } }
+    this.stamp++; const c = this.cell; for (let i = Math.floor((x - r) / c); i <= Math.floor((x + r) / c); i++) for (let j = Math.floor((z - r) / c); j <= Math.floor((z + r) / c); j++) { const a = this.grid.get(this.key(i, j)); if (a) for (const s of a) if (x + r >= s.x0 && x - r <= s.x1 && z + r >= s.z0 && z - r <= s.z1 && s.st !== this.stamp) { s.st = this.stamp; f(s); } }
   }
   private dist(s: Shape, x: number, z: number, out: [number, number]): number { // Abstand (negativ innen), out = Richtung nach außen
     if (s.k === 'cyl') { const dx = x - s.x, dz = z - s.z, d = Math.hypot(dx, dz) || 1e-6; out[0] = dx / d; out[1] = dz / d; return d - s.r; }

@@ -1,9 +1,9 @@
 import './style.css';
-import { buildCity } from './world/city';
+import { City } from './world/city';
+import { Cat, START } from './cat/cat';
 import { wind } from './world/trees';
 import { Quality, View } from './render';
 import { CatRig } from './cat/rig';
-import { Cat } from './cat/cat';
 import { boneIndex } from './cat/model';
 import { CamRig } from './camera';
 import { Input } from './input';
@@ -12,7 +12,7 @@ const $ = (id: string) => document.getElementById(id)!, debug = location.search.
 async function main() {
   initLang();
   await new Promise((r) => setTimeout(r, 30));
-  const view = new View($('c') as HTMLCanvasElement), city = await buildCity(view.r.capabilities.getMaxAnisotropy()); view.scene.add(city.group);
+  const view = new View($('c') as HTMLCanvasElement), city = new City(view.r.capabilities.getMaxAnisotropy()); view.scene.add(city.group); await city.ready(START.x, START.z, 90);
   const rig = new CatRig(city.col), cat = new Cat(city.col, rig), cam = new CamRig(view.cam, city.col, cat), input = new Input($('c')); view.scene.add(rig.group);
   let playing = false, time = 0, streetT = 0, street = '', showT = 0;
   const home = () => { cat.reset(); cam.reset(); input.toggleSneak(false); }, menu = (open: boolean) => { playing = !open; input.enabled = !open; input.release(); $('menu').hidden = !open; $('ui').hidden = open; $('bHome').hidden = false; };
@@ -26,7 +26,7 @@ async function main() {
   const nameAt = (x: number, z: number) => { let b = 9, n = ''; for (const s of city.streets) for (let i = 2; i < s.p.length; i += 2) { const ax = s.p[i - 2], az = s.p[i - 1], ex = s.p[i] - ax, ez = s.p[i + 1] - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), d = Math.hypot(x - ax - ex * t, z - az - ez * t); if (d < b) { b = d; n = s.name; } } return n; };
   /** ein Simulationsschritt; getrennt vom Zeichnen, damit Tests ihn aufrufen können */
   const step = (dt: number, m: { x: number; y: number; jump: boolean; sneak: boolean; lx: number; ly: number }) => { time += dt; wind.value = time; cam.look(m.lx, m.ly); const n = Math.ceil(dt / 0.021); for (let i = 0; i < n; i++) cat.update(dt / n, { ...m, jump: m.jump && !i }, cam.yaw, cam, cam.fp); cam.update(dt); rig.group.visible = !cam.tooClose; };
-  const draw = () => { city.grass.update(cat.x, cat.z); rig.setShells(view.q === 2 ? 7 : view.q === 1 ? 5 : 3); view.render(city, cat.x, cat.z); };
+  const draw = () => { city.update(cat.x, cat.z, playing ? 3 : 8); city.grass.update(cat.x, cat.z); rig.setShells(view.q === 2 ? 7 : view.q === 1 ? 5 : 3); view.render(city, cat.x, cat.z); };
   let last = performance.now(), fa = 0, fn = 0; const g = { pause: false };
   const frame = (now: number) => {
     requestAnimationFrame(frame); const raw = (now - last) / 1000, dt = Math.min(raw, 0.06); last = now; if (g.pause) return;

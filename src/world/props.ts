@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Geo, L, rgb, WHITE } from './geo';
 import { Def, playDefs } from './playground';
-import { Field } from './field';
+import { Field, Item, Kit } from './field';
 import { Collision, CURB } from '../collision';
 const G = rgb('#3a4038'), IRON = rgb('#2f3331'), RED = rgb('#b3261c'), YEL = rgb('#f0b81c'), WOOD = rgb('#a8743f'), ALU = rgb('#a5aaac');
 const defs: Record<string, Def> = {
@@ -18,8 +18,10 @@ const defs: Record<string, Def> = {
   meter: { b: (g) => { g.box([0, 0, 0], 0, -0.16, 0.16, 0, 1.5, -0.12, 0.12, L.plain, rgb('#4b5a66')); g.box([0, 1.05, 0.12], 0, -0.11, 0.11, 0, 0.3, 0, 0.01, L.glass, WHITE); }, c: (c, x, z, a) => c.box(x, z, 0.16, 0.12, a, 0, CURB + 1.5), max: 70 },
   fountain: { b: (g) => { g.tube([0, 0, 0], [0, 0.8, 0], 0.16, 0.12, 12, L.concrete, WHITE); g.tube([0, 0.8, 0], [0, 0.92, 0], 0.16, 0.26, 12, L.concrete, WHITE, true); }, c: (c, x, z) => c.cyl(x, z, 0.2, 0, CURB + 0.92), max: 70 },
 };
-export function buildProps(map: any, col: Collision, mat: THREE.Material) {
-  const by: Record<string, { m: THREE.Matrix4 }[]> = {}, up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
+export function propKit(mat: THREE.Material): Kit {
+  const F: Record<string, Field> = {}; for (const k in defs) { const g = new Geo(); defs[k].b(g); F[k] = new Field([{ geo: g.build(), mat, max: defs[k].max ?? 130 }], k === 'lamp' ? 3 : defs[k].r ?? 1.3, k === 'lamp' ? 2.4 : 0.6, 22); }
+  return { fields: Object.values(F), place(map, col: Collision, key) {
+  const by: Record<string, Item[]> = {}, up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
   for (const [k, x, z, a] of map.props) { const X = x / 100, Z = z / 100; (by[k] ??= []).push({ m: new THREE.Matrix4().compose(new THREE.Vector3(X, col.ground(X, Z), Z), new THREE.Quaternion().setFromAxisAngle(up, a), one) }); defs[k].c(col, X, Z, a); }
-  return Object.entries(by).map(([k, it]) => { const g = new Geo(); defs[k].b(g); return new Field([{ geo: g.build(), mat, max: defs[k].max ?? 130 }], it, k === 'lamp' ? 3 : defs[k].r ?? 1.3, k === 'lamp' ? 2.4 : 0.6, 22); });
+  for (const k in by) F[k].add(key, by[k]); } };
 }

@@ -5,7 +5,7 @@ import fs from 'node:fs'; fs.mkdirSync('shots', { recursive: true });
 const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 640, height: 360 } }); p.on('pageerror', (e) => console.log('ERR', e.message));
 await p.goto(process.env.URL || 'http://localhost:5173/?debug'); await p.waitForFunction(() => window.__g, null, { timeout: 90000 });
 const r = await p.evaluate(async () => {
-  const g = __g; g.pause = true; const c = g.cat, col = g.city.col, out = [], shots = {}; const map = (await import('/src/data/map.json')).default;
+  const g = __g; g.pause = true; const c = g.cat, col = g.city.col, out = [], shots = {}; const map = await __g.city.loadAll();
   const at = (x, z, yaw) => { c.reset(); Object.assign(c, { x, z, yaw, v: 0 }); c.y = c.vis = col.support(x, z, 0.3); g.cam.yaw = yaw; g.rig.first = true; }, run = (n, m = {}) => { for (let i = 0; i < n; i++) g.step(1 / 60, { x: 0, y: 0, lx: 0, ly: 0, ...m, jump: m.jump && i === 0 }); };
   const snap = (n, dx, dy, dz, f = 45) => { g.shot([c.x + dx, c.vis + dy, c.z + dz], [c.x, c.vis + 0.2, c.z], f); shots[n] = g.view.r.domElement.toDataURL('image/jpeg', 0.9); };
   const rep = (n) => out.push(`${n}: x=${c.x.toFixed(2)} z=${c.z.toFixed(2)} y=${c.y.toFixed(2)} ${c.mode}`);

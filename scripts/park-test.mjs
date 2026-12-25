@@ -5,7 +5,7 @@ const what = process.argv[2] || 'orte', seed = +(process.argv[3] || 7);
 const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 320, height: 180 } }); p.on('pageerror', (e) => console.log('ERR', e.message));
 await p.goto(process.env.URL || 'http://localhost:5173/?debug'); await p.waitForFunction(() => window.__g, null, { timeout: 90000 });
 console.log((await p.evaluate(async ([what, seed]) => {
-  const g = __g; g.pause = true; const c = g.cat, col = g.city.col, out = [], map = (await import('/src/data/map.json')).default; let s = seed * 7919; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const g = __g; g.pause = true; const c = g.cat, col = g.city.col, out = [], map = await __g.city.loadAll(); let s = seed * 7919; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
   const at = (x, z, yaw) => { c.reset(); Object.assign(c, { x, z, yaw, v: 0 }); c.y = c.vis = col.support(x, z, 0.3); g.cam.yaw = yaw; g.rig.first = true; };
   let maxY = 0; const run = (n, m = {}) => { maxY = 0; for (let i = 0; i < n; i++) { g.step(1 / 60, { x: 0, y: 0, lx: 0, ly: 0, ...m, jump: m.jump && i === (m.at || 0) }); maxY = Math.max(maxY, c.y); } };
   const wet = []; col.grid.forEach((a) => a.forEach((q) => { if (q.f === 2 && !wet.includes(q)) wet.push(q); })); const inP = (rs, x, z) => { let q = false; for (const r of rs) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) q = !q; return q; };

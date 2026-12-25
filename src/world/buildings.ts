@@ -1,4 +1,4 @@
-import { Geo, L, RGB, rgb, Tiles, V3, WHITE } from './geo';
+import { Geo, L, RGB, rgb, V3, WHITE } from './geo';
 import { hash2, lerp } from '../util';
 import type { Collision } from '../collision';
 import { buildHouse24, dressNeighbours } from './house24';
@@ -13,10 +13,9 @@ const ROOF = ['#a5533a', '#96492f', '#b0644a', '#8a4a38', '#7c5a4c'].map(rgb);
 const STONE = rgb('#b9b0a0'), WHITEW = rgb('#efe9dc');
 const mul = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
 
-export function buildBuildings(list: BData[], col: Collision, T: Tiles) {
-  for (const b of list) {
+export function* buildBuildings(list: BData[], col: Collision, g: Geo) {
+  for (const b of list) { yield;
     const rings = b.p.map((r) => r.map((v) => v / 100)), H = b.h / 100, m = (b.m ?? 0) / 100, r0 = rings[0];
-    const g = T.at(r0[0], r0[1]);
     col.poly(rings, m, b.rf ? H + 0.4 : H);
     const seed = b.r, pick = (a: RGB[]) => a[Math.floor(seed * 997) % a.length];
     let tint = b.col ? rgb(b.col) : pick(b.s === 0 ? HIST : b.s === 1 ? MOD : b.s === 2 ? OFF : SHED);

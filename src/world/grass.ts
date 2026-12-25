@@ -15,6 +15,8 @@ export class Grass {
     this.mesh = new THREE.InstancedMesh(g, m, this.max); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.castShadow = false; this.mesh.count = 0;
     this.flowers = new THREE.InstancedMesh(flowerGeo(), bladeMat(), 700); this.flowers.frustumCulled = false; this.flowers.count = 0; this.flowers.setColorAt(0, FC[0]);
   }
+  /** nach dem Nachladen einer Kachel neu verteilen */
+  refresh() { this.lx = 1e9; }
   update(x: number, z: number) {
     if (Math.hypot(x - this.lx, z - this.lz) < 1) return; const fm = this.flowers.instanceMatrix.array as Float32Array; let f = 0; this.lx = x; this.lz = z; const s = this.step, a = this.mesh.instanceMatrix.array as Float32Array; let n = 0;
     for (let i = Math.floor((x - this.R) / s); i <= (x + this.R) / s && n < this.max; i++) for (let j = Math.floor((z - this.R) / s); j <= (z + this.R) / s && n < this.max; j++) {

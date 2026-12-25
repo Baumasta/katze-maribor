@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { Geo, L, rgb, V3, WHITE } from './geo';
-import { Field } from './field';
+import { Field, Kit } from './field';
 import { Collision, CURB } from '../collision';
-import { rng } from '../util';
+import { hash2, rng } from '../util';
 export const wind = { value: 0 };
 
 export function leafTexture(kind: number) {
@@ -35,12 +35,10 @@ export function crown(tips: V3[], cen: V3, per: number, size: number, r: () => n
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); return g;
 }
-export function buildTrees(map: any, col: Collision, mat: THREE.Material) {
-  const fields: Field[] = [], spec = [ { h: 3.4, r0: 0.34, len: 3.0, lv: 3, cards: 3, size: 1.75, bark: '#c9bba8' }, { h: 2.4, r0: 0.13, len: 2.0, lv: 2, cards: 5, size: 1.25, bark: '#f3efe6' }, { h: 1.7, r0: 0.16, len: 1.55, lv: 2, cards: 5, size: 1.1, bark: '#b08d78' } ];
+export function treeKit(mat: THREE.Material): Kit {
+  const fields: Field[][] = [[], [], []], spec = [ { h: 3.4, r0: 0.34, len: 3.0, lv: 3, cards: 3, size: 1.75, bark: '#c9bba8' }, { h: 2.4, r0: 0.13, len: 2.0, lv: 2, cards: 5, size: 1.25, bark: '#f3efe6' }, { h: 1.7, r0: 0.16, len: 1.55, lv: 2, cards: 5, size: 1.1, bark: '#b08d78' } ];
   spec.forEach((s, k) => {
-    const list = map.trees.filter((t: number[]) => t[2] === k); if (!list.length) return;
     for (let variant = 0; variant < (k === 0 ? 2 : 1); variant++) {
-      const sub = list.filter((_: any, i: number) => (k === 0 ? i % 2 === variant : true)); if (!sub.length) continue;
       const r = rng(31 + k * 7 + variant * 13), g = new Geo(), gl = new Geo(), bark = rgb(s.bark), tips: V3[] = [];
       const top: V3 = [(r() - 0.5) * 0.3, s.h, (r() - 0.5) * 0.3];
       g.tube([0, -0.1, 0], [0, 0.35, 0], s.r0 * 1.55, s.r0 * 1.1, 10, L.bark, bark); g.tube([0, 0.35, 0], top, s.r0 * 1.1, s.r0 * 0.8, 10, L.bark, bark); gl.tube([0, -0.1, 0], top, s.r0 * 1.2, s.r0 * 0.8, 5, L.bark, bark);
@@ -51,9 +49,9 @@ export function buildTrees(map: any, col: Collision, mat: THREE.Material) {
       const nb = k === 0 ? 4 : 4; for (let i = 0; i < nb; i++) { const w = (i / nb) * 6.28 + r() * 0.7; grow(top, new THREE.Vector3(Math.cos(w) * (k === 1 ? 0.45 : 0.8), 1, Math.sin(w) * (k === 1 ? 0.45 : 0.8)).normalize(), s.len, s.r0 * 0.6, s.lv - 1); } grow(top, new THREE.Vector3(0.05, 1, 0).normalize(), s.len * 1.15, s.r0 * 0.65, s.lv - 1);
       let mx = -1e9, mn = 1e9; for (const t of tips) { mx = Math.max(mx, t[1]); mn = Math.min(mn, t[1]); } const cen: V3 = [0, (mx + mn) / 2, 0];
       const lm = leafMat(leafTexture(k)), hi = crown(tips, cen, s.cards, s.size, r), few = tips.filter((_, i) => i % 3 === 0), lo = crown(few, cen, 2, s.size * 2.1, r), far = crown(tips.filter((_, i) => i % 7 === 0), cen, 1, s.size * 3.3, r), gf = new Geo(); gf.tube([0, -0.1, 0], [0, s.h * 1.5, 0], s.r0 * 1.2, s.r0 * 0.6, 3, L.bark, bark);
-      const items = sub.map((t: number[], i: number) => { const sc = t[3] / 100, x = t[0] / 100, z = t[1] / 100; col.cyl(x, z, s.r0 * sc * 1.2, 0, s.h * sc); return { m: new THREE.Matrix4().compose(new THREE.Vector3(x, CURB, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 2.4), new THREE.Vector3(sc, sc * (0.92 + ((i * 7) % 5) * 0.04), sc)) }; });
-      fields.push(new Field([{ geo: g.build(), mat, max: 48 }, { geo: hi, mat: lm.m, max: 48, depth: lm.d }, { geo: gl.build(), mat, max: 110, cast: false }, { geo: lo, mat: lm.m, max: 110, cast: false }, { geo: gf.build(), mat, max: 340, cast: false }, { geo: far, mat: lm.m, max: 340, cast: false }], items, 7.5, 5));
+      fields[k].push(new Field([{ geo: g.build(), mat, max: 48 }, { geo: hi, mat: lm.m, max: 48, depth: lm.d }, { geo: gl.build(), mat, max: 110, cast: false }, { geo: lo, mat: lm.m, max: 110, cast: false }, { geo: gf.build(), mat, max: 340, cast: false }, { geo: far, mat: lm.m, max: 340, cast: false }], 7.5, 5));
     }
   });
-  void WHITE; return fields;
+  void WHITE; const up = new THREE.Vector3(0, 1, 0);
+  return { fields: fields.flat(), place(map, col: Collision, key) { fields.forEach((fs, k) => fs.forEach((f, v) => f.add(key, (map.trees as number[][]).filter((t) => t[2] === k && (fs.length < 2 || (hash2(t[0], t[1]) > 0.5 ? 1 : 0) === v)).map((t) => { const s = spec[k], sc = t[3] / 100, x = t[0] / 100, z = t[1] / 100, h = hash2(t[1], t[0]); col.cyl(x, z, s.r0 * sc * 1.2, 0, s.h * sc); return { m: new THREE.Matrix4().compose(new THREE.Vector3(x, CURB, z), new THREE.Quaternion().setFromAxisAngle(up, h * 60), new THREE.Vector3(sc, sc * (0.92 + ((h * 97) % 1) * 0.16), sc)) }; })))); } };
 }

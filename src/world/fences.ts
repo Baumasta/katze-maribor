@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Geo, L, rgb, WHITE } from './geo';
-import { Field, Lod } from './field';
+import { Field, Item, Kit, Lod } from './field';
 import { Collision, CURB } from '../collision';
 import { hash2 } from '../util';
 const P = 1.6, W = WHITE, HW: Record<string, number> = { hedge: 0.32, wall: 0.16, sockel: 0.1, metal: 0.035, mesh: 0.035, wood: 0.04 };
@@ -32,28 +32,32 @@ const far: Record<string, (g: Geo) => void> = {
   wall: near.wall, hedge: (g) => hedge(g, 1),
 };
 const TINTS: Record<string, string[]> = { metal: ['#23302a', '#262829', '#4a4f50', '#e6e4dc', '#2c4436'], wood: ['#a9794c', '#8b6a4c', '#e8e3d6', '#6d5138', '#b48d62'], hedge: ['#ffffff', '#e2efc8', '#d4e2d0'] };
-export function buildFences(map: any, col: Collision, mat: THREE.Material): Field[] {
+export function fenceKit(mat: THREE.Material): Kit {
   const net = netMaterial(), ng = new THREE.PlaneGeometry(P, 0.95); ng.translate(P / 2, 0.5, 0); { const u = ng.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 22, u.getY(i) * 13); }
-  const by: Record<string, { m: THREE.Matrix4; c?: THREE.Color }[]> = {}, up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion();
-  map.walls.forEach((w: any[], id: number) => { const [k, hc, ...p] = w, h = hc / 100, y = CURB - 0.03, tl = TINTS[k], tint = tl && new THREE.Color(tl[Math.floor(hash2(Math.floor(p[0] / 1500), Math.floor(p[1] / 1500)) * tl.length)]);
+  const F: Record<string, Field> = {}; for (const k in near) {
+    const g = new Geo(); near[k](g); const lods: Lod[] = [];
+    if (k === 'mesh') { const g2 = new Geo(); g2.tube([0, 0, 0], [0, 1.03, 0], 0.028, 0.028, 3, L.plain, rgb('#5a6b5e')); lods.push({ geo: g.build(), mat, max: 30 }, { geo: ng, mat: net, max: 30, cast: false }, { geo: g2.build(), mat, max: 110, cast: false }, { geo: ng, mat: net, max: 110, cast: false }); }
+    else { const f = new Geo(); far[k](f); lods.push({ geo: g.build(), mat, max: 26, tint: true }, { geo: f.build(), mat, max: k === 'hedge' || k === 'wall' ? 220 : 130, cast: false, tint: true }); }
+    F[k] = new Field(lods, 1.4, 0.6, 20);
+  }
+  return { fields: Object.values(F), place(map, col: Collision, key) {
+  const by: Record<string, Item[]> = {}, up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion();
+  map.walls.forEach((w: any[]) => { const id = w[2] * 0.01, [k, hc, ...p] = w, h = hc / 100, y = CURB - 0.03, tl = TINTS[k], tint = tl && new THREE.Color(tl[Math.floor(hash2(Math.floor(p[0] / 1500), Math.floor(p[1] / 1500)) * tl.length)]);
     for (let i = 2; i < p.length; i += 2) {
       const ax = p[i - 2] / 100, az = p[i - 1] / 100, bx = p[i] / 100, bz = p[i + 1] / 100, l = Math.hypot(bx - ax, bz - az); if (l < 0.1) continue; const a = Math.atan2(-(bz - az), bx - ax), n = Math.max(1, Math.round(l / P)), s = l / n / P; q.setFromAxisAngle(up, a);
       for (let j = 0; j < n; j++) (by[k] ??= []).push({ m: new THREE.Matrix4().compose(new THREE.Vector3(ax + ((bx - ax) * j) / n, y, az + ((bz - az) * j) / n), q, new THREE.Vector3(s, k === 'hedge' ? h * (0.96 + hash2(id, i + j) * 0.09) : h, 1)), c: tint });
       const m = Math.ceil(l / 7); for (let j = 0; j < m; j++) { const t = (j + 0.5) / m; col.box(ax + (bx - ax) * t, az + (bz - az) * t, l / m / 2, HW[k], a, 0, y + h, k === 'hedge' || k === 'wall' ? 0 : 1); }
     } });
-  return Object.entries(by).map(([k, it]) => {
-    const g = new Geo(); near[k](g); const lods: Lod[] = [];
-    if (k === 'mesh') { const g2 = new Geo(); g2.tube([0, 0, 0], [0, 1.03, 0], 0.028, 0.028, 3, L.plain, rgb('#5a6b5e')); lods.push({ geo: g.build(), mat, max: 30 }, { geo: ng, mat: net, max: 30, cast: false }, { geo: g2.build(), mat, max: 110, cast: false }, { geo: ng, mat: net, max: 110, cast: false }); }
-    else { const f = new Geo(); far[k](f); lods.push({ geo: g.build(), mat, max: 26, tint: true }, { geo: f.build(), mat, max: k === 'hedge' || k === 'wall' ? 220 : 130, cast: false, tint: true }); }
-    return new Field(lods, it, 1.4, 0.6, 20);
-  });
+  for (const k in by) F[k].add(key, by[k]); } };
 }
 /** Offen stehende Gartentore: Pfosten beiderseits, Flügel nach innen geschwenkt */
-export function buildGates(map: any, col: Collision, mat: THREE.Material): Field[] {
+export function gateKit(mat: THREE.Material): Kit {
+  const fields = [0, 1].map((wood) => { const mk = (n: number) => { const g = new Geo(), l = wood ? L.wood : L.plain, c = rgb(wood ? '#9c7450' : '#2b302d'); for (const s of [-1, 1]) { g.box([s, 0, 0], 0, -0.09, 0.09, 0, 1.08, -0.09, 0.09, wood ? L.wood : L.concrete, rgb(wood ? '#7f5d40' : '#d9d2c2'), 1.2); g.box([s, 0, 0], 0, -0.12, 0.12, 1.08, 1.12, -0.12, 0.12, L.concrete, rgb('#c9c2b4')); } for (const y of [0.12, 0.84]) g.box([-0.93, 0, 0], 0, -0.02, 0.02, y, y + 0.05, 0.05, 1.6, l, c, 1, false); for (let i = 0; i < n; i++) { const z = 0.08 + (i * 1.5) / (n - 1); if (wood) g.box([-0.93, 0, 0], 0, 0.02, 0.045, 0.06, 0.95, z - 0.055, z + 0.055, l, c, 1.1, false); else g.tube([-0.93, 0.06, z], [-0.93, 0.98, z], 0.014, 0.012, 4, l, c); } return g.build(); };
+    return new Field([{ geo: mk(12), mat, max: 28 }, { geo: mk(5), mat, max: 120, cast: false }], 1.8, 0.6, 20); });
+  return { fields, place(map, col: Collision, key) {
   const kinds: { m: THREE.Matrix4; c?: THREE.Color }[][] = [[], []], up = new THREE.Vector3(0, 1, 0);
   for (const [gx, gz, a, hf, hh, wood] of map.gates) { const x = gx / 100, z = gz / 100, w = hf / 100, h = hh / 100, X = Math.cos(a), Z = -Math.sin(a);
     kinds[wood].push({ m: new THREE.Matrix4().compose(new THREE.Vector3(x, CURB - 0.02, z), new THREE.Quaternion().setFromAxisAngle(up, a), new THREE.Vector3(w, h, w)) });
     for (const s of [-1, 1]) col.box(x + X * w * s, z + Z * w * s, 0.07, 0.07, a, 0, CURB + h * 1.1); const o = w * 0.93, sx = Math.sin(a), sz = Math.cos(a); col.box(x - X * o + sx * w * 0.8, z - Z * o + sz * w * 0.8, 0.03, w * 0.78, a, 0, CURB + h * 0.95, 1); }
-  return kinds.flatMap((it, wood) => { if (!it.length) return []; const mk = (n: number) => { const g = new Geo(), l = wood ? L.wood : L.plain, c = rgb(wood ? '#9c7450' : '#2b302d'); for (const s of [-1, 1]) { g.box([s, 0, 0], 0, -0.09, 0.09, 0, 1.08, -0.09, 0.09, wood ? L.wood : L.concrete, rgb(wood ? '#7f5d40' : '#d9d2c2'), 1.2); g.box([s, 0, 0], 0, -0.12, 0.12, 1.08, 1.12, -0.12, 0.12, L.concrete, rgb('#c9c2b4')); } for (const y of [0.12, 0.84]) g.box([-0.93, 0, 0], 0, -0.02, 0.02, y, y + 0.05, 0.05, 1.6, l, c, 1, false); for (let i = 0; i < n; i++) { const z = 0.08 + (i * 1.5) / (n - 1); if (wood) g.box([-0.93, 0, 0], 0, 0.02, 0.045, 0.06, 0.95, z - 0.055, z + 0.055, l, c, 1.1, false); else g.tube([-0.93, 0.06, z], [-0.93, 0.98, z], 0.014, 0.012, 4, l, c); } return g.build(); };
-    return [new Field([{ geo: mk(12), mat, max: 28 }, { geo: mk(5), mat, max: 120, cast: false }], it, 1.8, 0.6, 20)]; });
+  kinds.forEach((it, wood) => fields[wood].add(key, it)); } };
 }

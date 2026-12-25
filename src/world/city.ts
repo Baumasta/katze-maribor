@@ -1,31 +1,57 @@
 import * as THREE from 'three';
-import map from '../data/map.json';
+import base from '../data/base.json';
 import { buildTextures, worldMaterial } from './textures';
-import { Geo, Tiles } from './geo';
+import { Geo, L, rgb } from './geo';
 import { buildGround, buildMarks } from './ground';
 import { buildBuildings } from './buildings';
-import { buildTrees } from './trees';
-import { buildCars } from './cars';
-import { buildProps } from './props';
-import { buildFences, buildGates } from './fences';
-import { buildPark } from './park';
+import { treeKit } from './trees';
+import { carKit } from './cars';
+import { propKit } from './props';
+import { fenceKit, gateKit } from './fences';
+import { buildPark, plantKit } from './park';
 import { buildHills, buildSky } from './sky';
 import { Grass } from './grass';
 import { Collision, PolyIndex } from '../collision';
-import { Field } from './field';
+import { Field, Kit } from './field';
 
-export interface City { group: THREE.Group; col: Collision; fields: Field[]; sky: THREE.Mesh; hills: THREE.Mesh; grass: Grass; park: PolyIndex; streets: { name: string; p: number[] }[] }
-const tick = () => new Promise<void>((r) => setTimeout(r));
-export async function buildCity(aniso: number): Promise<City> {
-  const m = map as any, group = new THREE.Group(), col = new Collision();
-  const tex = buildTextures(aniso), mat = worldMaterial(tex); await tick();
-  const ground = new Geo(); buildGround(m, col, ground);
-  const gm = new THREE.Mesh(ground.build(), mat); gm.receiveShadow = true; gm.matrixAutoUpdate = false; group.add(gm); await tick();
-  const marks = new Tiles(120); buildMarks(m, col, marks);
-  const mm = mat.clone(); mm.onBeforeCompile = mat.onBeforeCompile; mm.polygonOffset = true; mm.polygonOffsetFactor = -2; mm.polygonOffsetUnits = -4;
-  group.add(...marks.meshes(mm, false));
-  const T = new Tiles(70); buildBuildings(m.buildings, col, T); const pk = buildPark(m, col, T, mat); group.add(...T.meshes(mat), ...pk.objs); await tick();
-  const fields = [...buildTrees(m, col, mat), ...buildCars(m, col, mat), ...buildProps(m, col, mat), ...buildFences(m, col, mat), ...buildGates(m, col, mat), ...pk.fields]; for (const f of fields) group.add(...f.meshes);
-  const sky = buildSky(), hills = buildHills(), grass = new Grass(col, pk.park); group.add(sky, hills, grass.mesh, grass.flowers);
-  return { group, col, fields, sky, hills, grass, park: pk.park, streets: m.streets.map((s: any[]) => ({ name: s[0], p: s.slice(1) })) };
+/** Jede Kachel ist eine eigene Datei und wird erst geholt, wenn die Katze in ihre Nähe kommt */
+const files = import.meta.glob('../data/tiles/*.json') as Record<string, () => Promise<{ default: any }>>;
+const LISTS = ['buildings', 'trees', 'cars', 'props', 'walls', 'gates', 'plants', 'bridges', 'stairs', 'pitches', 'pav', 'fountains', 'jets', 'dash'];
+const NEAR = 420, FAR = 520; // m: laden / wieder freigeben
+interface Tile { key: string; i: number; j: number; load: () => Promise<any>; state: 0 | 1 | 2 | 3; data?: any; gen?: Generator; objs: THREE.Object3D[] }
+
+/** Stadt aus Kacheln: Laden im Hintergrund, Aufbau in kleinen Häppchen je Bild, Freigabe in der Ferne */
+export class City {
+  group = new THREE.Group(); col = new Collision(base.tile); fields: Field[] = []; sky = buildSky(); hills = buildHills(); grass: Grass; park: PolyIndex; streets: { name: string; p: number[] }[]; base: any = base;
+  tiles: Tile[] = []; private kits: Kit[]; private mat: THREE.Material; private mark: THREE.Material; private keep = false; private wait = 0;
+  constructor(aniso: number) {
+    const mat = (this.mat = worldMaterial(buildTextures(aniso))), mm = (this.mark = mat.clone()); mm.onBeforeCompile = mat.onBeforeCompile; mm.polygonOffset = true; mm.polygonOffsetFactor = -2; mm.polygonOffsetUnits = -4;
+    this.park = new PolyIndex(base.park.map((p) => p.map((r) => r.map((v) => v / 100)))); this.streets = base.streets.map((s: any[]) => ({ name: s[0], p: s.slice(1) }));
+    this.kits = [treeKit(mat), carKit(mat), propKit(mat), fenceKit(mat), gateKit(mat), plantKit(mat)]; this.fields = this.kits.flatMap((k) => k.fields); for (const f of this.fields) this.group.add(...f.meshes);
+    this.grass = new Grass(this.col, this.park); this.group.add(this.sky, this.hills, this.grass.mesh, this.grass.flowers);
+    const [x0, z0, x1, z1] = base.box, g = new Geo(); g.poly([[x0 - 500, z0 - 500, x1 + 500, z0 - 500, x1 + 500, z1 + 500, x0 - 500, z1 + 500]], -0.5, L.grass, rgb('#c8cfae'), 3); this.mesh(g, mat, false, this.group);
+    for (const [f, load] of Object.entries(files)) { const key = f.match(/([-\d]+_[-\d]+)\.json/)![1], [i, j] = key.split('_').map(Number); this.tiles.push({ key, i, j, load, state: 0, objs: [] }); }
+  }
+  private mesh(g: Geo, mat: THREE.Material, cast: boolean, to: THREE.Object3D | THREE.Object3D[]) { if (!g.i.length) return; const o = new THREE.Mesh(g.build(), mat); o.castShadow = cast; o.receiveShadow = true; o.matrixAutoUpdate = false; Array.isArray(to) ? to.push(o) : to.add(o); }
+  private dist(t: Tile, x: number, z: number) { const s = base.tile, dx = Math.max(t.i * s - x, 0, x - (t.i + 1) * s), dz = Math.max(t.j * s - z, 0, z - (t.j + 1) * s); return Math.hypot(dx, dz); }
+  private *build(t: Tile): Generator {
+    const m = t.data, col = this.col, gg = new Geo(), sg = new Geo(), mg = new Geo(); m.ground ??= {}; for (const k of LISTS) m[k] ??= [];
+    yield* buildGround(m, col, gg, t.key, base.tile, t.i, t.j); this.mesh(gg, this.mat, false, t.objs); yield; buildMarks(m, mg); this.mesh(mg, this.mark, false, t.objs); yield;
+    yield* buildBuildings(m.buildings, col, sg); yield; t.objs.push(...buildPark(m, col, sg)); yield; this.mesh(sg, this.mat, true, t.objs); yield;
+    for (const k of this.kits) { k.place(m, col, t.key); yield; }
+  }
+  private done(t: Tile) { t.state = 3; t.gen = undefined; if (!this.keep) t.data = undefined; this.group.add(...t.objs); this.grass.refresh(); }
+  private run(t: Tile, until: number) { this.col.owner = t.key; t.gen ??= this.build(t); while (performance.now() < until) if (t.gen.next().done) { this.done(t); return; } }
+  private fetch(t: Tile) { t.state = 1; this.wait++; return t.load().then((d) => { t.data = structuredClone(d.default); t.state = 2; }, () => { t.state = 0; }).finally(() => this.wait--); }
+  private drop(t: Tile) { for (const o of t.objs) { this.group.remove(o); (o as THREE.Mesh).geometry?.dispose(); } t.objs = []; for (const f of this.fields) f.remove(t.key); this.col.drop(t.key); t.state = 0; t.data = undefined; }
+  /** je Bild: nächste Kachel holen und höchstens ms Millisekunden weiterbauen */
+  update(x: number, z: number, ms = 3) {
+    const until = performance.now() + ms; let next: Tile | undefined, nd = 1e9, job: Tile | undefined, jd = 1e9;
+    for (const t of this.tiles) { const d = this.dist(t, x, z); if (t.state === 0 && d < NEAR && d < nd) { nd = d; next = t; } if (t.state === 2 && (t.gen ? -1 : d) < jd) { jd = t.gen ? -1 : d; job = t; } if (t.state === 3 && d > FAR && !this.keep) this.drop(t); }
+    if (next && this.wait < 3) this.fetch(next); if (job) this.run(job, until);
+  }
+  /** alles im Umkreis sofort fertigstellen (Start, Tests) */
+  async ready(x: number, z: number, r: number) { await Promise.all(this.tiles.filter((t) => t.state === 0 && this.dist(t, x, z) < r).map((t) => this.fetch(t))); for (const t of this.tiles) if (t.state === 2 && this.dist(t, x, z) < r) { this.run(t, Infinity); await new Promise((q) => setTimeout(q)); } }
+  /** nur für Tests: ganze Karte laden, behalten und zusammengeführt zurückgeben */
+  async loadAll() { this.keep = true; const all: any = { streets: base.streets }; for (const k of LISTS) all[k] = []; for (const t of this.tiles) if (t.state === 3) this.drop(t); await this.ready(0, 0, 1e9); for (const t of this.tiles) for (const k of LISTS) all[k].push(...(t.data[k] ?? [])); return all; }
 }

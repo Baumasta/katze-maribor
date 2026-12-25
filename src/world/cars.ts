@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { Geo, L, RGB, rgb, V3, WHITE } from './geo';
-import { Field } from './field';
+import { Field, Item, Kit } from './field';
 import { Collision } from '../collision';
-import { rng } from '../util';
+import { hash2 } from '../util';
 interface Kind { len: number; w: number; roof: number; belt: number; hood: number; st: [number, number][]; cab: [number, number][] }
 // st: Stationen der Karosserie (z, Höhe), cab: Glashaus (z, Höhe); vorne = +z
 const KINDS: Kind[] = [
@@ -43,12 +43,14 @@ function build(k: Kind) {
   return { paint: paint.build(), rest: rest.build() };
 }
 const PAINT = ['#d9dadb', '#f2f2ef', '#2a2c2f', '#6e7378', '#8e1f1e', '#24446b', '#b8bcbf', '#3d4a3f', '#c8b48c', '#4d6f8c'];
-export function buildCars(map: any, col: Collision, mat: THREE.Material) {
-  const r = rng(77), by: { m: THREE.Matrix4; c: THREE.Color }[][] = [[], [], []], up = new THREE.Vector3(0, 1, 0);
+export function carKit(mat: THREE.Material): Kit {
+  const fields = KINDS.map((k) => { const g = build(k); return new Field([{ geo: g.paint, mat, max: 190, tint: true }, { geo: g.rest, mat, max: 190, cast: false }], 2.6, 0.7); });
+  return { fields, place(map, col: Collision, key) {
+  const by: Item[][] = [[], [], []], up = new THREE.Vector3(0, 1, 0);
   for (const [x, z, a] of map.cars) {
-    const k = Math.floor(r() * 3), K = KINDS[k], X = x / 100, Z = z / 100; by[k].push({ m: new THREE.Matrix4().compose(new THREE.Vector3(X, 0, Z), new THREE.Quaternion().setFromAxisAngle(up, a), new THREE.Vector3(1, 1, 1)), c: new THREE.Color(PAINT[Math.floor(r() * PAINT.length)]) });
+    const X = x / 100, Z = z / 100, k = Math.floor(hash2(X, Z) * 3), K = KINDS[k]; by[k].push({ m: new THREE.Matrix4().compose(new THREE.Vector3(X, 0, Z), new THREE.Quaternion().setFromAxisAngle(up, a), new THREE.Vector3(1, 1, 1)), c: new THREE.Color(PAINT[Math.floor(hash2(Z, X) * PAINT.length)]) });
     const off = (o: number): [number, number] => [X + Math.sin(a) * o, Z + Math.cos(a) * o], L2 = K.len / 2, hoodS = K.cab.at(-1)![0], c = off((L2 + hoodS) / 2 - 0.1); // Motorhaube und Kabine
     col.box(c[0], c[1], K.w * 0.94, (L2 - hoodS) / 2, a, 0.1, K.hood); const z0 = -L2 + 0.1, z1 = hoodS - 0.35, d = off((z0 + z1) / 2); col.box(d[0], d[1], K.w * 0.88, (z1 - z0) / 2, a, 0.1, K.roof); const ws = off(hoodS - 0.2); col.box(ws[0], ws[1], K.w * 0.9, 0.16, a, 0.1, K.hood + 0.22);
   }
-  return by.map((it, k) => { const g = build(KINDS[k]); return new Field([{ geo: g.paint, mat, max: 190, tint: true }, { geo: g.rest, mat, max: 190, cast: false }], it, 2.6, 0.7); });
+  by.forEach((it, k) => fields[k].add(key, it)); } };
 }
