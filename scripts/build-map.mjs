@@ -165,7 +165,7 @@ for (const b of list) {
   if (b.custom === 'izum') {
     const over = [rect(-22.6, -10, 0, 10)], body = sub(b.poly, over), part = inter(b.poly, over);
     emit(b, body, 0, b.wall); emit(b, inter(part, [rect(-22.7, -5.2, -14.5, 5.2)]), 0, 3.6, { top: 3.6, glass: 1 }); emit(b, part, 3.6, b.wall);
-  } else if (cut.length && !small && b.wall > 5) { emit(b, sub(b.poly, passPoly), 0, b.wall); emit(b, cut, 3.4, b.wall, { bridge: 1 }); }
+  } else if (cut.length && !small && b.wall > 5) { const i0 = buildings.length; emit(b, sub(b.poly, passPoly), 0, b.wall); emit(b, cut, 3.4, b.wall, { bridge: 1 }); for (let i = i0; i < buildings.length; i++) buildings[i].noRoof = i > i0; if (buildings[i0]) buildings[i0].roofOf = b.poly; }
   else emit(b, b.poly, 0, b.wall);
 }
 const all = list.map((b) => ({ b, rings: fromC(b.poly) })).map((q) => { const xs = q.rings.flat().map((p) => p[0]), zs = q.rings.flat().map((p) => p[1]); return { ...q, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; });
@@ -178,14 +178,14 @@ const outB = buildings.map((q) => {
     const mx = (p[0] + n[0]) / 2, mz = (p[1] + n[1]) / 2, ox = dz / L, oz = -dx / L; // Orientierung -> außen
     const pr = [0.15, 0.5, 0.85].map((s) => hitB(p[0] + dx * s + ox * 0.35, p[1] + dz * s + oz * 0.35, b)).filter((h) => h);
     if (pr.length >= 2) f = Math.min(...pr.map((h) => h.wall)) >= top - 0.4 ? 4 : 1;
-    else if (inPoly(passR, mx + ox * 0.2, mz + oz * 0.2) || (q.bridge && inPoly(all.find((a) => a.b === b).rings, mx + ox * 0.2, mz + oz * 0.2))) f = q.bridge ? 4 : 2;
+    else if (q.bridge ? inPoly(all.find((a) => a.b === b).rings, mx + ox * 0.2, mz + oz * 0.2) : inPoly(passR, mx + ox * 0.2, mz + oz * 0.2)) f = q.bridge ? 4 : 2;
     else if (mainRoads.some((m) => lineDist(mx + ox * 6, mz + oz * 6, m.p) < Math.max(8, lineDist(mx, mz, m.p) - 5) && lineDist(mx, mz, m.p) < 20)) f = 3;
     return f;
   }));
   const o = { p: rings.map((r) => r.flatMap((p) => [cm(p[0]), cm(p[1])])), e: edges.map((e) => e.join('')).join('|'), h: cm(top), n: b.lv, s: b.style, r: +b.r.toFixed(3) };
   if (minH) o.m = cm(minH); if (b.custom) o.c = b.custom; if (q.glass) o.g = 1; if (b.t['building:colour']) o.col = b.t['building:colour']; if (b.t['roof:colour']) o.rc = b.t['roof:colour'];
-  if (b.flat || q.glass) nFlat++; else {
-    const g = tree(grow(rings.map((r) => toC(r)), 0.32))[0]; let sk = null;
+  if (q.noRoof) o.nr = 1; if (b.flat || q.glass || q.noRoof) { nFlat++; if (q.roofOf && b.flat) o.fr = exp(q.roofOf)[0]; } else {
+    const g = tree(grow(q.roofOf ? clean(q.roofOf) : rings.map((r) => toC(r)), 0.32))[0]; let sk = null;
     try { const ring = (r, ccw) => { const a = r.map((p) => [p.X / S, p.Y / S]); if ((Clip.Clipper.Area(r) > 0) !== ccw) a.reverse(); return [...a, a[0]]; }; sk = SkeletonBuilder.buildFromPolygon([ring(g.outer, true), ...g.holes.map((h) => ring(h, false))]); } catch { }
     if (sk) { nSk++; const mx = Math.max(...sk.vertices.map((v) => v[2])); const s = Math.min(b.style === 0 ? 0.75 : 0.6, 5 / mx); o.rv = sk.vertices.flatMap((v) => [cm(v[0]), cm(v[1]), cm(v[2] * s)]); o.rf = sk.polygons; } else nFlat++;
   }

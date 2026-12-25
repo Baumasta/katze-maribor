@@ -1,0 +1,37 @@
+import './style.css';
+import { buildCity } from './world/city';
+import { wind } from './world/trees';
+import { Quality, View } from './render';
+import { CatRig } from './cat/rig';
+import { Cat } from './cat/cat';
+import { boneIndex } from './cat/model';
+import { CamRig } from './camera';
+import { Input } from './input';
+const $ = (id: string) => document.getElementById(id)!, debug = location.search.includes('debug');
+async function main() {
+  await new Promise((r) => setTimeout(r, 30));
+  const view = new View($('c') as HTMLCanvasElement), city = await buildCity(view.r.capabilities.getMaxAnisotropy()); view.scene.add(city.group);
+  const rig = new CatRig(city.col), cat = new Cat(city.col, rig), cam = new CamRig(view.cam, city.col, cat), input = new Input($('c')); view.scene.add(rig.group);
+  let playing = false, time = 0, streetT = 0, street = '', showT = 0;
+  const home = () => { cat.reset(); cam.reset(); input.toggleSneak(false); }, menu = (open: boolean) => { playing = !open; input.enabled = !open; input.release(); $('menu').hidden = !open; $('ui').hidden = open; $('bHome').hidden = false; };
+  input.onHome = home; input.onMenu = () => menu(playing); input.onCam = () => { cam.toggle(); $('bCam').classList.toggle('on', cam.fp); };
+  $('bPlay').onclick = () => { $('bPlay').textContent = 'Weiterspielen'; menu(false); if (matchMedia('(pointer:coarse)').matches) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); };
+  $('bHome').onclick = () => { home(); menu(false); };
+  const setQ = (v: string) => { view.auto = v === 'auto'; view.setQuality(v === 'auto' ? 2 : (+v as Quality)); try { localStorage.q = v; } catch { /* privat */ } }, oq = $('oQ') as HTMLSelectElement; let saved = 'auto'; try { saved = localStorage.q || 'auto'; } catch { /* privat */ } oq.value = saved; setQ(saved); oq.onchange = () => setQ(oq.value);
+  ($('oFps') as HTMLInputElement).onchange = (e) => ($('fps').hidden = !(e.target as HTMLInputElement).checked);
+  const say = (s: string) => { $('street').textContent = s; $('street').style.opacity = '1'; showT = 3; };
+  const nameAt = (x: number, z: number) => { let b = 9, n = ''; for (const s of city.streets) for (let i = 2; i < s.p.length; i += 2) { const ax = s.p[i - 2], az = s.p[i - 1], ex = s.p[i] - ax, ez = s.p[i + 1] - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), d = Math.hypot(x - ax - ex * t, z - az - ez * t); if (d < b) { b = d; n = s.name; } } return n; };
+  /** ein Simulationsschritt; getrennt vom Zeichnen, damit Tests ihn aufrufen können */
+  const step = (dt: number, m: { x: number; y: number; jump: boolean; sneak: boolean; lx: number; ly: number }) => { time += dt; wind.value = time; cam.look(m.lx, m.ly); const n = Math.ceil(dt / 0.021); for (let i = 0; i < n; i++) cat.update(dt / n, { ...m, jump: m.jump && !i }, cam.yaw, cam, cam.fp); cam.update(dt); rig.group.visible = !cam.tooClose; };
+  const draw = () => { city.grass.update(cat.x, cat.z); rig.setShells(view.q === 2 ? 7 : view.q === 1 ? 5 : 3); view.render(city, cat.x, cat.z); };
+  let last = performance.now(), fa = 0, fn = 0; const g = { pause: false };
+  const frame = (now: number) => {
+    requestAnimationFrame(frame); const raw = (now - last) / 1000, dt = Math.min(raw, 0.06); last = now; if (g.pause) return;
+    const m = input.poll(); step(dt, playing ? m : { x: 0, y: 0, jump: false, sneak: false, lx: 0, ly: 0 }); draw(); if (playing) view.adapt(raw);
+    if ((streetT -= dt) < 0) { streetT = 0.6; const n = cat.atEdge ? 'Hier endet das Gebiet' : nameAt(cat.x, cat.z); if (n && n !== street) say((street = n)); } if (showT > 0 && (showT -= dt) <= 0) $('street').style.opacity = '0';
+    fa += raw; if (++fn >= 30) { $('fps').textContent = `${Math.round(fn / fa)} B/s · ${view.r.info.render.calls} Aufrufe · ${Math.round(view.r.info.render.triangles / 1000)}k`; fa = fn = 0; }
+  };
+  $('load').hidden = true; $('btns').hidden = false; requestAnimationFrame(frame);
+  if (debug) (window as any).__g = Object.assign(g, { names: boneIndex, view, city, cat, cam, rig, input, step, draw, menu, shot(p: number[], t: number[], fov = 60) { const c = view.cam; c.fov = fov; c.updateProjectionMatrix(); c.position.set(p[0], p[1], p[2]); c.lookAt(t[0], t[1], t[2]); draw(); return view.r.info.render; } });
+}
+main().catch((e) => { console.error(e); $('load').textContent = 'Fehler beim Laden: ' + e.message; });

@@ -70,10 +70,10 @@ export function buildTextures(maxAniso: number) {
   R(0, 0, SZ, SZ, '#d8d5cd', TINT); done(L.concrete, grain(0.16, 0.2));
   R(0, 0, SZ, SZ, '#23211f'); C.fillStyle = '#4a433c'; for (let x = 20; x < SZ; x += 64) C.fillRect(x, 0, 14, SZ); C.fillRect(0, 240, SZ, 18); done(L.cellar, pl);
   // ---- Boden (1 Kachel = 2 m) ----
-  R(0, 0, SZ, SZ, '#6f6e6d', TINT); for (let i = 0; i < 5000; i++) { const s = 90 + r() * 90; C.fillStyle = `rgba(${s},${s},${s * 0.97},.55)`; C.fillRect(r() * SZ, r() * SZ, 1 + r() * 3, 1 + r() * 3); } done(L.asphalt, grain(0.4, 0.22));
+  R(0, 0, SZ, SZ, '#85827d', TINT); for (let i = 0; i < 5000; i++) { const s = 105 + r() * 70; C.fillStyle = `rgba(${s},${s*0.985},${s * 0.95},.45)`; C.fillRect(r() * SZ, r() * SZ, 1 + r() * 3, 1 + r() * 3); } done(L.asphalt, grain(0.28, 0.2));
   R(0, 0, SZ, SZ, '#8c8780', TINT); { const n = 5, s = SZ / n; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = 165 + r() * 32; C.fillStyle = `rgb(${v},${v * 0.975},${v * 0.93})`; C.fillRect(x * s + 2, y * s + 2, s - 4, s - 4); bevel(x * s + 2, y * s + 2, s - 4, s - 4, 2, 0.22, 0.2); } } done(L.pavers, grain(0.22, 0.16));
   R(0, 0, SZ, SZ, '#a8604e', TINT); for (let i = 0; i < 4000; i++) { const s = 0.7 + r() * 0.6; C.fillStyle = `rgba(${168 * s},${100 * s},${82 * s},.6)`; C.fillRect(r() * SZ, r() * SZ, 1 + r() * 3, 1 + r() * 3); } done(L.redAsphalt, grain(0.3, 0.2));
-  R(0, 0, SZ, SZ, '#5d7536', TINT); for (let i = 0; i < 9000; i++) { const x = r() * SZ, y = r() * SZ, l = 8 + r() * 18, a = r() * 6.28, v = 0.65 + r() * 0.75; C.strokeStyle = `rgba(${95 * v},${128 * v},${50 * v},.75)`; C.lineWidth = 1.5 + r(); for (const [ox, oy] of [[0, 0], [SZ, 0], [0, SZ], [-SZ, 0], [0, -SZ]]) { C.beginPath(); C.moveTo(x + ox, y + oy); C.lineTo(x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l); C.stroke(); } } done(L.grass, grain(0.2, 0.3));
+  R(0, 0, SZ, SZ, '#6b7a48', TINT); for (let i = 0; i < 9000; i++) { const x = r() * SZ, y = r() * SZ, l = 8 + r() * 18, a = r() * 6.28, v = 0.65 + r() * 0.75; C.strokeStyle = `rgba(${112 * v},${132 * v},${72 * v},.75)`; C.lineWidth = 1.5 + r(); for (const [ox, oy] of [[0, 0], [SZ, 0], [0, SZ], [-SZ, 0], [0, -SZ]]) { C.beginPath(); C.moveTo(x + ox, y + oy); C.lineTo(x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l); C.stroke(); } } done(L.grass, grain(0.2, 0.3));
   R(0, 0, SZ, SZ, '#a39478', TINT); for (let i = 0; i < 7000; i++) { const v = 0.65 + r() * 0.65, s = 2 + r() * 6; C.fillStyle = `rgb(${176 * v},${160 * v},${134 * v})`; C.beginPath(); C.ellipse(r() * SZ, r() * SZ, s, s * 0.7, r() * 3, 0, 7); C.fill(); } done(L.gravel, grain(0.2, 0.15));
   R(0, 0, SZ, SZ, '#b9b6b0', TINT); done(L.granite, (x, y) => 1 + (tiny(x, y) - 0.5) * 0.6 + (fine(x, y) - 0.5) * 0.2);
   R(0, 0, SZ, SZ, '#5a4632'); done(L.soil, (x, y) => 1 + (fine(x, y) - 0.5) * 0.7 + (tiny(x, y) - 0.5) * 0.4);
@@ -106,7 +106,8 @@ export function worldMaterial(tex: THREE.DataArrayTexture) {
       .replace('#include <color_fragment>', `
       vec4 tx = texture(uTex, vec3(vUvl.xy, floor(vUvl.z+.5)));
       float tint = smoothstep(.55,.95,tx.a); gGlass = 1.-smoothstep(.05,.45,tx.a);
-      diffuseColor.rgb *= tx.rgb * mix(vec3(1.), vColor.rgb, tint);`)
+      diffuseColor.rgb *= tx.rgb * mix(vec3(1.), vColor.rgb, tint);
+      diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3,.59,.11))), diffuseColor.rgb, .8)*1.06;`)
       .replace('#include <opaque_fragment>', `
       if(gGlass>.01){ vec3 vd = normalize(vWp-cameraPosition), rn = reflect(vd, normalize(vWn)); float fr = .16+.84*pow(1.-abs(dot(vd,normalize(vWn))),4.);
         vec3 sky = mix(vec3(.62,.66,.66), vec3(.36,.55,.80), smoothstep(0.,.6,rn.y)); sky = mix(vec3(.20,.20,.17), sky, smoothstep(-.02,.16,rn.y)); outgoingLight = mix(outgoingLight, sky, fr*gGlass*.85); }
