@@ -1,3 +1,4 @@
+import { Swarm } from './swarm';
 import * as THREE from 'three';
 import type { City } from '../world/city';
 import type { Cat } from '../cat/cat';
@@ -28,6 +29,7 @@ export class Life {
   setInside(on: boolean, holes: [number, number, number, boolean][] | null = null) { this.inside = on; for (const g of this.group.children) if (g !== this.toys.group && g !== this.mice.group && g !== this.fx.points && g !== this.pupils.group) g.visible = !on; this.pupils.setInside(on); this.mice.clear(); this.mice.fixed = on ? holes : null; this.toys.setInside(on); }
   /** Andrang je nach Tageszeit und Wetter */ crowd = 1;
   update(dt: number, cat: Cat, q: number) {
+    Swarm.eye.x = cat.x; Swarm.eye.z = cat.z; Swarm.eye.r = [19, 26, 32, 36][q];
     if (this.inside) { this.city.col.dyn.length = 0; this.people.hand = null; this.pupils.update(dt, cat, 10, 0, 0, [5, 7, 9, 10][q]); this.kidsAt(cat); this.stroke(dt, cat); this.lx = cat.x; this.lz = cat.z; this.mice.update(dt, cat, q); this.fx.update(dt); this.toys.update(dt, cat, q, this.env, 0); return; }
     const k = this.crowd, c = COUNT[q].map((v, i) => Math.round(v * (i === 2 ? 1 : i === 1 ? 0.5 + 0.5 * k : k))), vx = dt > 0 ? (cat.x - this.lx) / dt : 0, vz = dt > 0 ? (cat.z - this.lz) / dt : 0, jump = Math.hypot(vx, vz) > 14; this.lx = cat.x; this.lz = cat.z;
     for (const p of this.ponds) { p.density = [0.5, 0.8, 1, 1][q]; p.group.position.y = p.pond.y; p.update(dt, cat.x, cat.z, cat.y - p.pond.y, cat.v, cat.swim); }

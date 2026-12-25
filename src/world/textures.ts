@@ -128,7 +128,7 @@ const RECT: [number, number[]][] = [[L.histWin, [166, 120, 180, 300]], [L.histWi
 export function worldMaterial(tex: THREE.DataArrayTexture) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true }), R = new Float32Array(N * 4).fill(-9); for (const [l, [x, y, w, h]] of RECT) R.set([x / SZ, 1 - (y + h) / SZ, (x + w) / SZ, 1 - y / SZ], l * 4); m.defines = { DETAIL: 2 };
   m.onBeforeCompile = (s) => {
-    s.uniforms.uTex = { value: tex }; Object.assign(s.uniforms, { uC: photo.uC, uNR: photo.uN, uG: photo.uG, uS: photo.uS, uPh: photo.uPh, uOld: photo.uOld, uR: { value: R } }); const num = (t: string) => t.replace(/GRASSL/g, L.grass.toFixed(1)).replace(/HEDGEL/g, L.hedge.toFixed(1)).replace(/ASPH/g, String(L.asphalt)).replace(/NL/g, String(N));
+    s.uniforms.uTex = { value: tex }; Object.assign(s.uniforms, { uC: photo.uC, uNR: photo.uN, uG: photo.uG, uS: photo.uS, uPh: photo.uPh, uOld: photo.uOld, uR: { value: R } }); const num = (t: string) => t.replace(/GRASSL/g, L.grass.toFixed(1)).replace(/HEDGEL/g, L.hedge.toFixed(1)).replace(/ROOFA/g, String(L.tiles)).replace(/ROOFB/g, String(L.tiles2)).replace(/ASPH/g, String(L.asphalt)).replace(/NL/g, String(N));
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 uvl; varying vec3 vUvl; varying vec3 vWp; varying vec3 vWn;')
       .replace('#include <project_vertex>', `#include <project_vertex>
       vUvl = uvl; vec4 wpp = vec4(transformed,1.); vec3 wnn = objectNormal;
@@ -137,26 +137,31 @@ export function worldMaterial(tex: THREE.DataArrayTexture) {
       #endif
       vWp = (modelMatrix*wpp).xyz; vWn = mat3(modelMatrix)*wnn;`);
     s.fragmentShader = num(s.fragmentShader.replace('#include <common>', `#include <common>
-uniform sampler2DArray uTex; varying vec3 vUvl; varying vec3 vWp; varying vec3 vWn; float gGlass; float gGlow; float gPud; float gAO; float gSpec; vec3 gNm; float gRev; float gD; vec3 gT; vec3 gB;
+uniform sampler2DArray uTex; varying vec3 vUvl; varying vec3 vWp; varying vec3 vWn; float gGlass; float gGlow; float gPud; float gAO; float gSpec; vec3 gNm; float gRev; float gSun; float gD; vec3 gT; vec3 gB;
 #if DETAIL > 0
 uniform sampler2DArray uC; uniform sampler2DArray uNR; uniform vec4 uG[NL]; uniform vec4 uS[NL]; uniform vec4 uR[NL]; uniform float uPh; uniform vec4 uOld;
 vec2 rot(vec2 p){ return vec2(p.x*.79-p.y*.61,p.x*.61+p.y*.79); }
 #endif`)
       .replace('#include <color_fragment>', `
-      int li = int(floor(mod(vUvl.z,100.)+.5)); float fr0 = mod(vUvl.z,100.)-float(li), hg = fr0>.0005 ? (.4-fr0)*150. : 60.; vec2 tuv = vUvl.xy; gAO = 1.; gSpec = 0.; gNm = vec3(0.); gRev = 1.; gT = vec3(1.,0.,0.); gB = vec3(0.,0.,-1.);
+      int li = int(floor(mod(vUvl.z,100.)+.5)); float fr0 = mod(vUvl.z,100.)-float(li), hg = fr0>.0005 ? (.4-fr0)*150. : 60.; vec2 tuv = vUvl.xy; gAO = 1.; gSpec = 0.; gNm = vec3(0.); gRev = 1.; gSun = 1.; gT = vec3(1.,0.,0.); gB = vec3(0.,0.,-1.);
       vec3 N0 = normalize(vWn), eye = vWp-cameraPosition; gD = length(eye); eye /= gD;
       #if DETAIL > 2
       gD *= .6; // alle Nahbereiche reichen weiter
       #endif
       bool rev = false;
       #if DETAIL > 0
-      vec4 S = uS[li], G = uG[li]; bool flatG = abs(N0.y)>.9; int kind = int(S.y+.5);
+      vec4 S = uS[li], G = uG[li]; int kind = int(S.y+.5); bool flatG = abs(N0.y)>((kind&1)==1||li==ROOFA||li==ROOFB ? .9 : .5); // Boden am Hang von oben projizieren, sonst verschmiert ihn die weiche Normale
+     
       if(!flatG){ gT = normalize(vec3(N0.z,0.,-N0.x)); gB = cross(N0,gT); }
       vec2 dUx = dFdx(vUvl.xy), dUy = dFdy(vUvl.xy); vec3 dPx = dFdx(vWp), dPy = dFdy(vWp);
       if(uR[li].x>-5. && gD<45. && !flatG){ // Fenster liegen in einer Leibung: Blickstrahl bis auf die zurückgesetzte Ebene führen
         vec4 q = uR[li]; vec2 f = fract(vUvl.xy); float vn = max(.12,-dot(eye,N0));
         if(f.x>q.x&&f.x<q.z&&f.y>q.y&&f.y<q.w){ float a=dot(dPx,gT), b=dot(dPx,gB), c=dot(dPy,gT), d=dot(dPy,gB), det=a*d-b*c; if(abs(det)>1e-12){ vec2 uT=(dUx*d-dUy*b)/det, uB=(dUy*a-dUx*c)/det, o=vec2(dot(eye,gT),dot(eye,gB))*(.13*smoothstep(45.,30.,gD))/vn; vec2 g=f+uT*o.x+uB*o.y;
-          if(g.x>q.x&&g.x<q.z&&g.y>q.y&&g.y<q.w){ tuv+=g-f; vec2 mu=vec2(length(uT),length(uB)); float e=min((g.x-q.x)/mu.x,(q.z-g.x)/mu.x), t=(q.w-g.y)/mu.y; gAO*=mix(.62,1.,smoothstep(0.,.10,e))*mix(.45,1.,smoothstep(0.,.28,t)); } else { rev=true; gRev = g.y>q.w ? .42 : g.y<q.y ? .95 : .72; } } } }
+          if(g.x>q.x&&g.x<q.z&&g.y>q.y&&g.y<q.w){ tuv+=g-f; vec2 mu=vec2(length(uT),length(uB)); float e=min((g.x-q.x)/mu.x,(q.z-g.x)/mu.x), t=(q.w-g.y)/mu.y; gAO*=mix(.62,1.,smoothstep(0.,.10,e))*mix(.45,1.,smoothstep(0.,.28,t));
+            #if NUM_DIR_LIGHTS > 0
+            vec3 sl = directionalLights[0].direction*mat3(viewMatrix); float sn = dot(sl,N0); if(sn>.02){ vec2 w = g+(uT*dot(sl,gT)+uB*dot(sl,gB))*min(.17/sn,1.2), ov = max(max(q.xy-w,w-q.zw)/mu,0.); gSun = 1.-.9*smoothstep(0.,.03,max(ov.x,ov.y))*smoothstep(45.,30.,gD); } // Sonnenschatten der Leibung auf Rahmen und Scheibe
+            #endif
+            } else { rev=true; gRev = g.y>q.w ? .42 : g.y<q.y ? .95 : .72; } } } }
       #endif
       vec4 tx = textureGrad(uTex, vec3(tuv, float(li)), dFdx(vUvl.xy), dFdy(vUvl.xy)); if(rev) tx = vec4(.86,.84,.80,1.);
       float tint = smoothstep(.55,.95,tx.a); gGlow = step(50.,vUvl.z); gGlass = 1.-smoothstep(.05,.45,tx.a);
@@ -172,7 +177,7 @@ vec2 rot(vec2 p){ return vec2(p.x*.79-p.y*.61,p.x*.61+p.y*.79); }
         #if DETAIL > 1
         if((kind&2)==2 && gD<90.){ float w = smoothstep(.35,.65,eN(p*.55)); vec2 p2=rot(p)*.83+3.7; ph = mix(ph, textureGrad(uC, vec3(p2,G.w), rot(gx)*.83, rot(gy)*.83).rgb, w); }
         #endif
-        vec3 q = ph*G.rgb; q *= .90+.2*eN(vWp.xz*.13+vWp.y*.09); if((kind&4)==4) q = tx.rgb*mix(vec3(1.),q,tint); tx.rgb = mix(tx.rgb, q, uPh*((kind&4)==4 ? tint : 1.));
+        vec3 q = ph*G.rgb; q *= .90+.2*eN(vWp.xz*.13+vWp.y*.09); if(li==ASPH){ float l = dot(q,vec3(.33)); q *= max(l,.5*l+.115)/max(l,.01); } /* Risse weicher */ if((kind&4)==4) q = tx.rgb*mix(vec3(1.),q,tint); tx.rgb = mix(tx.rgb, q, uPh*((kind&4)==4 ? tint : 1.));
         if(near){ float k = uPh*smoothstep(38.,22.,gD)*(rev?.3:1.); vec2 n = (nr.xy*2.-1.)*S.z*k*((kind&4)==4?tint:1.); if(mesh){ float a=dot(dPx,gT); vec3 bt=normalize(dPx*dUy.x-dPy*dUx.x), tt=normalize(dPx*dUy.y-dPy*dUx.y); if(dot(cross(tt,bt),N0)<0.) tt=-tt; if(dot(tt,tt)>0.&&dot(bt,bt)>0.) gNm = tt*n.x+bt*n.y; } else gNm = gT*n.x+gB*n.y; gAO *= mix(1., nr.a, k*.55); gSpec = S.w*k*(1.-nr.z*.8); }
       }
       #endif
@@ -188,7 +193,7 @@ vec2 rot(vec2 p){ return vec2(p.x*.79-p.y*.61,p.x*.61+p.y*.79); }
       if(uE[0].y>.01){ float upw=smoothstep(.90,.985,vWn.y), lay=float(li), gr=(lay==GRASSL||lay==HEDGEL)?.25:1.; float n=eN(vWp.xz*.42)*.62+eN(vWp.xz*1.9)*.38; gPud=upw*gr*smoothstep(.54,.60,n+(uE[0].y-1.)*.3+(1.-gAO)*.12)*uE[0].y*(1.-uE[0].z); diffuseColor.rgb*=1.-uE[0].y*(.34*max(upw*gr,.35)+.25*gPud)*(1.-gGlass)*(1.-uE[0].z); gSpec+=uE[0].y*.35*upw*gr; gNm*=1.-.9*gPud; }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       normal = normalize(normal + mat3(viewMatrix)*gNm);`)
-      .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= gAO; reflectedLight.directDiffuse *= mix(1.,gAO,.35);
+      .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= gAO; reflectedLight.directDiffuse *= mix(1.,gAO,.35)*gSun;
       #if DETAIL > 0 && NUM_DIR_LIGHTS > 0
       if(gSpec>.01){ vec3 hv = normalize(directionalLights[0].direction+normalize(vViewPosition)); float sh = dot(reflectedLight.directDiffuse,vec3(.33))/max(.02,dot(diffuseColor.rgb,vec3(.33))); reflectedLight.directDiffuse += directionalLights[0].color*gSpec*.22*sh*pow(max(dot(normal,hv),0.),28.); }
       #endif`)

@@ -60,14 +60,12 @@ export class Geo {
     for (const q of flat) this.v([q.x, y, q.y], n, q.x / s, q.y / s, l, col);
     for (const t of tris) { const [a, b, c] = t.map((j) => flat[j]); const up = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) < 0; if (up !== down) this.i.push(k + t[0], k + t[1], k + t[2]); else this.i.push(k + t[0], k + t[2], k + t[1]); }
   }
-  build() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(this.n, (v) => Math.round(v * 127)), 3, true));
-    g.setAttribute('uvl', new THREE.Float32BufferAttribute(this.u, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    g.setIndex(this.p.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1));
-    g.computeBoundingSphere(); g.computeBoundingBox(); return g;
+  build() { const it = this.steps(); for (;;) { const r = it.next(); if (r.done) return r.value; } }
+  /** Netz in kleinen Schritten bauen (Kacheln entstehen während des Spiels) */
+  *steps(): Generator<undefined, THREE.BufferGeometry> {
+    const g = new THREE.BufferGeometry(), F = function* (a: number[]) { const f = new Float32Array(a.length); for (let i = 0; i < a.length; ) { const e = Math.min(a.length, i + 60000); for (; i < e; i++) f[i] = a[i]; yield undefined; } return f; }, n = new Int8Array(this.n.length), N = this.n, P = this.p;
+    g.setAttribute('position', new THREE.BufferAttribute(yield* F(P), 3)); for (let i = 0; i < n.length; i++) n[i] = Math.round(N[i] * 127); yield; g.setAttribute('normal', new THREE.BufferAttribute(n, 3, true)); g.setAttribute('uvl', new THREE.BufferAttribute(yield* F(this.u), 3)); g.setAttribute('color', new THREE.BufferAttribute(yield* F(this.c), 3));
+    const I = this.i, ix = P.length / 3 > 65535 ? new Uint32Array(I.length) : new Uint16Array(I.length); for (let i = 0; i < I.length; i++) ix[i] = I[i]; g.setIndex(new THREE.BufferAttribute(ix, 1)); yield; g.computeBoundingBox(); const b = g.boundingBox!; g.boundingSphere = b.isEmpty() ? new THREE.Sphere() : b.getBoundingSphere(new THREE.Sphere()); return g;
   }
 }
 /** Mehrere Geo-Eimer nach Kacheln, damit außerhalb des Bildes nichts gezeichnet wird */

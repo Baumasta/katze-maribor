@@ -4,7 +4,7 @@
 
 ## Befehle
 - `npm install`, `npm run dev` (Port 5173), `npm run build` (Typprüfung + dist/), `npm run preview`
-- `npm run map` (ca. 50 s) – `maribor-gross.osm` -> `src/data/base.json` + `src/data/tiles/i_j.json` (120-m-Kacheln; Ergebnis ist eingecheckt und wird komplett neu geschrieben; OSM-Datei nie in den Kontext lesen)
+- `npm run map` (ca. 60 s, danach Dev-Server neu starten, sonst liefert Vite alte Kacheln) – `maribor-gross.osm` -> `src/data/base.json` + `src/data/tiles/i_j.json` (120-m-Kacheln; Ergebnis ist eingecheckt und wird komplett neu geschrieben; OSM-Datei nie in den Kontext lesen)
 - Tests, jeweils bei laufendem `npm run dev`, Bilder landen in `shots/` (nicht eingecheckt):
   - `npm run shots cat|game|all` – Laufphasen-Bogen, Pfotenrutschen in mm, Spielansichten mit Oberfläche
   - `node scripts/jumps.mjs` – Sprünge, Wände, Durchfahrt, Kartenrand, 5 min Zufallslauf
@@ -13,6 +13,7 @@
   - `node scripts/leben.mjs <Datei.js>` – führt `async (g, H) => {…}` im Spiel aus (H.at, H.run, H.snap, H.out). Hilfen: `H.go(x,z,yaw,r)` = hingehen und laden, `H.view(name,[x,h,z],[x,h,z],fov)` = Höhen über Gelände. Fertig: `scripts/pruef-hoehen.js` (über 200 Orte: Boden, Pfoten, Figuren, Ausstattung schweben/versinken, `teil=0..3`), `scripts/pruef-gebiet.js` (Zufallsproben im ganzen Gebiet, Teil über `URL=…?debug&teil=0..3`), `scripts/pruef-klettern.js`, `scripts/pruef-innen.js` (Zufallslauf in der Schule, Wege zum Ausgang, `teil=0..2`), `scripts/pruef-portal.js` (Gehsteig – Schulportal – Aula und zurück), `scripts/pruef-tricks.js` (Kombo, Zeitlupe, Zufall), `scripts/pruef-verkehr.js` (Katze im Verkehr, Staus, Überschneidungen)
   - `URL='http://localhost:5173/?debug&name=NAME&q=0..3&nur=pres,platz' node scripts/leben.mjs scripts/vergleich.js` – Vergleichsbilder fester Orte (pres, fassade, schule, platz, lent, park, nass, abend, baum, krone, auto, mensch, katze); `scripts/pruef-klettern.js` kennt `teil=bild|viele|ziele`; `Q=2,0 node scripts/leistung.mjs` = nur diese Stufen
   - `node scripts/oberflaeche.mjs [reise]` – Menüseiten und Knöpfe in drei Handygrößen / alle Schnellreiseziele; `node scripts/leistung.mjs` – Aufrufe, Dreiecke, Speicher je Stufe; `node scripts/ton.mjs` – Klänge offline rechnen, Pegel, `shots/ton.wav`
+  - `scripts/pruef-spiele.js` (`teil=pfoten|ziele|dach|maus|versteck`: alle Aufgaben und Minispiele durchspielen), `scripts/dauer.js` (Speicherverlust), `scripts/rundgang.js` (48 Bilder aus Katzenhöhe, `teil=0..3`, `q`), `scripts/loch.js` (Löcher im Boden von oben, `teil=0..3`), `scripts/kosten.js` (Zeitanteil von Schatten, Laub, Fell … am Bild, `q`, `ort`), `scripts/ruckler.js` (Bildzeiten beim Kachelaufbau); `node scripts/texte.mjs` (abgeschnittene Texte, 4 Displays × 3 Sprachen), `node scripts/speicher.mjs` (Speichern, App-Wechsel, defekter Speicher, Grafikkontextverlust)
   - `node scripts/pruef-wege.mjs` – ohne Browser: keine Büsche, Bänke, Zäune auf Pflaster, Wegen oder vor Türen (nach jedem `npm run map`)
   - `node scripts/city-shots.mjs name:px,py,pz:tx,ty,tz:fov ...` – freie Stadtansichten
 - `?debug` in der URL stellt `window.__g` bereit (cat, cam, city, life, step(), shot(), pause); `await __g.city.loadAll()` lädt für Tests die ganze Karte
@@ -53,14 +54,19 @@
 - `src/cat/model.ts` (Körper als SDF -> Surface Nets, Fell-Shader), `rig.ts` (Gangarten, IK, Posen), `cat.ts` (Bewegung, Sprung, Schwimmen, Klettern `onTree`)
 - `src/camera.ts`, `input.ts`, `render.ts` (Licht, Schatten, automatische Qualität), `main.ts`
 
+- Leistung: `render.ts` senkt die Auflösung nur bei Bedarf (`adapt`), `warm()` übersetzt Shader und lädt Modelle vor dem Start; `Geo.steps()` baut Netze in Häppchen, `city.build` hängt je Bild ein Netz ein. Fellschalen und Katzenschatten nutzen das grobe Netz. `Field`/`Swarm`: `GHOST` = nur Schatten, `nearShade`/`SHADE` = Schatten nur im Nahbereich.
+- `src/world/shade.ts`: Kontaktschatten an Hausfuß, Traufe und Stamm (ein durchsichtiges Netz je Kachel, `FADE` = Sichtweite je Stufe). Sonnenschatten der Fensterleibung: `gSun` in `textures.ts`.
+- Bäche haben Grund und Wasserspiegel (`cg` in `city.ts`); `far.ts` senkt das Ferngelände im geladenen Umkreis ab (`low`). Der Kartenbau meldet am Schluss „ohne Boden m²“ und füllt diese Flächen.
+- Katze: `corner`/`veer` drehen sie aus Innenecken, bewegliche Hindernisse sind kein Sprungziel. `main.ts` merkt den Standort (`katze.ort`, 24 h; im Debug nur mit `&ort`).
+
 ## Regeln
 - Keine Google-Daten/-Bilder, kein CDN, keine API-Schlüssel. „© OpenStreetMap-Mitwirkende“ und „Höhendaten: Copernicus DEM (ESA)“ bleiben sichtbar im Menü.
-- Neue Stadtteile immer über das gemeinsame Weltmaterial und `Tiles`/`Field`, damit die Zahl der Draw Calls klein bleibt (derzeit max. ca. 278 / 1,37 Mio. Dreiecke auf „Hoch“, 308 / 1,65 Mio. auf „Sehr hoch“, 241 / 1,08 Mio. auf „Mittel“, 195 / 0,79 Mio. auf „Niedrig“; Menschen und Verkehr schwanken um einige %).
+- Neue Stadtteile immer über das gemeinsame Weltmaterial und `Tiles`/`Field`, damit die Zahl der Draw Calls klein bleibt (derzeit max. ca. 269 / 1,15 Mio. Dreiecke auf „Hoch“, 281 / 1,29 Mio. auf „Sehr hoch“, 244 / 0,86 Mio. auf „Mittel“, 187 / 0,69 Mio. auf „Niedrig“; Menschen und Verkehr schwanken um einige %).
 - Gangwerte hängen zusammen: Schrittlänge = 0,27 + 0,25·v; duty in `rig.ts` begrenzt den Bodenweg. Nach Änderungen Pfotenrutschen messen (Gehen/Trab max. ca. 2 mm je Bild).
 
 ## Offene Punkte
-- Etappe 1 lief am Pixel 10 Pro mit 60 fps; ab Etappe 2a dort noch nicht gemessen (im Container nur Software-Rendering).
-- Menschen streifen noch selten Hindernisse (unter 0,1 % der Stichproben). Ampeln folgen festen Phasen, Geschäfte haben erfundene Fronten und neutrale Schilder.
+- Pixel 10 Pro nach Etappe 7: Sehr hoch 40 fps, Hoch 60–90 fps. Etappe 8 dort noch nicht gemessen (im Container nur Software-Rendering).
+- Der Bus streift an drei Stellen Schildpfosten (113/63, 222/51, 251/48). Ampeln folgen festen Phasen, Geschäfte haben erfundene Fronten und neutrale Schilder.
 - Hangkanten und Brückenköpfe (`EDGE`, `TOP_S`, `HEAD`), Brückenbauart und -farben, Fenster, Portale, Turmhelme und Farben der Wahrzeichen sind geschätzt; Marktstände und Boote erfunden.
 - Schule: Maße, Teilung, Farben, Vorplatz und Bodenbemalung nach Beschreibung geschätzt, Kinder erfunden.
 - Gebäudedetails abseits von Nr. 22-26, Schule und IZUM sind frei geschätzt; `building:part` nur bei Wahrzeichen. Übrige Klänge sind nachgebildet, Glockentöne und andere Katzen erfunden. Räume hinter den Fenstern sind angedeutet.
