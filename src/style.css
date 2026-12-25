@@ -13,15 +13,29 @@ html,body{margin:0;height:100%;overflow:hidden;background:#b9cfe0;font-family:sy
 #stick{position:absolute;width:130px;height:130px;margin:-65px;border-radius:50%;background:rgba(45,38,30,.22);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4);opacity:.55;left:calc(100px + env(safe-area-inset-left));bottom:calc(30px + env(safe-area-inset-bottom));}
 #stick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(255,255,255,.62)}
 #fps{position:absolute;right:14px;top:12px;font:12px ui-monospace,monospace;background:rgba(255,255,255,.6);padding:3px 7px;border-radius:4px}
-#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;background:rgba(236,229,214,.86);overflow:auto}
-#menu[hidden],#btns[hidden],#ui[hidden],[hidden]{display:none!important}
-#menu h1{margin:0;font-size:clamp(28px,6vw,48px);letter-spacing:-.01em}
-#menu p{margin:0;max-width:62ch;line-height:1.5}
+#menu{position:fixed;inset:0;display:flex;padding:14px calc(16px + env(safe-area-inset-right)) 14px calc(16px + env(safe-area-inset-left));background:rgba(236,229,214,.88);overflow:auto;touch-action:pan-y}
+[hidden]{display:none!important}
+#menu section{margin:auto;width:100%;max-width:820px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+#menu h1{margin:0;font-size:clamp(28px,6vw,46px);letter-spacing:-.01em}
+#menu p{margin:0;max-width:64ch;line-height:1.45}
 #menu .help{font-size:14px}#menu .osm{font-size:13px}#menu a{color:#1f5fa8}
-#btns{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:center}
-#btns button{border:0;border-radius:8px;padding:13px 26px;font:600 17px system-ui,Roboto,sans-serif;background:#b5651d;color:#fff}
-#btns #bHome{background:#5b5247}
+#menu button{border:0;border-radius:8px;min-height:46px;font:600 16px system-ui,Roboto,sans-serif;cursor:pointer}
+#btns{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+#btns button{padding:11px 20px;background:#5b5247;color:#fff}
+#btns #bPlay{background:#a85a17;padding:11px 34px;font-size:18px}
 #langs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-#langs button{border:2px solid #b5651d;border-radius:8px;padding:9px 16px;min-height:44px;font:600 15px system-ui,Roboto,sans-serif;background:rgba(255,255,255,.75);color:#5a3410}
-#langs button[aria-pressed=true]{background:#b5651d;color:#fff}
+#menu #langs button,#menu .opt{border:2px solid #a85a17;padding:7px 14px;min-height:44px;font-size:15px;background:rgba(255,255,255,.75);color:#5a3410}
+#menu #langs button[aria-pressed=true],#menu .opt[aria-pressed=true]{background:#a85a17;color:#fff}
+#menu header{display:flex;align-items:center;gap:12px;width:100%}
+#menu h2{margin:0;font-size:22px}
+#menu .back{width:46px;font-size:26px;line-height:1;background:#5b5247;color:#fff}
+.cols{display:flex;gap:16px;width:100%;justify-content:center;align-items:flex-start}
+#places{display:grid;grid-template-columns:1fr 1fr;gap:9px;flex:1;max-width:430px}
+#places button{display:flex;align-items:center;gap:9px;padding:8px 12px;text-align:left;background:rgba(255,255,255,.82);color:#2b2620;box-shadow:inset 0 0 0 1px rgba(90,52,16,.3)}
+#places i{flex:none;width:25px;height:25px;border-radius:50%;background:#9c4f12;color:#fff;font:700 14px/25px system-ui,Roboto,sans-serif;text-align:center}
+#map{height:min(78vh,560px);width:auto;border-radius:8px;box-shadow:0 0 0 2px rgba(90,52,16,.45);cursor:pointer}
+.rows{display:grid;gap:10px;width:100%;max-width:560px}
+.rows label,.rows .row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:46px;padding:6px 14px;border-radius:8px;background:rgba(255,255,255,.7);text-align:left}
+.rows select{font:inherit;padding:8px;min-height:40px}.rows input[type=checkbox]{width:24px;height:24px}
+@media (orientation:portrait){.cols{flex-direction:column;align-items:center}#places{width:100%}#map{height:min(52vh,520px)}}
 #ui #bClimb{width:84px;height:84px;font-size:13px;background:rgba(181,101,29,.86);right:calc(128px + env(safe-area-inset-right));bottom:calc(112px + env(safe-area-inset-bottom))}

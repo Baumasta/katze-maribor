@@ -23,19 +23,20 @@ import { Field, Kit } from './field';
 /** Jede Kachel ist eine eigene Datei und wird erst geholt, wenn die Katze in ihre Nähe kommt */
 const files = import.meta.glob('../data/tiles/*.json') as Record<string, () => Promise<{ default: any }>>;
 const LISTS = ['buildings', 'trees', 'cars', 'props', 'walls', 'gates', 'plants', 'bridges', 'stairs', 'pitches', 'pav', 'fountains', 'jets', 'dash', 'shops', 'bits'];
-const NEAR = 420, FAR = 520; // m: laden / wieder freigeben
-interface Tile { key: string; i: number; j: number; load: () => Promise<any>; state: 0 | 1 | 2 | 3; data?: any; gen?: Generator; objs: THREE.Object3D[]; fine?: THREE.Object3D }
+const NEAR = [250, 310, 360], SLACK = 90; // m je Grafikstufe: laden; erst SLACK weiter weg wieder freigeben
+interface Tile { key: string; i: number; j: number; load: () => Promise<any>; state: 0 | 1 | 2 | 3; job?: Promise<void>; data?: any; gen?: Generator; objs: THREE.Object3D[]; fine?: THREE.Object3D }
 
 /** Stadt aus Kacheln: Laden im Hintergrund, Aufbau in kleinen Häppchen je Bild, Freigabe in der Ferne */
 export class City {
   group = new THREE.Group(); col = new Collision(base.tile); fields: Field[] = []; sky = buildSky(); hills = buildHills(); grass: Grass; park: PolyIndex; streets: { name: string; p: number[] }[]; base: any = base;
-  far = new Far(base); spray = new Spray(); tiles: Tile[] = []; private kits: Kit[]; mat: THREE.Material; private mark: THREE.Material; private keep = false; private wait = 0;
+  far = new Far(base); spray = new Spray(); tiles: Tile[] = []; private kits: Kit[]; mat: THREE.Material; private mark: THREE.Material; private keep = false; private wait = 0; private rails: THREE.Object3D[] = [];
   constructor(aniso: number) {
     const mat = (this.mat = worldMaterial(buildTextures(aniso))), mm = (this.mark = mat.clone()); mm.onBeforeCompile = mat.onBeforeCompile; mm.polygonOffset = true; mm.polygonOffsetFactor = -2; mm.polygonOffsetUnits = -4;
     this.park = new PolyIndex(base.park.map((p) => p.map((r) => r.map((v) => v / 100)))); this.streets = base.streets.map((s: any[]) => ({ name: s[0], p: s.slice(1) }));
     this.kits = [treeKit(mat), carKit(mat), propKit(mat), bitKit(mat, mm), fenceKit(mat), gateKit(mat), plantKit(mat)]; this.fields = this.kits.flatMap((k) => k.fields); for (const f of this.fields) this.group.add(...f.meshes);
     this.grass = new Grass(this.col, this.park); this.group.add(this.sky, this.hills, this.grass.mesh, this.grass.flowers);
-    this.group.add(...buildPonds(base.ponds, base.pondY, base.box, this.col, mat), this.spray.points, ...buildDecks(base.decks, base.rails, this.col, mat), ...buildLandmarks(base.lands as any, this.col, mat), this.far.group);
+    const decks = buildDecks(base.decks, base.rails, this.col, mat); this.rails = decks.filter((o) => o.userData.deck);
+    this.group.add(...buildPonds(base.ponds, base.pondY, base.box, this.col, mat), this.spray.points, ...decks, ...buildLandmarks(base.lands as any, this.col, mat), this.far.group);
     for (const [f, load] of Object.entries(files)) { const key = f.match(/([-\d]+_[-\d]+)\.json/)![1], [i, j] = key.split('_').map(Number); this.tiles.push({ key, i, j, load, state: 0, objs: [] }); }
   }
   private mesh(g: Geo, mat: THREE.Material, cast: boolean, to: THREE.Object3D | THREE.Object3D[]) { if (!g.i.length) return; const o = new THREE.Mesh(g.build(), mat); o.castShadow = cast; o.receiveShadow = true; o.matrixAutoUpdate = false; Array.isArray(to) ? to.push(o) : to.add(o); }
@@ -49,16 +50,19 @@ export class City {
   private done(t: Tile) { t.state = 3; t.gen = undefined; if (!this.keep) t.data = undefined; if (t.objs.length) this.group.add(...t.objs); this.grass.refresh(); }
   private run(t: Tile, until: number) { this.col.owner = t.key; this.col.flat = true; try { this.work(t, until); } finally { this.col.flat = false; } }
   private work(t: Tile, until: number) { t.gen ??= this.build(t); while (performance.now() < until) if (t.gen.next().done) { this.done(t); return; } }
-  private fetch(t: Tile) { t.state = 1; this.wait++; return t.load().then((d) => { t.data = structuredClone(d.default); t.state = 2; }, () => { t.state = 0; }).finally(() => this.wait--); }
+  private fetch(t: Tile) { t.state = 1; this.wait++; return (t.job = t.load().then((d) => { t.data = structuredClone(d.default); t.state = 2; }, () => { t.state = 0; }).finally(() => { this.wait--; })); }
   private drop(t: Tile) { for (const o of t.objs) { this.group.remove(o); (o as THREE.Mesh).geometry?.dispose(); } t.objs = []; t.fine = undefined; for (const f of this.fields) f.remove(t.key); this.col.drop(t.key); t.state = 0; t.data = undefined; }
   /** je Bild: nächste Kachel holen und höchstens ms Millisekunden weiterbauen */
+  /** Grafikstufe: bestimmt den Laderadius */ level = 2;
   update(x: number, z: number, ms = 3) {
+    const near = NEAR[this.level], drop = near + SLACK;
     const until = performance.now() + ms; let gap = 1e9, next: Tile | undefined, nd = 1e9, job: Tile | undefined, jd = 1e9;
-    for (const t of this.tiles) { const d = this.dist(t, x, z); if (t.fine) t.fine.visible = d < 55; if (t.state !== 3) gap = Math.min(gap, d); if (t.state === 0 && d < NEAR && d < nd) { nd = d; next = t; } if (t.state === 2 && (t.gen ? -1 : d) < jd) { jd = t.gen ? -1 : d; job = t; } if (t.state === 3 && d > FAR && !this.keep) this.drop(t); }
+    for (const t of this.tiles) { const d = this.dist(t, x, z); if (t.fine) t.fine.visible = d < 55; if (t.state !== 3) gap = Math.min(gap, d); if (t.state === 0 && d < near && d < nd) { nd = d; next = t; } if (t.state === 2 && (t.gen ? -1 : d) < jd) { jd = t.gen ? -1 : d; job = t; } if (t.state === 3 && d > drop && !this.keep) this.drop(t); }
+    for (const o of this.rails) { const d = o.userData.deck, e = Math.max(0, Math.min(d.len, (x - d.d.a[0]) * d.dx + (z - d.d.a[1]) * d.dz)), p = d.pos(e, 0); o.visible = Math.hypot(p[0] - x, p[1] - z) < 160; }
     this.far.hide(x, z, gap); if (next && this.wait < 3) this.fetch(next); if (job) this.run(job, until);
   }
   /** alles im Umkreis sofort fertigstellen (Start, Tests) */
-  async ready(x: number, z: number, r: number) { await Promise.all(this.tiles.filter((t) => t.state === 0 && this.dist(t, x, z) < r).map((t) => this.fetch(t))); for (const t of this.tiles) if (t.state === 2 && this.dist(t, x, z) < r) { this.run(t, Infinity); await new Promise((q) => setTimeout(q)); } }
+  async ready(x: number, z: number, r: number) { await Promise.all(this.tiles.filter((t) => t.state < 2 && this.dist(t, x, z) < r).map((t) => (t.state ? t.job : this.fetch(t)))); for (const t of this.tiles) if (t.state === 2 && this.dist(t, x, z) < r) { this.run(t, Infinity); await new Promise((q) => setTimeout(q)); } }
   /** nur für Tests: ganze Karte laden, behalten und zusammengeführt zurückgeben */
   async loadAll() { this.keep = true; const all: any = { streets: base.streets }; for (const k of LISTS) all[k] = []; for (const t of this.tiles) if (t.state === 3) this.drop(t); await this.ready(0, 0, 1e9); for (const t of this.tiles) for (const k of LISTS) all[k].push(...(t.data[k] ?? [])); return all; }
 }

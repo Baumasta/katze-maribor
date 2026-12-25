@@ -8,6 +8,7 @@ import { boneIndex } from './cat/model';
 import { CamRig } from './camera';
 import { Life } from './life/life';
 import { Input } from './input';
+import { initTravel, Place, PLACES } from './ui/travel';
 import { initLang, Key, onLang, t } from './i18n';
 const $ = (id: string) => document.getElementById(id)!, debug = location.search.includes('debug');
 async function main() {
@@ -16,10 +17,12 @@ async function main() {
   const view = new View($('c') as HTMLCanvasElement), city = new City(view.r.capabilities.getMaxAnisotropy()); view.scene.add(city.group); await city.ready(START.x, START.z, 90);
   const rig = new CatRig(city.col), cat = new Cat(city.col, rig), cam = new CamRig(view.cam, city.col, cat), input = new Input($('c')); view.scene.add(rig.group);
   cat.spray = city.spray; const life = new Life(city, view.cam); view.scene.add(life.group); let canClimb = false, playing = false, time = 0, streetT = 0, street = '', showT = 0;
-  const home = () => { cat.reset(); cam.reset(); input.toggleSneak(false); }, menu = (open: boolean) => { playing = !open; input.enabled = !open; input.release(); $('menu').hidden = !open; $('ui').hidden = open; $('bHome').hidden = false; };
+  const page = (id: string) => { for (const s of document.querySelectorAll<HTMLElement>('#menu>section')) s.hidden = s.id !== id; if (id === 'pgTravel') drawMap(); $('menu').scrollTop = 0; };
+  let busy = false; const travel = async (p: Place) => { if (busy) return; busy = true; page('pgMain'); $('btns').hidden = true; $('load').hidden = false; await city.ready(p.x, p.z, 90); cat.place(p.x, p.z, p.yaw); cam.reset(); input.toggleSneak(false); $('load').hidden = true; $('btns').hidden = false; busy = false; start(); say(t(p.id)); street = ''; streetT = 2.5; }, drawMap = initTravel(city, cat, travel);
+  const home = () => { void travel(PLACES[0]); }; const menu = (open: boolean) => { playing = !open; input.enabled = !open; input.release(); $('menu').hidden = !open; $('ui').hidden = open; if (open) page('pgMain'); };
   input.onHome = home; input.onMenu = () => menu(playing); input.onCam = () => { cam.toggle(); $('bCam').classList.toggle('on', cam.fp); };
-  $('bPlay').onclick = () => { $('bPlay').dataset.t = 'resume'; $('bPlay').textContent = t('resume'); menu(false); if (matchMedia('(pointer:coarse)').matches) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); };
-  $('bHome').onclick = () => { home(); menu(false); };
+  for (const b of document.querySelectorAll<HTMLElement>('[data-page]')) b.onclick = () => page(b.dataset.page!); for (const b of document.querySelectorAll<HTMLElement>('.back')) b.onclick = () => page('pgMain');
+  const start = () => { $('bPlay').dataset.t = 'resume'; $('bPlay').textContent = t('resume'); menu(false); if (matchMedia('(pointer:coarse)').matches) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); }; $('bPlay').onclick = start;
   const label = (q: Quality) => { ($('oQ') as HTMLSelectElement).options[0].text = t('auto') + (view.auto ? ` (${t('now')}: ${t(('q' + q) as Key)})` : ''); }; onLang(() => label(view.q)); view.onAuto = (q) => { label(q); try { localStorage.qa = String(q); } catch { /* privat */ } };
   const setQ = (v: string) => { view.auto = v === 'auto'; let a = 2; try { a = +(localStorage.qa ?? 2); } catch { /* privat */ } const q = (v === 'auto' ? a : +v) as Quality; view.setQuality(q); label(q); try { localStorage.q = v; } catch { /* privat */ } }, oq = $('oQ') as HTMLSelectElement; let saved = 'auto'; try { saved = localStorage.q || 'auto'; } catch { /* privat */ } oq.value = saved; setQ(saved); oq.onchange = () => setQ(oq.value);
   ($('oFps') as HTMLInputElement).onchange = (e) => ($('fps').hidden = !(e.target as HTMLInputElement).checked);
@@ -27,7 +30,7 @@ async function main() {
   const nameAt = (x: number, z: number) => { let b = 9, n = ''; for (const s of city.streets) for (let i = 2; i < s.p.length; i += 2) { const ax = s.p[i - 2], az = s.p[i - 1], ex = s.p[i] - ax, ez = s.p[i + 1] - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), d = Math.hypot(x - ax - ex * t, z - az - ez * t); if (d < b) { b = d; n = s.name; } } return n; };
   /** ein Simulationsschritt; getrennt vom Zeichnen, damit Tests ihn aufrufen können */
   const step = (dt: number, m: { x: number; y: number; jump: boolean; climb?: boolean; sneak: boolean; lx: number; ly: number }) => { time += dt; wind.value = time; cam.look(m.lx, m.ly); const n = Math.ceil(dt / 0.021); for (let i = 0; i < n; i++) cat.update(dt / n, { ...m, jump: m.jump && !i, climb: m.climb && !i }, cam.yaw, cam, cam.fp); cam.update(dt); city.spray.update(dt); life.update(dt, cat, view.q); rig.group.visible = !cam.tooClose; };
-  const draw = () => { city.update(cat.x, cat.z, playing ? 3 : 8); city.grass.update(cat.x, cat.z); rig.setShells(view.q === 2 ? 7 : view.q === 1 ? 5 : 3); view.render(city, cat.x, cat.z, cat.y); };
+  const draw = () => { city.level = view.q; city.update(cat.x, cat.z, playing ? 3 : 8); city.grass.update(cat.x, cat.z); rig.setShells(view.q === 2 ? 7 : view.q === 1 ? 5 : 3); view.render(city, cat.x, cat.z, cat.y); };
   let last = performance.now(), fa = 0, fn = 0; const g = { pause: false };
   const frame = (now: number) => {
     requestAnimationFrame(frame); const raw = (now - last) / 1000, dt = Math.min(raw, 0.06); last = now; if (g.pause) return;

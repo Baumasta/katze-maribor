@@ -15,7 +15,9 @@ const GRAV = 9.81, STEP = 0.24, FLOAT = -0.19; // FLOAT: Höhe der Pfoten beim S
 export class Cat {
   x = 0; y = 0; z = 0; yaw = 0; v = 0; vy = 0; vis = 0; mode: RigIn['mode'] = 'ground'; onTree: { t: Trunk; a: number; h: number; back: boolean; grip: number; air: number } | null = null; /** kletterbarer Stamm in Reichweite */ near: Trunk | null = null; private goal: { t: Trunk; time: number } | null = null; t = 0; idle = 0; sit = 0; yawRate = 0; airV = 0; atEdge = false; jumpQ = 0; steer = false; stat = { target: 0 }; swim = 0; wet = 0; shake = 0; inWater = false; spray?: Spray; private dry = 0; private wave = 0; private due = false;
   constructor(private col: Collision, public rig: CatRig) { this.reset(); }
-  reset() { Object.assign(this, { x: START.x, z: START.z, yaw: START.yaw, v: 0, vy: 0, mode: 'ground', t: 0, idle: 0, sit: 0, yawRate: 0, swim: 0, wet: 0, shake: 0, due: false, inWater: false, onTree: null, near: null, goal: null }); this.y = this.vis = this.col.support(this.x, this.z, this.col.terrain(this.x, this.z) + 0.5); this.rig.reset(this.input(0, 0, 0)); }
+  reset() { this.place(START.x, START.z, START.yaw); }
+  /** an eine Stelle setzen (Start, Schnellreise) */
+  place(x: number, z: number, yaw: number) { Object.assign(this, { x, z, yaw, v: 0, vy: 0, mode: 'ground', t: 0, idle: 0, sit: 0, yawRate: 0, swim: 0, wet: 0, shake: 0, due: false, inWater: false, onTree: null, near: null, goal: null }); this.y = this.vis = this.col.support(this.x, this.z, this.col.terrain(this.x, this.z) + 0.5); this.rig.reset(this.input(0, 0, 0)); }
   /** Standhöhe; im tiefen Teich trägt das Wasser */
   private floor(yMax: number) { this.level = this.col.level(this.x, this.z); const s = this.col.support(this.x, this.z, yMax, 0.06), f = this.level + FLOAT; return s < f && this.col.shore(this.x, this.z) >= 0 ? f : s; }
   /** Grundhöhe des Wassers unter der Katze */
