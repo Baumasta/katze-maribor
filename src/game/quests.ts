@@ -22,7 +22,7 @@ export class Quests {
     const s = load<Partial<State>>('ziele', {}), z = zero(), num = (v: unknown, m: number) => (typeof v === 'number' && v > 0 ? Math.min(Math.floor(v), m) : 0), arr = (v: unknown, m: number) => (Array.isArray(v) ? [...new Set(v)].filter((q) => Number.isInteger(q) && q >= 0 && q < m) as number[] : []); this.s = { ...z, fish: num(s.fish, 9999), dove: num(s.dove, 9999), paw: arr(s.paw, PAWS.length), spot: arr(s.spot, SPOTS.length), high: num(s.high, 1) };
     const b = new Body().set(0); b.ball([0, -0.03, 0], [0.062, 0.05, 0.022], 14, 8); for (const [x, y, q] of [[-0.066, 0.022, 0.023], [-0.024, 0.056, 0.026], [0.024, 0.056, 0.026], [0.066, 0.022, 0.023]]) b.ball([x, y, 0], [q, q * 1.25, 0.018], 10, 7); const g = b.build(), m = new THREE.MeshPhongMaterial({ color: '#f2b32a', emissive: '#8a5200', specular: '#fff3c4', shininess: 60 }); m.defines = { GLOWS: '' };
     PAWS.forEach(([x, , h = 0], i) => { const o = new THREE.Mesh(g, m); o.castShadow = true; o.visible = false; o.position.set(x, h, PAWS[i][1]); this.paws.push(o); this.group.add(o); });
-    $('bReset').onclick = () => { if (this.armed <= 0) { this.armed = 4; $('bReset').textContent = t('gSure'); setTimeout(() => { this.armed = 0; $('bReset').textContent = t('gReset'); }, 4000); } else { this.armed = 0; this.s = zero(); this.keep(); $('bReset').textContent = t('gDone'); } }; onLang(() => this.list()); this.list();
+    $('bReset').onclick = () => { if (this.armed <= 0) { this.armed = 4; $('bReset').textContent = t('gSure'); setTimeout(() => { this.armed = 0; $('bReset').textContent = t('gReset'); }, 4000); } else { this.armed = 0; this.s = zero(); this.keep(); this.onReset(); $('bReset').textContent = t('gDone'); } }; onLang(() => this.list()); this.list();
   }
   private n(k: Id) { const v = this.s[k]; return typeof v === 'number' ? v : v.length; }
   private keep() { save('ziele', this.s); this.list(); }
@@ -31,6 +31,7 @@ export class Quests {
   private got(k: Id, txt: string) { const n = this.n(k), full = n === GOAL[k]; this.keep(); if (n <= GOAL[k]) this.note(`${txt}  ${n} / ${GOAL[k]}`); if (full) this.note(`${t(TXT[k][0])}: ${t('gFull')}`); this.audio.s?.chime(true, full); }
   /** Taste „Fangen“ */
   grab(cat: Cat) { const p = this.life.ponds.find((q) => q.pond.shore(cat.x, cat.z) > -0.6); if (!p) return; const hit = p.grab(cat.x + Math.sin(cat.yaw) * 0.2, cat.z + Math.cos(cat.yaw) * 0.2); this.city.spray.burst(cat.x + Math.sin(cat.yaw) * 0.3, p.pond.y + LEVEL, cat.z + Math.cos(cat.yaw) * 0.3, 26, 0.9, 1.4); this.audio.s?.splash(0.5); cat.rig.meow(); if (hit) { this.s.fish++; this.got('fish', t('gFishOk')); } else this.note(t('gFishNo')); }
+  onReset = () => {};
   found(i: number) { return this.s.paw.includes(i); }
   /** Punkte für die Karte */
   get marks() { return { paws: PAWS.filter((_, i) => this.found(i)), spots: SPOTS.map((s, i) => ({ ...s, on: this.s.spot.includes(i) })) }; }

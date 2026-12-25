@@ -10,6 +10,7 @@ import { Life } from './life/life';
 import { Input } from './input';
 import { Audio } from './audio';
 import { Quests } from './game/quests';
+import { Progress } from './game/progress';
 import { Clock, CLOCKS, Sky, SKIES, Weather } from './world/weather';
 import { COAT, COLLAR, cleanName, EYES, loadLook, saveLook } from './cat/look';
 import { Orbit } from './ui/orbit';
@@ -22,7 +23,7 @@ async function main() {
   await new Promise((r) => setTimeout(r, 30));
   const view = new View($('c') as HTMLCanvasElement), city = new City(view.r.capabilities.getMaxAnisotropy()); view.scene.add(city.group); await city.ready(START.x, START.z, 90);
   const rig = new CatRig(city.col), cat = new Cat(city.col, rig), cam = new CamRig(view.cam, city.col, cat), input = new Input($('c')); view.scene.add(rig.group);
-  cat.spray = city.spray; const life = new Life(city, view.cam); view.scene.add(life.group); const audio = new Audio(city, life), quests = new Quests(city, life, audio); view.scene.add(quests.group); const weather = new Weather(city, view, cat, life, audio.mood); let canClimb = false, playing = false, time = 0, streetT = 0, street = '', showT = 0;
+  cat.spray = city.spray; const life = new Life(city, view.cam); view.scene.add(life.group); const audio = new Audio(city, life), quests = new Quests(city, life, audio); view.scene.add(quests.group); const prog = new Progress(); prog.note = (s) => quests.note(s); prog.cheer = (b) => audio.s?.chime(true, b); prog.draw(); quests.onReset = () => prog.reset(); life.mice.onCatch = (k) => prog.mouse(k); life.mice.onMiss = () => prog.miss(); life.mice.onSqueak = (x, z) => { const a = audio.at(x, z, cat, cam.yaw); if (playing) audio.s?.squeak(0.1 / (1 + a.d * 0.5), a.pan); }; const weather = new Weather(city, view, cat, life, audio.mood); let canClimb = false, playing = false, time = 0, streetT = 0, street = '', showT = 0;
   const page = (id: string) => { for (const s of document.querySelectorAll<HTMLElement>('#menu>section')) s.hidden = s.id !== id; dress(id === 'pgCat'); if (id === 'pgTravel') drawMap(); $('menu').scrollTop = 0; };
   const look = loadLook(), orbit = new Orbit([$('menu'), $('pgCat'), $('c')], city.col); rig.setLook(look);
   const title = () => { $('title').textContent = look.name ? t('titleOf').replace('{n}', () => look.name) : t('title'); }; onLang(title);
@@ -54,11 +55,11 @@ async function main() {
   let last = performance.now(), fa = 0, fn = 0; const g = { pause: false };
   const frame = (now: number) => {
     requestAnimationFrame(frame); const raw = (now - last) / 1000, dt = Math.min(raw, 0.06); last = now; if (g.pause) return;
-    const m = input.poll(); if (photo.on) { pose(); audio.update(dt, cat, cam.yaw, false); draw(); return; } step(dt, playing ? m : { x: 0, y: 0, jump: false, sneak: false, lx: 0, ly: 0 }); audio.update(dt, cat, cam.yaw, playing); if (playing) quests.update(dt, cat); draw(); if (canClimb !== (!!cat.near && !quests.canCatch)) $('bClimb').hidden = !(canClimb = !!cat.near && !quests.canCatch); if (playing) view.adapt(raw);
+    const m = input.poll(); if (photo.on) { pose(); audio.update(dt, cat, cam.yaw, false); draw(); return; } step(dt, playing ? m : { x: 0, y: 0, jump: false, sneak: false, lx: 0, ly: 0 }); audio.update(dt, cat, cam.yaw, playing); if (playing) { quests.update(dt, cat); prog.update(dt); } draw(); if (canClimb !== (!!cat.near && !quests.canCatch)) $('bClimb').hidden = !(canClimb = !!cat.near && !quests.canCatch); if (playing) view.adapt(raw);
     if ((streetT -= dt) < 0) { streetT = 0.6; const n = cat.atEdge ? t('edge') : nameAt(cat.x, cat.z) || (cat.x < -125 && cat.x > -580 && cat.z < 60 && city.park.has(cat.x, cat.z) ? 'Mestni park' : ''); if (n && n !== street) say((street = n)); } if (showT > 0 && (showT -= dt) <= 0) $('street').style.opacity = '0';
     fa += raw; if (++fn >= 30) { $('fps').textContent = `${Math.round(fn / fa)} ${t('unitFps')} · ${view.r.info.render.calls} ${t('calls')} · ${Math.round(view.r.info.render.triangles / 1000)}k`; fa = fn = 0; }
   };
   $('load').hidden = true; $('btns').hidden = false; requestAnimationFrame(frame);
-  if (debug) (window as any).__g = Object.assign(g, { audio, quests, weather, look, photo, pose, orbit, page, meow, names: boneIndex, view, city, life, cat, cam, rig, input, step, draw, menu, shot(p: number[], t: number[], fov = 60) { const c = view.cam; c.fov = fov; c.updateProjectionMatrix(); c.position.set(p[0], p[1], p[2]); c.lookAt(t[0], t[1], t[2]); draw(); return view.r.info.render; } });
+  if (debug) (window as any).__g = Object.assign(g, { prog, audio, quests, weather, look, photo, pose, orbit, page, meow, names: boneIndex, view, city, life, cat, cam, rig, input, step, draw, menu, shot(p: number[], t: number[], fov = 60) { const c = view.cam; c.fov = fov; c.updateProjectionMatrix(); c.position.set(p[0], p[1], p[2]); c.lookAt(t[0], t[1], t[2]); draw(); return view.r.info.render; } });
 }
 main().catch((e) => { console.error(e); $('load').textContent = t('err') + ' ' + e.message; });
