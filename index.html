@@ -19,9 +19,12 @@
   <button id="bOut" data-t="out" hidden>Hinaus</button>
   <button id="bCam" data-t="cam">Kamera</button>
   <button id="bSneak" data-t="sneak">Schleichen</button>
+  <button id="bTrick" data-ta="tricks" aria-label="Tricks" aria-expanded="false">★</button>
   <button id="bJump" data-t="jump">Springen</button>
   <button id="bMeow" data-t="meow">Miau</button>
   <div id="mini" hidden><i id="mArrow" hidden>▲</i><div><b id="mText"></b><small id="mHint"></small></div><button id="mQuit" data-ta="quit">✕</button></div>
+  <div id="combo" hidden></div>
+  <div id="tricks" role="dialog" data-ta="tricks" hidden><div></div></div>
   <div id="tip" role="dialog" hidden><small id="tNo"></small><p id="tText"></p><div class="row3"><button id="tSkip" data-t="skip">Überspringen</button><button id="tNext">Weiter</button></div></div>
   <button id="bAct" class="act" hidden></button>
   <button id="bCatch" class="act" data-t="catch" hidden>Fangen</button>
@@ -85,6 +88,7 @@
     <div class="rows">
       <label><span data-t="clock">Tageszeit</span> <select id="oClock"></select></label>
       <label><span data-t="sky">Wetter</span> <select id="oSky"></select></label>
+      <label><span data-t="slowmo">Zeitlupe bei Kombos</span> <input type="checkbox" id="oSlow" /></label>
       <label><span data-t="vol">Lautstärke</span> <input type="range" id="oVol" min="0" max="100" /></label>
       <label><span data-t="mute">Stumm</span> <input type="checkbox" id="oMute" /></label>
       <label><span data-t="gfx">Grafik</span> <select id="oQ"><option value="auto">Auto</option><option value="0" data-t="q0">Niedrig</option><option value="1" data-t="q1">Mittel</option><option value="2" data-t="q2">Hoch</option></select></label>

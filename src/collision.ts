@@ -86,6 +86,8 @@ export class Collision {
   solid(x: number, y: number, z: number, r: number) { if (y - r < this.ground(x, z)) return true; let h = false; this.each(x, z, r, (s) => { if (!h && !s.f && y + r > s.b && y - r < s.t && this.dist(s, x, z, this.o) < r && y - r < this.top(s, x, z)) h = true; }); return h; }
   /** Liegt die Kante h an dieser Stelle auf einem dünnen Zaun? */
   thin(x: number, z: number, h: number) { let q = false; this.each(x, z, 0.03, (s) => { if (s.f === 1 && Math.abs(s.t - h) < 0.01 && this.dist(s, x, z, this.o) < 0.03) q = true; }); return q; }
+  /** Oberkante eines Zauns oder Geländers an dieser Stelle zwischen lo und hi, sonst null */
+  rail(x: number, z: number, lo: number, hi: number) { let h: number | null = null; this.each(x, z, 0.03, (s) => { if (s.f === 1 && s.t >= lo && s.t <= hi && (h === null || s.t > h) && this.dist(s, x, z, this.o) < 0.03) h = s.t; }); return h as number | null; }
   /** Oberste Kante vor der Katze zwischen lo und hi (für Sprungziele) */
   ledge(x: number, z: number, lo: number, hi: number) { let h = -1; this.each(x, z, 0.03, (s) => { const t = this.top(s, x, z); if (t > lo && t <= hi && t > h && this.dist(s, x, z, this.o) < 0.0) h = t; }); if (h > 0) this.each(x, z, 0.03, (s) => { if (this.top(s, x, z) > h + 0.05 && s.b < h + 0.3 && this.dist(s, x, z, this.o) < 0.03) h = -1; }); return h; }
 }
