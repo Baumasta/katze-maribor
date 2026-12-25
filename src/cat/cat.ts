@@ -83,11 +83,20 @@ export class Cat {
       const y0 = this.y; this.y += this.vy * dt - 0.5 * GRAV * dt * dt; this.vy = Math.max(-13, this.vy - GRAV * dt); if (this.vy < 0 && this.catchLimb(y0)) return this.after(dt, 0, 0); if (this.aim && this.t > 1.6) this.aim = null; if (C.shore(this.x, this.z) < 0) this.y = Math.max(this.y, C.ground(this.x, this.z) - (this.vy > 0 ? 0 : 0.03)); const s = this.floor(this.y + (this.vy < 0 ? Math.max(0.07, y0 - this.y + 0.02) : 0.0));
       if (this.vy <= 0 && this.y <= s) { if (s <= this.level + 0.02 && C.shore(this.x, this.z) >= 0) { const k = Math.min(1, -this.vy / 4); this.spray?.burst(this.x, this.level + LEVEL, this.z, 14 + k * 50, 1.1, 1 + k * 2); ripple(this.x, this.z, 1 + k); if (s <= this.level + FLOAT + 1e-4) this.swim = 0.6; } this.y = s; this.mode = 'land'; this.t = 0; this.hard = smooth(4.6, 12, -this.vy); const A = this.aim; this.aim = null; if (A?.y && Math.hypot(A.x - this.x, A.z - this.z) < 0.4 && Math.abs(A.y - s) < 0.3) { this.x = A.x; this.z = A.z; this.v = 0; } this.v = Math.min(this.v, this.stat.target ? 0.9 : lerp(9, 0.35, this.hard)); this.vy = 0; } this.vis = this.y;
     } else if (this.held) this.vis = this.y; else { const s = this.floor(this.y + STEP); if (s < this.y - 0.2) { this.mode = 'air'; this.t = 0; this.vy = 0; this.airV = Math.max(this.v, 0.7); this.stat.target = 0; } else { this.y = s; this.vis = damp(this.vis, s, 13, dt); if (Math.abs(this.vis - s) > 0.25) this.vis = s; } }
-    this.water(dt, d0);
+    this.water(dt, d0); this.unstick(dt, mag);
     // ---- Pause -> Sitzen ----
     this.idle = mag > 0.08 || d0 >= 0 || this.shake > 0 || this.mode !== 'ground' || m.sneak || A.k || Math.abs(dy) > 0.5 ? 0 : this.idle + dt; this.sit = this.idle > 3.2 ? 1 : 0; if (this.sit === 0 && this.idle === 0) this.sit = 0;
     const turnLook = clamp(this.yawRate * 0.22, -0.7, 0.7), idleLook = this.idle > 0.6 ? Math.sin(this.idle * 0.7) * Math.sin(this.idle * 0.31 + 1) * 0.75 : 0;
     this.rig.update(this.input(this.sn, fp ? clamp(wrapPi(look.yaw - this.yaw), -0.9, 0.9) : turnLook + idleLook, fp ? look.pitch * 0.5 : idleLook * 0.12), dt);
+  }
+  private sx = 0; private sz = 0; private st = 0; private sd: number[] = []; /** wie oft befreit wurde */ freed = 0;
+  /** 3 s Eingabe ohne Fortkommen: ist die Katze ringsum eingeklemmt, sanft auf die nächste freie Stelle setzen */
+  private unstick(dt: number, mag: number) {
+    if (mag < 0.25 || this.aim || this.held || this.actor.lock || this.swim > 0.5 || this.atEdge || Math.hypot(this.x - this.sx, this.z - this.sz) > 0.14) { if (mag > 0.25 || this.mode === 'ground') { this.sx = this.x; this.sz = this.z; this.st = 0; this.sd.length = 0; } return; }
+    this.st += dt; if (!this.sd.some((a) => Math.abs(wrapPi(a - this.yaw)) < 0.7)) this.sd.push(this.yaw); if (this.st < 3) return; this.st = 0; const p = { x: 0, z: 0 }, X = this.x, Z = this.z, Y = this.y, C = this.col, fits = (x: number, z: number, y: number, a: number) => { for (const o of [0.17, 0, -0.15]) { p.x = x + Math.sin(a) * o; p.z = z + Math.cos(a) * o; if (C.push(p, o ? 0.085 : 0.1, y, STEP)) return false; } return true; };
+    // wie viele Richtungen sind frei? An einer bloßen Wand bleibt genug Platz zum Umdrehen
+    let open = 0; for (let k = 0; k < 12; k++) { const a = (k / 12) * 6.2832; let ok = true; for (let d = 0.06; d < 0.4 && ok; d += 0.08) ok = fits(X + Math.sin(a) * d, Z + Math.cos(a) * d, C.support(X + Math.sin(a) * d, Z + Math.cos(a) * d, Y + STEP, 0.08), a); if (ok) open++; } if (open > 2 && this.sd.length < 3 && this.mode !== 'air') return;
+    for (let r = 0.35; r < 6; r += 0.25) for (let k = 0; k < 16; k++) { const a = this.yaw + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 0.3927, x = X + Math.sin(a) * r, z = Z + Math.cos(a) * r, y = C.support(x, z, Y + 0.45, 0.1); if (Math.abs(y - Y) > 0.6 || C.shore(x, z) >= 0) continue; let ok = true; for (let q = 0; q < 6 && ok; q++) ok = fits(x, z, y, q * 1.047) && fits(x + Math.sin(a) * 0.2, z + Math.cos(a) * 0.2, y, a); if (!ok) continue; const from = this.input(0, 0, 0); this.x = this.sx = x; this.z = this.sz = z; this.y = this.vis = y; this.v = this.vy = 0; this.mode = 'ground'; this.sd.length = 0; this.freed++; this.rig.ease(from, this.input(0, 0, 0), 0.45); return; }
   }
   /** Kielspur, Nässe und Schütteln nach dem Bad */
   private water(dt: number, d0: number) {

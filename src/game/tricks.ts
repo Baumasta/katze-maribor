@@ -32,7 +32,7 @@ export class Tricks {
     this.flag = false; this.way = 0; this.T = 0; this.vel = 0; this.side = Math.random() < 0.5 ? 1 : -1; let al: Cat['align'] = null;
     if (k === 'flip') { const w = this.wall(); if (!w) { this.note(t('tWall')); return false; } al = w; }
     if (k === 'bal' || k === 'slide') { const a = this.axis(k === 'slide'); if (a === null) { this.note(t('tRail')); return false; } this.ax = a; if (k === 'slide' && !this.ahead(0.5)) { this.note(t('tRail')); return false; } }
-    if (k === 'five' && !this.life.inside && !this.life.people.call(c)) { this.note(t('tMan')); return false; } if (k === 'five' && this.life.inside) { this.note(t('tMan')); return false; }
+    if (k === 'five' && !this.life.people.call(c, this.life.pupils)) { this.note(t('tMan')); return false; }
     if (!c.act(ACT[k])) return false; if (al) c.align = al; this.on = k; if (k === 'dance') this.music(true); return true;
   }
   /** Wand vor der Katze: Platz davor mit Blick zur Wand */
