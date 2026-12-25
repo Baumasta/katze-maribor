@@ -21,3 +21,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#b9cfe0;font-family:sy
 #btns{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:center}
 #btns button{border:0;border-radius:8px;padding:13px 26px;font:600 17px system-ui,Roboto,sans-serif;background:#b5651d;color:#fff}
 #btns #bHome{background:#5b5247}
+#langs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#langs button{border:2px solid #b5651d;border-radius:8px;padding:9px 16px;min-height:44px;font:600 15px system-ui,Roboto,sans-serif;background:rgba(255,255,255,.75);color:#5a3410}
+#langs button[aria-pressed=true]{background:#b5651d;color:#fff}
+#ui #bClimb{width:84px;height:84px;font-size:13px;background:rgba(181,101,29,.86);right:calc(128px + env(safe-area-inset-right));bottom:calc(112px + env(safe-area-inset-bottom))}

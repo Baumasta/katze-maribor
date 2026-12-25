@@ -13,23 +13,25 @@
 <div id="ui" hidden>
   <div id="stick"><i></i></div>
   <div id="street"></div>
-  <button id="bMenu" aria-label="Menü">☰</button>
-  <button id="bCam">Kamera</button>
-  <button id="bSneak">Schleichen</button>
-  <button id="bJump">Springen</button>
+  <button id="bMenu" data-ta="menu" aria-label="Menü">☰</button>
+  <button id="bCam" data-t="cam">Kamera</button>
+  <button id="bSneak" data-t="sneak">Schleichen</button>
+  <button id="bJump" data-t="jump">Springen</button>
+  <button id="bClimb" data-t="climb" hidden>Klettern</button>
   <div id="fps" hidden></div>
 </div>
 <div id="menu">
-  <h1>Katze in Maribor</h1>
-  <p id="load">Stadt wird aufgebaut …</p>
+  <h1 data-t="title">Katze in Maribor</h1>
+  <div id="langs" role="group" data-ta="lang"><button data-lang="de" lang="de">Deutsch</button><button data-lang="en" lang="en">English</button><button data-lang="sl" lang="sl">Slovenščina</button></div>
+  <p id="load" data-t="load">Stadt wird aufgebaut …</p>
   <div id="btns" hidden>
-    <button id="bPlay">Spielen</button>
-    <button id="bHome" hidden>Zurück zum Start</button>
-    <label><input type="checkbox" id="oFps" /> Bildrate anzeigen</label>
-    <label>Grafik <select id="oQ"><option value="auto">Auto</option><option value="0">Niedrig</option><option value="1">Mittel</option><option value="2">Hoch</option></select></label>
+    <button id="bPlay" data-t="play">Spielen</button>
+    <button id="bHome" data-t="home" hidden>Zurück zum Start</button>
+    <label><input type="checkbox" id="oFps" /> <span data-t="fps">Bildrate anzeigen</span></label>
+    <label><span data-t="gfx">Grafik</span> <select id="oQ"><option value="auto">Auto</option><option value="0" data-t="q0">Niedrig</option><option value="1" data-t="q1">Mittel</option><option value="2" data-t="q2">Hoch</option></select></label>
   </div>
-  <p class="help">Linker Daumen: laufen (weiter ausschlagen = schneller). Rechter Daumen: umsehen.<br />Am PC: WASD, Umschalt = rennen, Maus ziehen = umsehen, Leertaste = springen, C = schleichen, V = Kamera, R = zurück zum Start.</p>
-  <p class="osm">Kartendaten: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende</a></p>
+  <p class="help"><span data-t="help1"></span><br /><span data-t="help2"></span><br /><span data-t="help3"></span></p>
+  <p class="osm"><span data-t="osm">Kartendaten:</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-t="osmLink">© OpenStreetMap-Mitwirkende</a></p>
 </div>
 <script type="module" src="/src/main.ts"></script>
 </body>

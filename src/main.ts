@@ -7,17 +7,19 @@ import { Cat } from './cat/cat';
 import { boneIndex } from './cat/model';
 import { CamRig } from './camera';
 import { Input } from './input';
+import { initLang, Key, onLang, t } from './i18n';
 const $ = (id: string) => document.getElementById(id)!, debug = location.search.includes('debug');
 async function main() {
+  initLang();
   await new Promise((r) => setTimeout(r, 30));
   const view = new View($('c') as HTMLCanvasElement), city = await buildCity(view.r.capabilities.getMaxAnisotropy()); view.scene.add(city.group);
   const rig = new CatRig(city.col), cat = new Cat(city.col, rig), cam = new CamRig(view.cam, city.col, cat), input = new Input($('c')); view.scene.add(rig.group);
   let playing = false, time = 0, streetT = 0, street = '', showT = 0;
   const home = () => { cat.reset(); cam.reset(); input.toggleSneak(false); }, menu = (open: boolean) => { playing = !open; input.enabled = !open; input.release(); $('menu').hidden = !open; $('ui').hidden = open; $('bHome').hidden = false; };
   input.onHome = home; input.onMenu = () => menu(playing); input.onCam = () => { cam.toggle(); $('bCam').classList.toggle('on', cam.fp); };
-  $('bPlay').onclick = () => { $('bPlay').textContent = 'Weiterspielen'; menu(false); if (matchMedia('(pointer:coarse)').matches) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); };
+  $('bPlay').onclick = () => { $('bPlay').dataset.t = 'resume'; $('bPlay').textContent = t('resume'); menu(false); if (matchMedia('(pointer:coarse)').matches) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); };
   $('bHome').onclick = () => { home(); menu(false); };
-  const label = (q: Quality) => { ($('oQ') as HTMLSelectElement).options[0].text = view.auto ? `Auto (derzeit ${['Niedrig', 'Mittel', 'Hoch'][q]})` : 'Auto'; }; view.onAuto = (q) => { label(q); try { localStorage.qa = String(q); } catch { /* privat */ } };
+  const label = (q: Quality) => { ($('oQ') as HTMLSelectElement).options[0].text = t('auto') + (view.auto ? ` (${t('now')}: ${t(('q' + q) as Key)})` : ''); }; onLang(() => label(view.q)); view.onAuto = (q) => { label(q); try { localStorage.qa = String(q); } catch { /* privat */ } };
   const setQ = (v: string) => { view.auto = v === 'auto'; let a = 2; try { a = +(localStorage.qa ?? 2); } catch { /* privat */ } const q = (v === 'auto' ? a : +v) as Quality; view.setQuality(q); label(q); try { localStorage.q = v; } catch { /* privat */ } }, oq = $('oQ') as HTMLSelectElement; let saved = 'auto'; try { saved = localStorage.q || 'auto'; } catch { /* privat */ } oq.value = saved; setQ(saved); oq.onchange = () => setQ(oq.value);
   ($('oFps') as HTMLInputElement).onchange = (e) => ($('fps').hidden = !(e.target as HTMLInputElement).checked);
   const say = (s: string) => { $('street').textContent = s; $('street').style.opacity = '1'; showT = 3; };
@@ -29,10 +31,10 @@ async function main() {
   const frame = (now: number) => {
     requestAnimationFrame(frame); const raw = (now - last) / 1000, dt = Math.min(raw, 0.06); last = now; if (g.pause) return;
     const m = input.poll(); step(dt, playing ? m : { x: 0, y: 0, jump: false, sneak: false, lx: 0, ly: 0 }); draw(); if (playing) view.adapt(raw);
-    if ((streetT -= dt) < 0) { streetT = 0.6; const n = cat.atEdge ? 'Hier endet das Gebiet' : nameAt(cat.x, cat.z) || (cat.x < -125 && cat.z < 60 && city.park.has(cat.x, cat.z) ? 'Mestni park' : ''); if (n && n !== street) say((street = n)); } if (showT > 0 && (showT -= dt) <= 0) $('street').style.opacity = '0';
-    fa += raw; if (++fn >= 30) { $('fps').textContent = `${Math.round(fn / fa)} B/s · ${view.r.info.render.calls} Aufrufe · ${Math.round(view.r.info.render.triangles / 1000)}k`; fa = fn = 0; }
+    if ((streetT -= dt) < 0) { streetT = 0.6; const n = cat.atEdge ? t('edge') : nameAt(cat.x, cat.z) || (cat.x < -125 && cat.z < 60 && city.park.has(cat.x, cat.z) ? 'Mestni park' : ''); if (n && n !== street) say((street = n)); } if (showT > 0 && (showT -= dt) <= 0) $('street').style.opacity = '0';
+    fa += raw; if (++fn >= 30) { $('fps').textContent = `${Math.round(fn / fa)} ${t('unitFps')} · ${view.r.info.render.calls} ${t('calls')} · ${Math.round(view.r.info.render.triangles / 1000)}k`; fa = fn = 0; }
   };
   $('load').hidden = true; $('btns').hidden = false; requestAnimationFrame(frame);
   if (debug) (window as any).__g = Object.assign(g, { names: boneIndex, view, city, cat, cam, rig, input, step, draw, menu, shot(p: number[], t: number[], fov = 60) { const c = view.cam; c.fov = fov; c.updateProjectionMatrix(); c.position.set(p[0], p[1], p[2]); c.lookAt(t[0], t[1], t[2]); draw(); return view.r.info.render; } });
 }
-main().catch((e) => { console.error(e); $('load').textContent = 'Fehler beim Laden: ' + e.message; });
+main().catch((e) => { console.error(e); $('load').textContent = t('err') + ' ' + e.message; });
