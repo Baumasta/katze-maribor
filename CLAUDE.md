@@ -31,16 +31,18 @@
 - `src/game/quests.ts`: freiwillige Aufgaben (Fische, Tauben, 24 goldene Pfoten, 8 Orte, Aussicht); `src/cat/look.ts`: Felle, Augen, Halsband, Name (`rig.setLook`)
 - `src/life/cats.ts`: bis zu 3 andere Katzen (gemeinsames gröberes Netz, Gesicht in zwei Netze gebacken), `dogs.ts`: Hunde an der Leine, hängen an `People`
 - `src/ui/orbit.ts`: Kreiskamera für Katzenseite und Fotomodus, `src/ui/photo.ts`: Fotomodus. Im Spiel-Link (Artifact) speichert `window.claude.use('downloads')`, sonst `<a download>`; Teilen nur, wenn der Browser es erlaubt.
+- `src/life/mice.ts` (Mäuse), `src/life/toys.ts` (Bälle, Wolle, Kartons, Geschirr, Leckerli, Laserpunkt, Glocke, Autoalarm; `context()` belegt die Kontexttaste), `src/life/fx.ts` (Teilchen), `src/cat/acts.ts` (kurze Handlungen der Katze), `src/game/progress.ts` (Punkte, Titel), `src/game/mini.ts` (Mäusejagd, Dachlauf über `RINGS`, Verstecken, Einstiegstipps)
+- `src/world/school.ts`: Schule Prešernova 19 (`neu19`), Aškerčeva 6 (`alt6`) und IZUM: Fassaden je Gebäudekante (`schoolEdge`, `wallKit` = Kasten/Wand mit Öffnungen/Bogen), Vorplatz `buildYard` (nur Kachel `-1_-1`); Texturebene `school` mit Feldern `ATLAS`. `src/life/pupils.ts`: Schulkinder (7-17 Uhr, Unterricht/Pause im Wechsel mit Glocke, Wege über Knoten `N`).
 - `src/ui/travel.ts`: Schnellreiseziele und Karte; Menüseiten sind `<section>` in `index.html`, Wechsel über `data-page`
 - `src/world/water.ts`: Gewässer mit eigener Höhe `Pond.y`, Tiefe, Strömung der Drau (`FLOW` in `cat.ts`), Wellen, Spritzer; `details.ts`: Schilder, Tische, Tonnen, Geschäftsfronten, Kanaldeckel, Laub, Gras
 - `src/world/`: `textures.ts` (alle Oberflächen in EINER Array-Textur + ein gemeinsames Material), `geo.ts` (Dreieckssammler, Kacheln), `buildings.ts`, `house24.ts` (Straßenfassade Nr. 24), `ground.ts`, `trees.ts`, `cars.ts`, `props.ts` (Kleinteile), `playground.ts` (Spielgeräte, Denkmäler, Tafeln), `fences.ts` (Zäune/Tore als Instanzen, nah/fern), `park.ts` (Wasser, Brunnen, Brücken, Stufen, Paviljon, Sportplätze, Pflanzen), `grass.ts`, `field.ts` (Instancing in 32-m-Kacheln mit Sichtweite und Detailstufen), `sky.ts`
-- `src/collision.ts`: Raster aus Polygonen/Quadern/Zylindern; `support` (Standhöhe), `push` (Wände), `ledge` (Sprungziel), `solid` (Kamera), `terrain()` = Gelände, `level()` = Wasserhöhe, `deck()` = Brücke; Kennung `f`: 1 dünner Zaun (Kamera sieht durch, Katze springt im Lauf darüber, aus dem Stand hinauf), 3 Mensch/Rad (Kamera sieht durch). Teich: `ground()` liefert den Grund, `shore()` den Uferabstand; tief = schwimmen. `trunk()` = kletterbarer Stamm (Radius > 0,22).
+- `src/collision.ts`: Raster aus Polygonen/Quadern/Zylindern; `support` (Standhöhe), `push` (Wände), `ledge` (Sprungziel), `solid` (Kamera), `terrain()` = Gelände, `level()` = Wasserhöhe, `deck()` = Brücke; Kennung `f`: 1 dünner Zaun (Kamera sieht durch, Katze springt im Lauf darüber, aus dem Stand hinauf), 3 Mensch/Rad (Kamera sieht durch). Teich: `ground()` liefert den Grund, `shore()` den Uferabstand; tief = schwimmen. Schrägdächer sind begehbar (`roof`, `top()`), Kamine fest. `trunk()` = kletterbarer Stamm (Radius > 0,22).
 - `src/cat/model.ts` (Körper als SDF -> Surface Nets, Fell-Shader), `rig.ts` (Gangarten, IK, Posen), `cat.ts` (Bewegung, Sprung, Schwimmen, Klettern `onTree`)
 - `src/camera.ts`, `input.ts`, `render.ts` (Licht, Schatten, automatische Qualität), `main.ts`
 
 ## Regeln
 - Keine Google-Daten/-Bilder, kein CDN, keine API-Schlüssel. „© OpenStreetMap-Mitwirkende“ und „Höhendaten: Copernicus DEM (ESA)“ bleiben sichtbar im Menü.
-- Neue Stadtteile immer über das gemeinsame Weltmaterial und `Tiles`/`Field`, damit die Zahl der Draw Calls klein bleibt (derzeit max. ca. 260 / 1,13 Mio. Dreiecke auf „Hoch“, 190 / 0,61 Mio. auf „Niedrig“).
+- Neue Stadtteile immer über das gemeinsame Weltmaterial und `Tiles`/`Field`, damit die Zahl der Draw Calls klein bleibt (derzeit max. ca. 266 / 1,27 Mio. Dreiecke auf „Hoch“, 195 / 0,70 Mio. auf „Niedrig“).
 - Gangwerte hängen zusammen: Schrittlänge = 0,27 + 0,25·v; duty in `rig.ts` begrenzt den Bodenweg. Nach Änderungen Pfotenrutschen messen (Gehen/Trab max. ca. 2 mm je Bild).
 
 ## Offene Punkte
@@ -48,7 +50,8 @@
 - An Kreuzungen schneiden sich Fahrzeuge selten kurz (unter 0,1 % der Stichproben). Menschen streifen gelegentlich Hecken und am Gehsteig geparkte Autos. Ampeln folgen festen Phasen, Geschäfte haben erfundene Fronten und neutrale Schilder.
 - Galopp: Pfoten rutschen noch max. ca. 5 mm je Bild.
 - Hangkanten und Brückenköpfe (`EDGE`, `TOP_S`, `HEAD`), Brückenbauart und -farben, Fenster, Portale, Turmhelme und Farben der Wahrzeichen sind geschätzt; Marktstände und Boote erfunden.
-- Gebäudedetails abseits von Nr. 22-26 und IZUM sind frei geschätzt; `building:part` nur bei Wahrzeichen. Klänge sind nachgebildet, Glockentöne und andere Katzen erfunden.
+- Schule: Maße, Teilung, Farben, Vorplatz und Bodenbemalung nach Beschreibung geschätzt, Kinder erfunden.
+- Gebäudedetails abseits von Nr. 22-26, Schule und IZUM sind frei geschätzt; `building:part` nur bei Wahrzeichen. Klänge sind nachgebildet, Glockentöne und andere Katzen erfunden.
 
 ## Später (vorbereitet, nicht gebaut)
 - Laserscan-Höhen clss.si: nur `scripts/relief.mjs` ersetzen (gleiches Rasterformat)
