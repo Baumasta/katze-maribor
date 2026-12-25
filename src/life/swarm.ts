@@ -8,7 +8,7 @@ vec3 rz(vec3 p,vec3 o,float a){ float c=cos(a),s=sin(a); p-=o; return vec3(p.x*c
 export function swarmMaterial(move: string) {
   const patch = (s: any, col: boolean) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <begin_vertex>', `#include <begin_vertex>\n vec3 P=transformed; ${move} transformed=P;`);
     if (col) s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vColor.rgb*= slot<.5?vec3(1.):slot<1.5?cA.rgb:slot<2.5?cB:slot<3.5?cC:cD;'); };
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.onBeforeCompile = (s) => patch(s, true); const d = new THREE.MeshDepthMaterial(); d.onBeforeCompile = (s) => patch(s, false); m.customProgramCacheKey = () => move; d.customProgramCacheKey = () => 'd' + move; return { m, d };
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.defines = { NOSNOW: '' }; m.onBeforeCompile = (s) => patch(s, true); const d = new THREE.MeshDepthMaterial(); d.onBeforeCompile = (s) => patch(s, false); m.customProgramCacheKey = () => move; d.customProgramCacheKey = () => 'd' + move; return { m, d };
 }
 /** Netzbauer mit Farbplatz (0 fest, 1..4 je Figur) und Gelenken */
 export class Body {

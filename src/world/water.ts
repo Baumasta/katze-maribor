@@ -3,6 +3,7 @@ import { Geo, L, rgb, WHITE } from './geo';
 import { flank } from './ground';
 import { Collision, PolyIndex } from '../collision';
 import { wind } from './trees';
+import { uE } from './env';
 import { HAZE, SUN } from './sky';
 /** Wasserspiegel und Bodenprofil des Teichs: d = Abstand vom Ufer */
 export const LEVEL = 0.035, DEEP = -0.34, bedAt = (d: number, deep = DEEP) => Math.max(deep, -0.02 - 0.17 * d);
@@ -27,15 +28,16 @@ const NR = 24, rip = Array.from({ length: NR }, () => new THREE.Vector4(0, 0, -9
 export function ripple(x: number, z: number, a: number) { rip[ri].set(x, z, wind.value, a); ri = (ri + 1) % NR; }
 let shared: THREE.ShaderMaterial | undefined;
 /** Wasser: bewegte Wellen, Ringwellen, Himmels- und Uferspiegelung, beim steilen Blick durchsichtig */
-export const waterMat = () => (shared ??= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: wind, sun: { value: SUN }, haze: { value: HAZE }, uR: { value: rip } }, vertexShader: 'varying vec3 w; void main(){ vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
-  fragmentShader: `varying vec3 w; uniform float uT; uniform vec3 sun; uniform vec3 haze; uniform vec4 uR[${NR}];
+export const waterMat = () => (shared ??= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: wind, sun: { value: SUN }, haze: { value: HAZE }, uR: { value: rip }, uE }, vertexShader: 'varying vec3 w; void main(){ vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
+  fragmentShader: `varying vec3 w; uniform float uT; uniform vec3 sun; uniform vec3 haze; uniform vec4 uR[${NR}]; uniform vec4 uE[12]; float rh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
       vec2 wv(vec2 p){ vec2 g=vec2(0.); float a=.034,f=1.7; for(int i=0;i<5;i++){ float an=float(i)*2.13+.4; vec2 d=vec2(cos(an),sin(an)); g+=d*a*cos(dot(p,d)*f+uT*(1.1+float(i)*.35)+sin(p.y*.7+p.x*.4+float(i))); f*=1.75; a*=.8; } return g; }
       void main(){ vec3 v=w-cameraPosition; float D=length(v); v/=D; vec2 q0=w.xz; float riv=step(w.y,-10.); q0.x-=riv*uT*.42; vec2 g=wv(q0*mix(vec2(1.),vec2(.62,1.1),riv))*(1./(1.+D*.035)); g+=riv*.05*vec2(.3,1.)*sin(w.z*.9+3.*sin(q0.x*.05)+q0.x*.12)/(1.+D*.02); float crest=0.;
         if(D<22.) for(int i=0;i<${NR};i++){ float t=uT-uR[i].z; if(t<0.||t>4.) continue; vec2 q=w.xz-uR[i].xy; float d=length(q)+1e-4, r=.06+t*.42, x=(d-r)/(.035+t*.03); if(abs(x)>2.6) continue; float e=.85*uR[i].w*exp(-x*x-t*.95)/(1.+r*.9); g+=q/d*x*e; crest+=e*(1.-x*x)*.5; }
+        if(uE[0].w>.02&&D<16.){ for(int k=0;k<2;k++){ vec2 q=w.xz*(3.2+float(k)*1.7), c=floor(q); float o=rh(c+float(k)*9.), t=fract(uE[3].z*1.5+o), L=floor(uE[3].z*1.5+o); vec2 f=fract(q)-.5-(vec2(rh(c+L),rh(c-L))-.5)*.5; float d=length(f)+1e-3, x=(d-t*.42)/.05; g+=f/d*x*exp(-x*x)*(1.-t)*.5*uE[0].w*step(rh(c+L*3.),uE[0].w*.8); } }
         vec3 n=normalize(vec3(-g.x,1.,-g.y)), r=reflect(v,n); r.y=abs(r.y); float c0=max(dot(-v,n),0.), fr=.02+.80*pow(1.-c0,6.);
-        float bank=.5+.5*sin(atan(r.x,r.z)*9.)*sin(atan(r.x,r.z)*23.+1.); vec3 sky=mix(vec3(.72,.80,.85),vec3(.30,.50,.78),smoothstep(.1,.7,r.y)); sky=mix(vec3(.10,.16,.07),sky,smoothstep(.05+.1*bank,.16+.14*bank,r.y)); sky+=vec3(1.,.9,.7)*pow(max(dot(r,sun),0.),260.)*1.6;
-        float T=.68*exp(-D*.035)*smoothstep(.0,.2,c0+.09), far=smoothstep(14.,40.,D); T*=1.-far; vec3 body=vec3(.085,.150,.110)+.03*vec3(.6,1.,.5)*sin(w.x*.23)*sin(w.z*.19); float a=1.-(1.-fr)*T; vec3 c=(sky*fr+body*(1.-fr)*(1.-T))/a; c+=max(crest,0.)*vec3(.16,.18,.17);
-        c=mix(c,haze,1.-exp(-pow(D*.0021,2.))); gl_FragColor=vec4(c,a);
+        float bank=.5+.5*sin(atan(r.x,r.z)*9.)*sin(atan(r.x,r.z)*23.+1.); vec3 sky=mix(uE[2].rgb*1.2,uE[1].rgb*1.3,smoothstep(.1,.7,r.y)); sky=mix(vec3(.10,.16,.07)*uE[3].y,sky,smoothstep(.05+.1*bank,.16+.14*bank,r.y)); sky+=vec3(1.,.9,.7)*pow(max(dot(r,sun),0.),260.)*1.6*(1.-.7*uE[0].x)*uE[3].y; if(uE[0].x>.01) for(int i=0;i<int(uE[3].w);i++) sky+=vec3(3.,2.,1.)*uE[0].x*uE[4+i].w*pow(max(dot(r,normalize(uE[4+i].xyz-w)),0.),90.);
+        float T=.68*exp(-D*.035)*smoothstep(.0,.2,c0+.09), far=smoothstep(14.,40.,D); T*=1.-far; vec3 body=vec3(.085,.150,.110)+.03*vec3(.6,1.,.5)*sin(w.x*.23)*sin(w.z*.19); body*=uE[3].y; float a=1.-(1.-fr)*T; vec3 c=(sky*fr+body*(1.-fr)*(1.-T))/a; c+=max(crest,0.)*vec3(.16,.18,.17)*uE[3].y;
+        c=mix(c,haze,1.-exp(-pow(D*uE[3].x,2.))); gl_FragColor=vec4(c,a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` }));
@@ -52,7 +54,7 @@ export function buildPonds(polys: number[][][], ys: number[], box: number[], col
 /** Tropfen und Staub: ein kleiner Vorrat an Punkten, auf der CPU bewegt */
 export class Spray {
   N = 220; private p = new Float32Array(this.N * 3); private v = new Float32Array(this.N * 3); private a = new Float32Array(this.N); private i = 0; private live = 0; points: THREE.Points;
-  constructor() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('a', new THREE.BufferAttribute(this.a, 1)); this.points = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'attribute float a; varying float o; void main(){ vec4 q=viewMatrix*vec4(position,1.); gl_Position=projectionMatrix*q; gl_PointSize=a>0.?clamp(projectionMatrix[1][1]*7./-q.z,1.5,11.):0.; o=min(a*3.,1.); if(a<=0.) gl_Position=vec4(2.,2.,2.,1.); }', fragmentShader: 'varying float o; void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard; gl_FragColor=vec4(.90,.95,.98,o*(.85-d)); }' })); this.points.frustumCulled = false; this.points.visible = false; this.points.renderOrder = 5; }
+  constructor() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('a', new THREE.BufferAttribute(this.a, 1)); this.points = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uE }, vertexShader: 'attribute float a; varying float o; void main(){ vec4 q=viewMatrix*vec4(position,1.); gl_Position=projectionMatrix*q; gl_PointSize=a>0.?clamp(projectionMatrix[1][1]*7./-q.z,1.5,11.):0.; o=min(a*3.,1.); if(a<=0.) gl_Position=vec4(2.,2.,2.,1.); }', fragmentShader: 'uniform vec4 uE[12]; varying float o; void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard; gl_FragColor=vec4(vec3(.90,.95,.98)*uE[3].y,o*(.85-d)); }' })); this.points.frustumCulled = false; this.points.visible = false; this.points.renderOrder = 5; }
   emit(x: number, y: number, z: number, vx: number, vy: number, vz: number, life = 0.6) { const i = this.i; this.i = (i + 1) % this.N; this.p.set([x, y, z], i * 3); this.v.set([vx, vy, vz], i * 3); this.a[i] = life; this.live = Math.max(this.live, life); }
   /** Kranz aus n Tropfen */
   burst(x: number, y: number, z: number, n: number, out: number, up: number) { for (let i = 0; i < n; i++) { const w = Math.random() * 6.283, r = 0.4 + Math.random() * 0.6; this.emit(x + Math.cos(w) * 0.1, y, z + Math.sin(w) * 0.1, Math.cos(w) * out * r, up * (0.5 + Math.random() * 0.7), Math.sin(w) * out * r, 0.35 + Math.random() * 0.4); } }

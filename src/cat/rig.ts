@@ -42,7 +42,8 @@ export class CatRig {
     const surf = (x: number, y: number) => { let z = 0.3; for (let i = 0; i < 90; i++) { const d = dist(x, y, z); if (d < 0.0004) break; z -= Math.max(d * 0.8, 0.0004); } return z; };
     // Augen mit Schlitzpupille
     const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d')!, gr = c.createRadialGradient(64, 64, 6, 64, 64, 62); gr.addColorStop(0, '#d9d46a'); gr.addColorStop(0.55, '#a9b545'); gr.addColorStop(0.86, '#6d7f2f'); gr.addColorStop(1, '#1b1a10'); c.fillStyle = gr; c.fillRect(0, 0, 128, 128); c.fillStyle = '#070706'; c.beginPath(); c.ellipse(64, 64, 13, 40, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.95)'; c.beginPath(); c.arc(78, 44, 8, 0, 7); c.fill();
-    const et = new THREE.CanvasTexture(cv); et.colorSpace = THREE.SRGBColorSpace; const em = new THREE.MeshStandardMaterial({ map: et, roughness: 0.12 }), rim = new THREE.MeshLambertMaterial({ color: '#17110c' }), pink = new THREE.MeshLambertMaterial({ color: '#b0716a' }), fur = new THREE.MeshLambertMaterial({ color: '#8d7355', side: THREE.DoubleSide });
+    const et = new THREE.CanvasTexture(cv); et.colorSpace = THREE.SRGBColorSpace; const em = new THREE.MeshStandardMaterial({ map: et, roughness: 0.12, emissive: '#c8e070', emissiveMap: et, emissiveIntensity: 0 }), rim = new THREE.MeshLambertMaterial({ color: '#17110c' }), pink = new THREE.MeshLambertMaterial({ color: '#b0716a' }), fur = new THREE.MeshLambertMaterial({ color: '#8d7355', side: THREE.DoubleSide });
+    em.defines = { ...em.defines, GLOWS: '' }; this.eyes = em;
     for (const s of [1, -1]) {
       const ex = 0.0185, ey = 0.2835, ez = surf(ex, ey), eyeG = new THREE.Group(); eyeG.position.set(ex * s, ey, ez - 0.0052); eyeG.rotation.set(-0.08, 0.42 * s, -0.12 * s);
       const sp = new THREE.SphereGeometry(0.0092, 20, 14), uv = sp.attributes.uv, p = sp.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + p.getX(i) / 0.0182, 0.5 + p.getY(i) / 0.0182);
@@ -60,6 +61,7 @@ export class CatRig {
     const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.0009, 0.007, 0.002), rim); mouth.position.set(0, 0.264, surf(0, 0.264)); add(mouth); for (const s of [1, -1]) { const q = new THREE.Mesh(new THREE.TorusGeometry(0.0058, 0.0006, 6, 12, 2.3), rim); q.position.set(0.0058 * s, 0.2632, surf(0.005, 0.258) - 0.0002); q.rotation.z = Math.PI + 0.45; add(q); }
     const maw = this.maw = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 14, 10), new THREE.MeshLambertMaterial({ color: '#5a1f22' })); maw.position.set(0, 0.2572, surf(0, 0.2585) - 0.003); maw.visible = false; add(maw);
   }
+  /** Pfote setzt auf */ onStep?: (x: number, y: number, z: number, yaw: number) => void; eyes!: THREE.MeshStandardMaterial;
   private maw!: THREE.Mesh; private mt = 9;
   /** Maul auf, Kopf heben */
   meow() { this.mt = 0; }
@@ -92,7 +94,7 @@ export class CatRig {
         l.pos.lerp(h, 1 - Math.exp(-dt * 22)); l.swing = true; l.t = 0.5; l.from.copy(l.pos); l.lift = damp(l.lift, s < 0 ? 0.75 : 0.15, 12, dt); return;
       }
       const stance = p < duty || (!moving && !this.stepNeed && !l.swing);
-      if (stance) { if (l.swing) { l.swing = false; l.pos.y = sup(l.pos.x, l.pos.z); } l.t = clamp(p / duty); l.lift = 0; }
+      if (stance) { if (l.swing) { l.swing = false; l.pos.y = sup(l.pos.x, l.pos.z); if (!cl) this.onStep?.(l.pos.x, l.pos.y, l.pos.z, i.yaw); } l.t = clamp(p / duty); l.lift = 0; }
       else {
         if (!l.swing) { l.swing = true; l.from.copy(l.pos); } const t = clamp((p - duty) / (1 - duty)); l.t = t;
         const rem = moving ? (1 - t) * (1 - duty) * Tc : 0, st = moving ? duty * Tc * 0.5 : 0, yaw = i.yaw + i.yawRate * (rem + st), ay = i.yaw + i.yawRate * rem * 0.5, d = v * (rem + st) * (cl?.back ? -1 : 1);
@@ -134,7 +136,7 @@ export class CatRig {
       const ball = t.clone(), up2 = new V(0, Math.cos(th), -Math.sin(th)); // Mittelfuß vom Ballen nach oben
       let j3 = ball.clone().addScaledVector(up2, len3.m); const mx = (len3.u + len3.l) * 0.995; const dd = j3.distanceTo(root); if (dd > mx) { // Reichweite: Ferse/Handgelenk nachgeben, dann Pfote abheben
         const need = dd - mx, to = new V().subVectors(root, ball).normalize(); up2.lerp(to, clamp(need / 0.03)).normalize(); j3 = ball.clone().addScaledVector(up2, len3.m); const d3 = j3.distanceTo(root); if (d3 > mx) { const f = new V().subVectors(root, j3).normalize().multiplyScalar(d3 - mx); j3.add(f); ball.add(f); } }
-      const D = clamp(j3.distanceTo(root), 0.03, mx), a = (len3.u * len3.u - len3.l * len3.l + D * D) / (2 * D), hh = Math.sqrt(Math.max(0, len3.u * len3.u - a * a)), dr = new V().subVectors(j3, root).normalize(), pole = new V(l.s * (l.front ? 0.12 : 0.22 + sit * 0.35), 0, l.front ? -1 : 1); pole.addScaledVector(dr, -pole.dot(dr)).normalize(); const j2 = root.clone().addScaledVector(dr, a).addScaledVector(pole, hh);
+      const D = clamp(j3.distanceTo(root), 0.03, mx), a = (len3.u * len3.u - len3.l * len3.l + D * D) / (2 * D), hh = Math.sqrt(Math.max(0, len3.u * len3.u - a * a)), dr = new V().subVectors(j3, root).normalize(), pf = l.front ? 1 : -1, pole = new V(l.s * (l.front ? 0.12 : 0.22 + sit * 0.35), -dr.z * pf, dr.y * pf); /* Knie bleibt in der Längsebene, auch wenn das Bein fast waagrecht steht */ pole.addScaledVector(dr, -pole.dot(dr)).normalize(); const j2 = root.clone().addScaledVector(dr, a).addScaledVector(pole, hh);
       const names = l.front ? ['hum', 'rad', 'mca', 'fto'] : ['fem', 'tib', 'met', 'hto']; this.set(B[names[0] + n], root, j2); this.set(B[names[1] + n], j2, j3); this.set(B[names[2] + n], j3, ball); const tp = l.swing ? -0.95 * l.lift : th < 0 ? th * 0.1 : 0; this.set(B[names[3] + n], ball, new V(ball.x, ball.y + Math.sin(tp) * 0.026 - 0.002, ball.z + Math.cos(tp) * 0.026));
     }
     // ---- Schwanz: Kette mit Nachlauf ----

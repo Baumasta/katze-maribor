@@ -24,6 +24,8 @@ const T = {
   gPaw: ['Goldene Pfoten', 'Golden paws', 'Zlate tačke'], gPawH: ['In Höfen, hinter Kirchen, auf Brücken und im Wald versteckt.', 'Hidden in courtyards, behind churches, on bridges and in the woods.', 'Skrite na dvoriščih, za cerkvami, na mostovih in v gozdu.'], gPawOk: ['Goldene Pfote!', 'Golden paw!', 'Zlata tačka!'],
   gSpot: ['Orte entdecken', 'Discover places', 'Odkrij kraje'], gSpotH: ['', '', ''], gSpotOk: ['Entdeckt:', 'Discovered:', 'Odkrito:'], sVine: ['Stara trta', 'Old Vine', 'Stara trta'], sDom: ['Dom', 'Cathedral', 'Stolna cerkev'], sCastle: ['Burg', 'Castle', 'Grad'], sBridge: ['Alte Brücke', 'Old Bridge', 'Stari most'],
   gHigh: ['Hoch hinaus', 'High lookout', 'Visoki razgled'], gHighH: ['Oben auf der Piramida auf einen dicken Baum klettern.', 'Climb a thick tree at the top of Piramida Hill.', 'Na vrhu Piramide splezaj na debelo drevo.'], gHighOk: ['Was für ein Ausblick!', 'What a view!', 'Kakšen razgled!'],
+  clock: ['Tageszeit', 'Time of day', 'Del dneva'], c_auto: ['Automatisch', 'Automatic', 'Samodejno'], c_morning: ['Morgen', 'Morning', 'Jutro'], c_day: ['Tag', 'Day', 'Dan'], c_evening: ['Abend', 'Evening', 'Večer'], c_night: ['Nacht', 'Night', 'Noč'],
+  sky: ['Wetter', 'Weather', 'Vreme'], w_auto: ['Automatisch', 'Automatic', 'Samodejno'], w_sun: ['Sonne', 'Sunny', 'Sonce'], w_rain: ['Regen', 'Rain', 'Dež'], w_fog: ['Nebel', 'Fog', 'Megla'], w_snow: ['Schnee', 'Snow', 'Sneg'],
   osm: ['Kartendaten:', 'Map data:', 'Podatki zemljevida:'],
   osmLink: ['© OpenStreetMap-Mitwirkende', '© OpenStreetMap contributors', '© avtorji OpenStreetMap'],
   lang: ['Sprache', 'Language', 'Jezik'], menu: ['Menü', 'Menu', 'Meni'],

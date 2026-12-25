@@ -110,7 +110,7 @@ export function buildTextures(maxAniso: number) {
 export function worldMaterial(tex: THREE.DataArrayTexture) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
-    s.uniforms.uTex = { value: tex };
+    s.uniforms.uTex = { value: tex }; const num = (t: string) => t.replace('GRASSL', L.grass.toFixed(1)).replace('HEDGEL', L.hedge.toFixed(1));
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 uvl; varying vec3 vUvl; varying vec3 vWp; varying vec3 vWn;')
       .replace('#include <project_vertex>', `#include <project_vertex>
       vUvl = uvl; vec4 wpp = vec4(transformed,1.); vec3 wnn = objectNormal;
@@ -118,16 +118,22 @@ export function worldMaterial(tex: THREE.DataArrayTexture) {
       wpp = instanceMatrix*wpp; wnn = mat3(instanceMatrix)*wnn;
       #endif
       vWp = (modelMatrix*wpp).xyz; vWn = mat3(modelMatrix)*wnn;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2DArray uTex; varying vec3 vUvl; varying vec3 vWp; varying vec3 vWn; float gGlass;')
+    s.fragmentShader = num(s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2DArray uTex; varying vec3 vUvl; varying vec3 vWp; varying vec3 vWn; float gGlass; float gGlow; float gPud;')
       .replace('#include <color_fragment>', `
-      vec4 tx = texture(uTex, vec3(vUvl.xy, floor(vUvl.z+.5)));
-      float tint = smoothstep(.55,.95,tx.a); gGlass = 1.-smoothstep(.05,.45,tx.a);
+      vec4 tx = texture(uTex, vec3(vUvl.xy, floor(mod(vUvl.z,100.)+.5)));
+      float tint = smoothstep(.55,.95,tx.a); gGlow = step(50.,vUvl.z); gGlass = 1.-smoothstep(.05,.45,tx.a);
       diffuseColor.rgb *= tx.rgb * mix(vec3(1.), vColor.rgb, tint);
-      diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3,.59,.11))), diffuseColor.rgb, .8)*1.06;`)
+      diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3,.59,.11))), diffuseColor.rgb, .8)*1.06; gPud = 0.;
+      if(uE[0].y>.01){ float upw=smoothstep(.90,.985,vWn.y), lay=floor(vUvl.z+.5), gr=(lay==GRASSL||lay==HEDGEL)?.25:1.; float n=eN(vWp.xz*.42)*.62+eN(vWp.xz*1.9)*.38; gPud=upw*gr*smoothstep(.54,.60,n+(uE[0].y-1.)*.3)*uE[0].y*(1.-uE[0].z); diffuseColor.rgb*=1.-uE[0].y*(.34*max(upw*gr,.35)+.25*gPud)*(1.-gGlass)*(1.-uE[0].z); }`)
       .replace('#include <opaque_fragment>', `
       if(gGlass>.01){ vec3 vd = normalize(vWp-cameraPosition), rn = reflect(vd, normalize(vWn)); float fr = .16+.84*pow(1.-abs(dot(vd,normalize(vWn))),4.);
-        vec3 sky = mix(vec3(.62,.66,.66), vec3(.36,.55,.80), smoothstep(0.,.6,rn.y)); sky = mix(vec3(.20,.20,.17), sky, smoothstep(-.02,.16,rn.y)); outgoingLight = mix(outgoingLight, sky, fr*gGlass*.85); }
-      #include <opaque_fragment>`);
+        vec3 sky = mix(uE[2].rgb*1.03, uE[1].rgb*1.25, smoothstep(0.,.6,rn.y)); sky = mix(vec3(.20,.20,.17)*uE[3].y, sky, smoothstep(-.02,.16,rn.y)); outgoingLight = mix(outgoingLight, sky, fr*gGlass*.85);
+        if(uE[0].x>.02 && vUvl.x>=1. && abs(vWn.y)<.3){ float id=fract(sin(floor(vUvl.x)*12.99+floor(vUvl.y)*78.23)*437.58); if(id<.46){ float w=smoothstep(.0,.15,uE[0].x-id*.8); vec3 wc=mix(vec3(1.,.62,.27),vec3(1.,.84,.60),fract(id*37.)); outgoingLight=mix(outgoingLight, wc*(.55+.75*tx.g)*(.75+.5*fract(id*91.)), gGlass*w*.93); } } }
+      if(gPud>.01){ vec3 vd=vWp-cameraPosition; float D=length(vd); vd/=D; vec2 q=vWp.xz*7.; vec2 g=vec2(eN(q+uE[3].z*3.),eN(q.yx-uE[3].z*2.6))-.5; g*=(.02+.22*uE[0].w)/(1.+D*.06); vec3 rn=reflect(vd,normalize(vec3(g.x,1.,g.y))); rn.y=abs(rn.y); float fr=.05+.75*pow(1.-max(-vd.y,0.),4.); vec3 sky=mix(uE[2].rgb,uE[1].rgb*1.2,smoothstep(0.,.7,rn.y))*.9; sky=mix(sky*.35,sky,smoothstep(.05,.3,rn.y));
+        if(uE[0].x>.01) for(int i=0;i<int(uE[3].w);i++){ vec3 d=uE[4+i].xyz-vWp; sky+=vec3(3.4,2.3,1.2)*uE[0].x*max(0.,uE[4+i].w-.45)*pow(max(dot(rn,normalize(d)),0.),220.); }
+        outgoingLight=mix(outgoingLight,sky,fr*gPud); }
+      if(gGlow>.5) outgoingLight=mix(outgoingLight,vColor.rgb*vec3(1.5,1.32,1.),uE[0].x);
+      #include <opaque_fragment>`));
   };
   return m;
 }

@@ -14,8 +14,9 @@ export class Life {
   constructor(private city: City, private cam: THREE.PerspectiveCamera) {
     this.ponds = city.col.ponds.map((p) => new PondLife(p, city.spray)); const net = city.base.net; this.traffic = new Traffic(net, city.base.box, city.mat, city.col); this.people = new People(net, city.col); this.doves = new Doves(net, city.col); const rv = city.col.ponds.find((p) => p.y < -5); if (rv) { this.river = new RiverLife(rv, city.col, city.mat); this.group.add(this.river.group); } this.group.add(...this.ponds.map((p) => p.group), this.traffic.group, this.people.group, this.doves.sw.mesh);
   }
+  /** Andrang je nach Tageszeit und Wetter */ crowd = 1;
   update(dt: number, cat: Cat, q: number) {
-    const c = COUNT[q], vx = dt > 0 ? (cat.x - this.lx) / dt : 0, vz = dt > 0 ? (cat.z - this.lz) / dt : 0, jump = Math.hypot(vx, vz) > 14; this.lx = cat.x; this.lz = cat.z;
+    const k = this.crowd, c = COUNT[q].map((v, i) => Math.round(v * (i === 2 ? 1 : i === 1 ? 0.5 + 0.5 * k : k))), vx = dt > 0 ? (cat.x - this.lx) / dt : 0, vz = dt > 0 ? (cat.z - this.lz) / dt : 0, jump = Math.hypot(vx, vz) > 14; this.lx = cat.x; this.lz = cat.z;
     for (const p of this.ponds) { p.density = [0.5, 0.8, 1][q]; p.group.position.y = p.pond.y; p.update(dt, cat.x, cat.z, cat.y - p.pond.y, cat.v, cat.swim); }
     this.river?.update(dt, cat.x, cat.z); this.people.update(dt, cat, this.cam, c[0], this.traffic.movers); this.traffic.update(dt, { x: cat.x, z: cat.z, y: cat.y, vx: jump ? 0 : vx, vz: jump ? 0 : vz, free: !cat.onTree }, this.people.road, this.cam, [c[1], c[2], c[3]]); this.doves.update(dt, cat, c[4]);
     // bewegliche Hindernisse für die Katze

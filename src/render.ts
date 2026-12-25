@@ -4,13 +4,13 @@ import { City } from './world/city';
 export type Quality = 0 | 1 | 2;
 /** Renderer, Licht, Schatten und automatische Qualitätsanpassung */
 export class View {
-  r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(60, 1, 0.03, 2600); sun = new THREE.DirectionalLight('#ffedd0', 3.0); q: Quality = 2; auto = true;
+  r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(60, 1, 0.03, 2600); sun = new THREE.DirectionalLight('#ffedd0', 3.0); q: Quality = 2; auto = true; hemi = new THREE.HemisphereLight('#ebeae6', '#b8ab92', 2.35);
   private dpr = 1; private acc = 0; private n = 0; private frustum = new THREE.Frustum(); private pm = new THREE.Matrix4(); private good = 0;
   constructor(canvas: HTMLCanvasElement) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.r.toneMapping = THREE.NeutralToneMapping; this.r.toneMappingExposure = 0.98; this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.shadowMap.autoUpdate = true;
     this.scene.fog = new THREE.FogExp2(HAZE.getHex(), 0.0021);
-    this.scene.add(new THREE.HemisphereLight('#ebeae6', '#b8ab92', 2.35), this.sun, this.sun.target); this.sun.castShadow = true;
+    this.scene.add(this.hemi, this.sun, this.sun.target); this.sun.castShadow = true;
     const s = this.sun.shadow; s.camera.near = 1; s.camera.far = 150; s.bias = -0.0004; s.normalBias = 0.025; s.radius = 2; this.setQuality(2); addEventListener('resize', () => this.resize()); this.resize();
   }
   setQuality(q: Quality) {

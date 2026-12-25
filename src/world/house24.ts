@@ -21,7 +21,7 @@ export function buildHouse24(g: Geo, P: Pt, W: number, H: number, ochre: RGB, co
   };
   const windowIn = (o: Op, d: number, blind: number, bc: RGB) => {
     const r = d - 0.16, fr = 0.06, m = (o.s0 + o.s1) / 2, k = o.y1 - 0.55;
-    g.quad(P(o.s0, o.y0, d - 0.2), P(o.s1, o.y0, d - 0.2), P(o.s1, o.y1, d - 0.2), P(o.s0, o.y1, d - 0.2), L.glass, WHITE);
+    g.quad(P(o.s0, o.y0, d - 0.2), P(o.s1, o.y0, d - 0.2), P(o.s1, o.y1, d - 0.2), P(o.s0, o.y1, d - 0.2), L.glass, WHITE, ((k) => [k, k + 3, k + 1, k + 4] as [number, number, number, number])(1 + Math.floor(Math.abs(o.s0 * 7.3 + o.y0 * 3.1)) % 40));
     for (const [a, b, c, e] of [[o.s0, o.s0 + fr, o.y0, o.y1], [o.s1 - fr, o.s1, o.y0, o.y1], [m - fr / 2, m + fr / 2, o.y0, o.y1], [o.s0, o.s1, o.y0, o.y0 + fr], [o.s0, o.s1, o.y1 - fr, o.y1], [o.s0, o.s1, k, k + fr]]) box(a, b, c, e, d - 0.2, r, L.plain, STUC);
     if (blind > 0) { const y = o.y1 - (o.y1 - o.y0) * blind; g.quad(P(o.s0, y, d - 0.1), P(o.s1, y, d - 0.1), P(o.s1, o.y1, d - 0.1), P(o.s0, o.y1, d - 0.1), L.shutter, bc, [0, y / 0.8, 1, o.y1 / 0.8]); box(o.s0, o.s1, y - 0.03, y + 0.02, d - 0.13, d - 0.08, L.plain, sh(bc, 0.8)); }
   };

@@ -81,7 +81,7 @@ export function catMaterial() {
   const S = 256, d = new Uint8Array(S * S * 4), rnd = (x: number, y: number, s: number) => { const v = Math.sin(x * 12.9898 + y * 78.233 + s * 37.7) * 43758.5453; return v - Math.floor(v); };
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const o = (y * S + x) * 4, sm = (n: number, s: number) => { const fx = (x / S) * n, fy = (y / S) * n, ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, v = fy - iy, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), g = (i: number, j: number) => rnd((ix + i) % n, (iy + j) % n, s); return (g(0, 0) * (1 - a) + g(1, 0) * a) * (1 - b) + (g(0, 1) * (1 - a) + g(1, 1) * a) * b; }; d[o] = rnd(x >> 1, y >> 1, 1) * 255; d[o + 1] = (sm(8, 2) * 0.6 + sm(16, 3) * 0.4) * 255; d[o + 2] = sm(64, 4) * 255; d[o + 3] = 255; }
   const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; catUniforms.uNoise.value = t;
-  const m = new THREE.MeshLambertMaterial();
+  const m = new THREE.MeshLambertMaterial(); m.defines = { NOSNOW: '' };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, catUniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float shell; attribute float furL; varying vec3 vR; varying vec3 vRn; varying float vSh; uniform float uWet;')

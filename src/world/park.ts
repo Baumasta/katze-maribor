@@ -6,6 +6,7 @@ import { Collision, CURB, PolyIndex } from '../collision';
 import { hash2, rng } from '../util';
 import { crown, leafMat, leafTexture, wind } from './trees';
 import { waterMat } from './water';
+import { uE } from './env';
 const m1 = (r: number[]) => r.map((v) => v / 100);
 /** Halme, Schilf, Blumen: farbige Dreiecke mit Windbewegung */
 function bladeMat() {
@@ -32,7 +33,7 @@ export function buildPark(m: any, col: Collision, g: Geo): THREE.Object3D[] {
   for (const [x, z] of m.jets) jet(x / 100, 0.04, z / 100, 4.2, 0.9, 260, rj);
   if (wg.i.length) { const wm = new THREE.Mesh(wg.build(), waterMat()); wm.matrixAutoUpdate = false; objs.push(wm); }
   if (jets.length) { const n = jets.length / 7, a = new Float32Array(n * 3), b = new Float32Array(n * 4); for (let i = 0; i < n; i++) { a.set(jets.slice(i * 7, i * 7 + 3), i * 3); b.set(jets.slice(i * 7 + 3, i * 7 + 7), i * 4); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('k', new THREE.BufferAttribute(b, 4));
-    const pm = (jm0 ??= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: wind }, vertexShader: 'attribute vec4 k; uniform float uT; varying float o; void main(){ float v=sqrt(19.6*k.x),T=v/4.9,t=fract(uT/T+k.w)*T; vec3 p=position+vec3(k.y*t,v*t-4.9*t*t,k.z*t); vec4 q=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*q; gl_PointSize=clamp(projectionMatrix[1][1]*26./-q.z,1.,16.); o=clamp(1.2+q.z*.006,.25,.75); }', fragmentShader: 'varying float o; void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard; gl_FragColor=vec4(.93,.97,1.,o*(1.-d*1.6)); }' })), o = new THREE.Points(g, pm); o.renderOrder = 1001; objs.push(o); }
+    const pm = (jm0 ??= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: wind, uE }, vertexShader: 'attribute vec4 k; uniform float uT; varying float o; void main(){ float v=sqrt(19.6*k.x),T=v/4.9,t=fract(uT/T+k.w)*T; vec3 p=position+vec3(k.y*t,v*t-4.9*t*t,k.z*t); vec4 q=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*q; gl_PointSize=clamp(projectionMatrix[1][1]*26./-q.z,1.,16.); o=clamp(1.2+q.z*.006,.25,.75); }', fragmentShader: 'uniform vec4 uE[12]; varying float o; void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard; gl_FragColor=vec4(vec3(.93,.97,1.)*uE[3].y,o*(1.-d*1.6)); }' })), o = new THREE.Points(g, pm); o.renderOrder = 1001; objs.push(o); }
   // ---- Brücken über den Bach: Bohlenbelag, Geländer ----
   for (const [bx, bz, a, hf] of m.bridges) { const x = bx / 100, z = bz / 100, w = hf / 100 + 0.05, l = 1.7, y = CURB; for (let i = 0; i < 17; i++) { const q = -l + i * 0.2; g.box([x, 0, z], a, -w, w, y - 0.02, y + 0.05, q + 0.01, q + 0.19, L.wood, WOOD, 1.4); } col.box(x, z, w, l, a, 0, y + 0.05);
     for (const s of [-1, 1]) { g.box([x, 0, z], a, s * w - 0.1, s * w + 0.1, -0.02, y + 0.05, -l, l, L.concrete, STONE); for (const q of [-l + 0.05, 0, l - 0.05]) g.box([x, 0, z], a, s * w - 0.05, s * w + 0.05, y, y + 1, q - 0.05, q + 0.05, L.wood, WOOD); for (const h of [0.45, 0.94]) g.box([x, 0, z], a, s * w - 0.04, s * w + 0.04, y + h, y + h + 0.08, -l, l, L.wood, WOOD, 1.4, false); col.box(x + Math.cos(a) * w * s, z - Math.sin(a) * w * s, 0.05, l, a, 0, y + 1.02, 1); } }
