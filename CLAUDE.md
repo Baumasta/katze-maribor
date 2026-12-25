@@ -66,6 +66,7 @@
 
 ## Offene Punkte
 - Pixel 10 Pro nach Etappe 7: Sehr hoch 40 fps, Hoch 60–90 fps. Etappe 8 dort noch nicht gemessen (im Container nur Software-Rendering).
+- Selten (einmal in fünf Läufen) steht ein Mensch bei 22/-11 im Hindernis; Radfahrer streifen ein Tor bei 222/51.
 - Der Bus schneidet beim Abbiegen noch wenige Hausecken und Brückenköpfe (`pruef-bus.js`, z. B. 8/180, -51/680, -439/984). Ampeln folgen festen Phasen, Geschäfte haben erfundene Fronten und neutrale Schilder.
 - Hangkanten und Brückenköpfe (`EDGE`, `TOP_S`, `HEAD`), Brückenbauart und -farben, Fenster, Portale, Turmhelme und Farben der Wahrzeichen sind geschätzt; Marktstände und Boote erfunden.
 - Schule: Maße, Teilung, Farben, Vorplatz und Bodenbemalung nach Beschreibung geschätzt, Kinder erfunden.
