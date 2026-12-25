@@ -8,7 +8,7 @@ export function flank(g: Geo, p: number[][], l: number, tile = 0, x0 = 0, z0 = 0
 }
 export function* buildGround(map: any, col: Collision, g: Geo, key: string, tile: number, i: number, j: number) {
   const G = map.ground as Record<string, number[][][]>, P = (k: string) => (G[k] || []).map((p) => p.map(cm));
-  const road = P('road'), wet = P('water'), grass = P('grass'); col.road.set(key, [...road, ...wet]); col.grass.set(key, grass); yield;
+  const road = P('road'), wet = P('water'), grass = P('grass'); col.road.set(key, [...road, ...wet]); col.grass.set(key, grass); col.gravel.set(key, P('gravel')); yield;
   const put = (k: string, l: number, c: RGB, y = CURB, s = 2) => P(k).forEach((p) => g.poly(p, y, l, c, s));
   road.forEach((p) => g.poly(p, 0, L.asphalt, rgb('#d2d0ce'), 2.6)); yield;
   put('curb', L.granite, rgb('#f2f0ea'), CURB, 1); put('side', L.asphalt, rgb('#ffffff'), CURB, 2); yield; put('pave', L.pavers, WHITE); put('sett', L.cobble, rgb('#d8d2c8')); put('yard', L.cobble, rgb('#c9c0b2')); put('cycle', L.redAsphalt, rgb('#f0e6e0')); put('apron', L.concrete, rgb('#c9c2b4')); yield; put('gravel', L.gravel, WHITE); put('pitch', L.asphalt, rgb('#7fc79a')); put('walk', L.asphalt, rgb('#f6f0e6'), CURB, 2.4); put('sand', L.concrete, rgb('#f0d9a2'), CURB, 0.9); put('bank', L.soil, WHITE, CURB, 1.3); put('flower', L.soil, WHITE, CURB, 1); put('bed', L.soil, WHITE, CURB, 1); yield; put('grass', L.grass, rgb('#ffffff'), CURB, 2.2);

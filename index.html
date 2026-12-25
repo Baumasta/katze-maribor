@@ -17,6 +17,7 @@
   <button id="bCam" data-t="cam">Kamera</button>
   <button id="bSneak" data-t="sneak">Schleichen</button>
   <button id="bJump" data-t="jump">Springen</button>
+  <button id="bMeow" data-t="meow">Miau</button>
   <button id="bClimb" data-t="climb" hidden>Klettern</button>
   <div id="fps" hidden></div>
 </div>
@@ -40,6 +41,8 @@
   <section id="pgSet" class="page" hidden>
     <header><button class="back" data-ta="back">‹</button><h2 data-t="settings">Einstellungen</h2></header>
     <div class="rows">
+      <label><span data-t="vol">Lautstärke</span> <input type="range" id="oVol" min="0" max="100" /></label>
+      <label><span data-t="mute">Stumm</span> <input type="checkbox" id="oMute" /></label>
       <label><span data-t="gfx">Grafik</span> <select id="oQ"><option value="auto">Auto</option><option value="0" data-t="q0">Niedrig</option><option value="1" data-t="q1">Mittel</option><option value="2" data-t="q2">Hoch</option></select></label>
       <label><span data-t="fps">Bildrate anzeigen</span> <input type="checkbox" id="oFps" /></label>
     </div>

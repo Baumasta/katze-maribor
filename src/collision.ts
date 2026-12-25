@@ -25,11 +25,11 @@ export class TileIndex { m = new Map<string, PolyIndex>(); constructor(private s
 const inRings = (rings: number[][], x: number, z: number) => { let c = false; for (const r of rings) for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
 
 export class Collision {
-  cell = 6; grid = new Map<number, Shape[]>(); road: TileIndex; grass: TileIndex; private n = 0; private stamp = 0;
+  cell = 6; grid = new Map<number, Shape[]>(); road: TileIndex; grass: TileIndex; gravel: TileIndex; private n = 0; private stamp = 0;
   /** Kachel, der neue Hindernisse gehören; drop() entfernt sie wieder */
   owner = ''; private own = new Map<string, number[]>();
-  constructor(tile: number) { this.road = new TileIndex(tile); this.grass = new TileIndex(tile); }
-  drop(o: string) { for (const k of this.own.get(o) ?? []) { const a = this.grid.get(k); if (!a) continue; const b = a.filter((s) => s.o !== o); b.length ? this.grid.set(k, b) : this.grid.delete(k); } this.own.delete(o); this.road.delete(o); this.grass.delete(o); }
+  constructor(tile: number) { this.road = new TileIndex(tile); this.grass = new TileIndex(tile); this.gravel = new TileIndex(tile); }
+  drop(o: string) { for (const k of this.own.get(o) ?? []) { const a = this.grid.get(k); if (!a) continue; const b = a.filter((s) => s.o !== o); b.length ? this.grid.set(k, b) : this.grid.delete(k); } this.own.delete(o); this.road.delete(o); this.grass.delete(o); this.gravel.delete(o); }
   /** Geländehöhe über der Innenstadt (relief.ts) */
   terrain(x: number, z: number) { return relief.h(x, z); }
   /** während des Kachelaufbaus zählen Höhen ab Gelände; add() und Field heben sie dann an */

@@ -58,7 +58,11 @@ export class CatRig {
     }
     const nz = surf(0, 0.2705), nose = new THREE.Mesh(new THREE.SphereGeometry(0.0052, 14, 10), pink); nose.scale.set(1.15, 0.72, 0.62); nose.position.set(0, 0.2712, nz - 0.0008); add(nose);
     const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.0009, 0.007, 0.002), rim); mouth.position.set(0, 0.264, surf(0, 0.264)); add(mouth); for (const s of [1, -1]) { const q = new THREE.Mesh(new THREE.TorusGeometry(0.0058, 0.0006, 6, 12, 2.3), rim); q.position.set(0.0058 * s, 0.2632, surf(0.005, 0.258) - 0.0002); q.rotation.z = Math.PI + 0.45; add(q); }
+    const maw = this.maw = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 14, 10), new THREE.MeshLambertMaterial({ color: '#5a1f22' })); maw.position.set(0, 0.2572, surf(0, 0.2585) - 0.003); maw.visible = false; add(maw);
   }
+  private maw!: THREE.Mesh; private mt = 9;
+  /** Maul auf, Kopf heben */
+  meow() { this.mt = 0; }
   setFirstPerson(on: boolean) { catUniforms.uFP.value = on ? 1 : 0; this.head.visible = !on; }
   private home(l: Leg, sit: number, out: THREE.Vector3, o: { x: number; z: number; yaw: number }) { const k = this.S.clm, w = lerp(l.front ? 0.036 : 0.042, l.front ? 0.03 : 0.058, sit) + k * (l.front ? 0.036 : 0.028), z = (l.front ? lerp(0.128, 0.098, sit) : lerp(-0.138, -0.04, sit)) + k * (l.front ? 0.055 : 0.03), x = w * l.s, s = Math.sin(o.yaw), c = Math.cos(o.yaw); return out.set(o.x + s * z + c * x, 0, o.z + c * z - s * x); }
   private ez = { q: new THREE.Quaternion(), p: new V(), t: 0, T: 0.3 }; private claws: THREE.Mesh[] = [];
@@ -116,7 +120,8 @@ export class CatRig {
     this.set(B.pel, rump, pel, sideP); this.set(B.sp1, pel, lum, sideP); this.set(B.sp2, lum, tho, sideC); this.set(B.che, tho, che, sideC);
     // ---- Hals und Kopf (Kopf bleibt ruhig, Blick eilt der Drehung voraus) ----
     S.lookY = damp(S.lookY, clamp(i.lookYaw, -1.1, 1.1), 6, dt); S.lookP = damp(S.lookP, clamp(i.lookPitch, -0.6, 0.6), 6, dt); const nk = this.local(B.che, R.neck, R.tho, R.che);
-    const nP = lerp(lerp(lerp(0.52, 0.36, S.wt), 0.2, S.wg), 0.02, i.sneak * (1 - S.wg)) + sit * 0.45 - S.crouch * 0.1 + Math.sin(ph * 2 + 0.4) * 0.035 * mv * (1 - S.wt) - flex * 0.12 + S.air * 0.12 + sw * 0.42 - sh * 0.35 + S.clm * 0.06; S.headP = damp(S.headP, nP, 11, dt);
+    this.mt += dt; const mw = this.mt < 0.85 ? smooth(0, 0.16, this.mt) * smooth(0.85, 0.5, this.mt) : 0; this.maw.visible = mw > 0.02; this.maw.scale.set(0.8 + mw * 0.15, 0.15 + mw * 0.95, 0.6 + mw * 0.2);
+    const nP = lerp(lerp(lerp(0.52, 0.36, S.wt), 0.2, S.wg), 0.02, i.sneak * (1 - S.wg)) + sit * 0.45 - S.crouch * 0.1 + Math.sin(ph * 2 + 0.4) * 0.035 * mv * (1 - S.wt) - flex * 0.12 + S.air * 0.12 + sw * 0.42 - sh * 0.35 + S.clm * 0.06 + mw * 0.22; S.headP = damp(S.headP, nP, 11, dt);
     const nY = cY * 0.4 + S.lookY * 0.45, hb = along(nk, S.headP, nY, 0.072), hP = -0.05 + S.lookP - (1 - S.wg) * 0.02 - S.crouch * -0.14 + S.air * clamp(-i.vy * -0.02, -0.2, 0.1), hY = S.lookY + cY * 0.2, tip = along(hb, hP, hY, 0.085);
     this.set(B.nek, nk, hb, X.clone().applyAxisAngle(Y, nY)); const hr = SH(0) * 0.75; this.set(B.hed, hb, tip, new V(Math.cos(hr), Math.sin(hr), 0).applyAxisAngle(Y, hY)); this.eye.copy(along(hb, 0.55, hY, 0.045));
     // ---- Beine ----
