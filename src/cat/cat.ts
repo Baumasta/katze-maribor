@@ -45,13 +45,13 @@ export class Cat {
     if (this.mode === 'crouch') { want *= 0.8; if (this.t > (this.v > 2 ? 0.07 : 0.15)) this.launch(mag); }
     if (this.mode !== 'air') this.v = this.v < want ? Math.min(want, this.v + dt * lerp(3.2, 6.5, smooth(0.5, 2, want))) : Math.max(want, this.v - dt * (this.v > 2 ? 9 : 5)); else this.v = this.airV;
     // ---- Vorwärts, in kleinen Schritten gegen Durchtunneln ----
-    const dist = this.v * dt, n = Math.max(1, Math.ceil(dist / 0.06)), fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), x0 = this.x, z0 = this.z, p = { x: 0, z: 0 }, st = this.mode === 'air' ? 0.05 : STEP;
+    let x0 = this.x, z0 = this.z; const dist = this.v * dt, n = Math.max(1, Math.ceil(dist / 0.06)), fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), p = { x: 0, z: 0 }, st = this.mode === 'air' ? 0.05 : STEP;
     for (let i = 0; i < n; i++) {
       this.x += (fx * dist) / n; this.z += (fz * dist) / n;
       for (const [o, r] of [[0.17, 0.085], [0, 0.1], [-0.15, 0.085]]) { p.x = this.x + fx * o; p.z = this.z + fz * o; const ax = p.x, az = p.z; if (C.push(p, r, this.y, st)) { this.x += p.x - ax; this.z += p.z - az; } }
     }
     // Drau: langsame Strömung nach Osten, in der Flussmitte zieht es sanft zum Ufer zurück
-    if (d0 > 1 && lv < -5 && this.swim > 0.3) { const e = 3, gx = C.shore(this.x + e, this.z) - C.shore(this.x - e, this.z), gz = C.shore(this.x, this.z + e) - C.shore(this.x, this.z - e), l = Math.hypot(gx, gz) || 1, k = smooth(34, 44, d0), mx = this.x - x0, mz = this.z - z0, out = Math.max(0, (mx * gx + mz * gz) / l); this.x += FLOW * smooth(1.5, 12, d0) * dt - (gx / l) * k * (out + 0.35 * dt); this.z -= (gz / l) * k * (out + 0.35 * dt); p.x = this.x; p.z = this.z; if (C.push(p, 0.12, this.y, STEP)) { this.x = p.x; this.z = p.z; } }
+    if (d0 > 1 && lv < -5 && this.swim > 0.3) { const e = 3, gx = C.shore(this.x + e, this.z) - C.shore(this.x - e, this.z), gz = C.shore(this.x, this.z + e) - C.shore(this.x, this.z - e), l = Math.hypot(gx, gz) || 1, k = smooth(34, 44, d0), mx = this.x - x0, mz = this.z - z0, out = Math.max(0, (mx * gx + mz * gz) / l), bx = this.x, bz = this.z; this.x += FLOW * smooth(1.5, 12, d0) * dt - (gx / l) * k * (out + 0.35 * dt); this.z -= (gz / l) * k * (out + 0.35 * dt); p.x = this.x; p.z = this.z; if (C.push(p, 0.12, this.y, STEP)) { this.x = p.x; this.z = p.z; } x0 += this.x - bx; z0 += this.z - bz; /* Abdrift zählt nicht zum eigenen Tempo */ }
     // sanfte Grenze am Kartenrand
     const px = this.x - x0, pz = this.z - z0, soft = (o: number, d: number) => (d > 0 ? 0 : d) + (d > 0 ? d * (1 - smooth(-7, 0, o)) : 0), X1 = AREA.x1, Z1 = AREA.z1, oe = this.x - X1, ow = AREA.x0 - this.x, os = this.z - Z1, on = AREA.z0 - this.z; this.atEdge = Math.max(oe, ow, os, on) > -4;
     this.x = clamp(x0 + (px > 0 ? soft(oe, px) : -soft(ow, -px)), AREA.x0, X1); this.z = clamp(z0 + (pz > 0 ? soft(os, pz) : -soft(on, -pz)), AREA.z0, Z1);
