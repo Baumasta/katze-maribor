@@ -6,6 +6,7 @@ import { Quality, View } from './render';
 import { CatRig } from './cat/rig';
 import { boneIndex } from './cat/model';
 import { CamRig } from './camera';
+import { Life } from './life/life';
 import { Input } from './input';
 import { initLang, Key, onLang, t } from './i18n';
 const $ = (id: string) => document.getElementById(id)!, debug = location.search.includes('debug');
@@ -14,7 +15,7 @@ async function main() {
   await new Promise((r) => setTimeout(r, 30));
   const view = new View($('c') as HTMLCanvasElement), city = new City(view.r.capabilities.getMaxAnisotropy()); view.scene.add(city.group); await city.ready(START.x, START.z, 90);
   const rig = new CatRig(city.col), cat = new Cat(city.col, rig), cam = new CamRig(view.cam, city.col, cat), input = new Input($('c')); view.scene.add(rig.group);
-  cat.spray = city.spray; let playing = false, time = 0, streetT = 0, street = '', showT = 0;
+  cat.spray = city.spray; const life = new Life(city, view.cam); view.scene.add(life.group); let playing = false, time = 0, streetT = 0, street = '', showT = 0;
   const home = () => { cat.reset(); cam.reset(); input.toggleSneak(false); }, menu = (open: boolean) => { playing = !open; input.enabled = !open; input.release(); $('menu').hidden = !open; $('ui').hidden = open; $('bHome').hidden = false; };
   input.onHome = home; input.onMenu = () => menu(playing); input.onCam = () => { cam.toggle(); $('bCam').classList.toggle('on', cam.fp); };
   $('bPlay').onclick = () => { $('bPlay').dataset.t = 'resume'; $('bPlay').textContent = t('resume'); menu(false); if (matchMedia('(pointer:coarse)').matches) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); };
@@ -25,7 +26,7 @@ async function main() {
   const say = (s: string) => { $('street').textContent = s; $('street').style.opacity = '1'; showT = 3; };
   const nameAt = (x: number, z: number) => { let b = 9, n = ''; for (const s of city.streets) for (let i = 2; i < s.p.length; i += 2) { const ax = s.p[i - 2], az = s.p[i - 1], ex = s.p[i] - ax, ez = s.p[i + 1] - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), d = Math.hypot(x - ax - ex * t, z - az - ez * t); if (d < b) { b = d; n = s.name; } } return n; };
   /** ein Simulationsschritt; getrennt vom Zeichnen, damit Tests ihn aufrufen können */
-  const step = (dt: number, m: { x: number; y: number; jump: boolean; sneak: boolean; lx: number; ly: number }) => { time += dt; wind.value = time; cam.look(m.lx, m.ly); const n = Math.ceil(dt / 0.021); for (let i = 0; i < n; i++) cat.update(dt / n, { ...m, jump: m.jump && !i }, cam.yaw, cam, cam.fp); cam.update(dt); city.spray.update(dt); rig.group.visible = !cam.tooClose; };
+  const step = (dt: number, m: { x: number; y: number; jump: boolean; sneak: boolean; lx: number; ly: number }) => { time += dt; wind.value = time; cam.look(m.lx, m.ly); const n = Math.ceil(dt / 0.021); for (let i = 0; i < n; i++) cat.update(dt / n, { ...m, jump: m.jump && !i }, cam.yaw, cam, cam.fp); cam.update(dt); city.spray.update(dt); life.update(dt, cat, view.q); rig.group.visible = !cam.tooClose; };
   const draw = () => { city.update(cat.x, cat.z, playing ? 3 : 8); city.grass.update(cat.x, cat.z); rig.setShells(view.q === 2 ? 7 : view.q === 1 ? 5 : 3); view.render(city, cat.x, cat.z); };
   let last = performance.now(), fa = 0, fn = 0; const g = { pause: false };
   const frame = (now: number) => {
@@ -35,6 +36,6 @@ async function main() {
     fa += raw; if (++fn >= 30) { $('fps').textContent = `${Math.round(fn / fa)} ${t('unitFps')} · ${view.r.info.render.calls} ${t('calls')} · ${Math.round(view.r.info.render.triangles / 1000)}k`; fa = fn = 0; }
   };
   $('load').hidden = true; $('btns').hidden = false; requestAnimationFrame(frame);
-  if (debug) (window as any).__g = Object.assign(g, { names: boneIndex, view, city, cat, cam, rig, input, step, draw, menu, shot(p: number[], t: number[], fov = 60) { const c = view.cam; c.fov = fov; c.updateProjectionMatrix(); c.position.set(p[0], p[1], p[2]); c.lookAt(t[0], t[1], t[2]); draw(); return view.r.info.render; } });
+  if (debug) (window as any).__g = Object.assign(g, { names: boneIndex, view, city, life, cat, cam, rig, input, step, draw, menu, shot(p: number[], t: number[], fov = 60) { const c = view.cam; c.fov = fov; c.updateProjectionMatrix(); c.position.set(p[0], p[1], p[2]); c.lookAt(t[0], t[1], t[2]); draw(); return view.r.info.render; } });
 }
 main().catch((e) => { console.error(e); $('load').textContent = t('err') + ' ' + e.message; });

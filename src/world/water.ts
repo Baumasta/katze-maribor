@@ -31,9 +31,9 @@ export const waterMat = () => (shared ??= new THREE.ShaderMaterial({ transparent
       vec2 wv(vec2 p){ vec2 g=vec2(0.); float a=.034,f=1.7; for(int i=0;i<5;i++){ float an=float(i)*2.13+.4; vec2 d=vec2(cos(an),sin(an)); g+=d*a*cos(dot(p,d)*f+uT*(1.1+float(i)*.35)+sin(p.y*.7+p.x*.4+float(i))); f*=1.75; a*=.8; } return g; }
       void main(){ vec3 v=w-cameraPosition; float D=length(v); v/=D; vec2 g=wv(w.xz)*(1./(1.+D*.035)); float crest=0.;
         if(D<22.) for(int i=0;i<${NR};i++){ float t=uT-uR[i].z; if(t<0.||t>4.) continue; vec2 q=w.xz-uR[i].xy; float d=length(q)+1e-4, r=.06+t*.42, x=(d-r)/(.035+t*.03); if(abs(x)>2.6) continue; float e=.85*uR[i].w*exp(-x*x-t*.95)/(1.+r*.9); g+=q/d*x*e; crest+=e*(1.-x*x)*.5; }
-        vec3 n=normalize(vec3(-g.x,1.,-g.y)), r=reflect(v,n); r.y=abs(r.y); float c0=max(dot(-v,n),0.), fr=.03+.92*pow(1.-c0,5.);
+        vec3 n=normalize(vec3(-g.x,1.,-g.y)), r=reflect(v,n); r.y=abs(r.y); float c0=max(dot(-v,n),0.), fr=.02+.80*pow(1.-c0,6.);
         float bank=.5+.5*sin(atan(r.x,r.z)*9.)*sin(atan(r.x,r.z)*23.+1.); vec3 sky=mix(vec3(.72,.80,.85),vec3(.30,.50,.78),smoothstep(.1,.7,r.y)); sky=mix(vec3(.10,.16,.07),sky,smoothstep(.05+.1*bank,.16+.14*bank,r.y)); sky+=vec3(1.,.9,.7)*pow(max(dot(r,sun),0.),260.)*1.6;
-        float T=.6*exp(-D*.03)*smoothstep(.0,.32,c0+.06), far=smoothstep(14.,40.,D); T*=1.-far; vec3 body=vec3(.085,.150,.110)+.03*vec3(.6,1.,.5)*sin(w.x*.23)*sin(w.z*.19); float a=1.-(1.-fr)*T; vec3 c=(sky*fr+body*(1.-fr)*(1.-T))/a; c+=max(crest,0.)*vec3(.16,.18,.17);
+        float T=.68*exp(-D*.035)*smoothstep(.0,.2,c0+.09), far=smoothstep(14.,40.,D); T*=1.-far; vec3 body=vec3(.085,.150,.110)+.03*vec3(.6,1.,.5)*sin(w.x*.23)*sin(w.z*.19); float a=1.-(1.-fr)*T; vec3 c=(sky*fr+body*(1.-fr)*(1.-T))/a; c+=max(crest,0.)*vec3(.16,.18,.17);
         c=mix(c,haze,1.-exp(-pow(D*.0034,2.))); gl_FragColor=vec4(c,a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
