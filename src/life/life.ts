@@ -2,9 +2,23 @@ import * as THREE from 'three';
 import type { City } from '../world/city';
 import type { Cat } from '../cat/cat';
 import { PondLife } from './pond';
+import { Doves, People } from './people';
+import { Traffic } from './traffic';
+import { CURB } from '../collision';
+/** Höchstzahlen je Grafikstufe: Fußgänger, Autos, Busse, Räder, Tauben */
+const COUNT = [[9, 5, 1, 2, 8], [18, 9, 1, 4, 15], [30, 13, 2, 6, 25]];
 /** Alles, was sich außer der Katze bewegt; simuliert nur in ihrem Umkreis */
 export class Life {
-  group = new THREE.Group(); ponds: PondLife[];
-  constructor(city: City, _cam: THREE.PerspectiveCamera) { this.ponds = city.col.ponds.map((p) => new PondLife(p, city.spray)); this.group.add(...this.ponds.map((p) => p.group)); }
-  update(dt: number, cat: Cat, q: number) { for (const p of this.ponds) { p.density = [0.5, 0.8, 1][q]; p.update(dt, cat.x, cat.z, cat.y, cat.v, cat.swim); } }
+  group = new THREE.Group(); ponds: PondLife[]; traffic: Traffic; people: People; doves: Doves; private lx = 0; private lz = 0;
+  constructor(private city: City, private cam: THREE.PerspectiveCamera) {
+    this.ponds = city.col.ponds.map((p) => new PondLife(p, city.spray)); const net = city.base.net; this.traffic = new Traffic(net, city.base.box, city.mat); this.people = new People(net, city.col); this.doves = new Doves(net, city.col); this.group.add(...this.ponds.map((p) => p.group), this.traffic.group, this.people.group, this.doves.sw.mesh);
+  }
+  update(dt: number, cat: Cat, q: number) {
+    const c = COUNT[q], vx = dt > 0 ? (cat.x - this.lx) / dt : 0, vz = dt > 0 ? (cat.z - this.lz) / dt : 0, jump = Math.hypot(vx, vz) > 14; this.lx = cat.x; this.lz = cat.z;
+    for (const p of this.ponds) { p.density = [0.5, 0.8, 1][q]; p.update(dt, cat.x, cat.z, cat.y, cat.v, cat.swim); }
+    this.people.update(dt, cat, this.cam, c[0], this.traffic.movers); this.traffic.update(dt, { x: cat.x, z: cat.z, y: cat.y, vx: jump ? 0 : vx, vz: jump ? 0 : vz, free: !cat.onTree }, this.people.road, this.cam, [c[1], c[2], c[3]]); this.doves.update(dt, cat, c[4]);
+    // bewegliche Hindernisse für die Katze
+    const col = this.city.col; col.dyn.length = 0; for (const m of this.traffic.movers) if (Math.hypot(m.x - cat.x, m.z - cat.z) < m.hl + 4) { if (m.kind === 4) col.moving(m.x, m.z, 0.12, m.hl - 0.05, m.yaw, 0, 1.75, 3); else col.moving(m.x, m.z, m.hw * 0.95, m.hl - 0.04, m.yaw, 0.1, m.kind === 3 ? 3.1 : m.top); }
+    for (const m of this.people.men) if (!m.sit && Math.hypot(m.x - cat.x, m.z - cat.z) < 3) col.moving(m.x, m.z, 0.15, 0.15, m.yaw, 0, CURB + 2.6, 3);
+  }
 }

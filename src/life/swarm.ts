@@ -7,7 +7,7 @@ vec3 rx(vec3 p,vec3 o,float a){ float c=cos(a),s=sin(a); p-=o; return vec3(p.x,p
 vec3 rz(vec3 p,vec3 o,float a){ float c=cos(a),s=sin(a); p-=o; return vec3(p.x*c-p.y*s,p.x*s+p.y*c,p.z)+o; }`;
 export function swarmMaterial(move: string) {
   const patch = (s: any, col: boolean) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <begin_vertex>', `#include <begin_vertex>\n vec3 P=transformed; ${move} transformed=P;`);
-    if (col) s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vColor.rgb*= slot<.5?vec3(1.):slot<1.5?cA.rgb:slot<2.5?cB:slot<3.5?cC:cD;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n { vec3 P=objectNormal; vec4 j1z=vec4(0.,0.,j1.zw); }'); };
+    if (col) s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vColor.rgb*= slot<.5?vec3(1.):slot<1.5?cA.rgb:slot<2.5?cB:slot<3.5?cC:cD;'); };
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.onBeforeCompile = (s) => patch(s, true); const d = new THREE.MeshDepthMaterial(); d.onBeforeCompile = (s) => patch(s, false); m.customProgramCacheKey = () => move; d.customProgramCacheKey = () => 'd' + move; return { m, d };
 }
 /** Netzbauer mit Farbplatz (0 fest, 1..4 je Figur) und Gelenken */

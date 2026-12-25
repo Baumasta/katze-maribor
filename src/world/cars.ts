@@ -11,7 +11,8 @@ const KINDS: Kind[] = [
   { len: 4.4, w: 0.92, roof: 1.62, belt: 1.05, hood: 1.0, st: [[-2.18, 0.7], [-2.1, 1.04], [-1.5, 1.08], [-0.4, 1.06], [0.8, 1.05], [1.45, 0.99], [2.0, 0.86], [2.19, 0.62]], cab: [[-2.0, 1.05], [-1.8, 1.52], [-1.2, 1.62], [0.0, 1.61], [0.4, 1.53], [1.1, 1.04]] },
 ];
 const DARK: RGB = rgb('#1c1c1d'), CHROME = rgb('#c4c6c8');
-function build(k: Kind) {
+export { KINDS, PAINT };
+export function build(k: Kind) {
   const paint = new Geo(), rest = new Geo(), wz = k.len * 0.31;
   // Querschnitt der Karosserie: gerundete Schulter
   const sec = (z: number, top: number, w: number, y0: number): V3[] => { const h = top - y0, half: [number, number][] = [[0.9, 0], [1.0, 0.18], [1.0, 0.55], [0.965, 0.86], [0.86, 0.975], [0.45, 1.02], [0, 1.035]]; const a = half.map(([x, y]) => [x * w, y0 + y * h, z] as V3); return [...a, ...a.slice(0, -1).reverse().map((p) => [-p[0], p[1], z] as V3)]; };

@@ -1,7 +1,7 @@
 // Kollision: Räumliches Raster mit Polygonen (Gebäude), gedrehten Quadern (Autos, Mauern) und Zylindern (Bäume, Masten).
 import { bedAt, Pond } from './world/water';
 export const CURB = 0.12;
-/** f: 0 fest, 1 dünner Zaun (Kamera sieht durch, wird im Lauf übersprungen) */
+/** f: 0 fest, 1 dünner Zaun (Kamera sieht durch, wird im Lauf übersprungen), 3 Mensch/Rad (Kamera sieht durch) */
 /** Sichtbarer Stamm: Radius r0 (in 0,35 m Höhe x1,1; oben x0,8), Höhe h, Neigung je m */
 export interface Trunk { x: number; z: number; r0: number; h: number; lx: number; lz: number }
 export const trunkR = (t: Trunk, y: number) => t.r0 * 0.975 * (y < 0.35 ? 1.55 - (0.45 * Math.max(0, y)) / 0.35 : 1.1 - (0.3 * (y - 0.35)) / (t.h - 0.35));
@@ -41,8 +41,12 @@ export class Collision {
   /** Quader, a = Drehung um y (lokale z-Achse zeigt nach (sin a, cos a)) */
   box(x: number, z: number, hx: number, hz: number, a: number, b: number, t: number, f = 0) { const c = Math.cos(a), s = Math.sin(a), ex = Math.abs(hx * c) + Math.abs(hz * s), ez = Math.abs(hx * s) + Math.abs(hz * c); this.add({ k: 'box', f, x, z, hx, hz, c, s, b, t, x0: x - ex, x1: x + ex, z0: z - ez, z1: z + ez }); }
   cyl(x: number, z: number, r: number, b: number, t: number, tree?: Trunk) { this.add({ k: 'cyl', tree, x, z, r, b, t, x0: x - r, x1: x + r, z0: z - r, z1: z + r }); }
+  /** bewegliche Hindernisse (Fahrzeuge, Menschen), je Bild neu */
+  dyn: Shape[] = [];
+  moving(x: number, z: number, hx: number, hz: number, a: number, b: number, t: number, f = 0) { const r = Math.hypot(hx, hz); this.dyn.push({ k: 'box', f, x, z, hx, hz, c: Math.cos(a), s: Math.sin(a), b, t, id: -1, x0: x - r, x1: x + r, z0: z - r, z1: z + r }); }
   private each(x: number, z: number, r: number, f: (s: Shape) => void) {
     this.stamp++; const c = this.cell; for (let i = Math.floor((x - r) / c); i <= Math.floor((x + r) / c); i++) for (let j = Math.floor((z - r) / c); j <= Math.floor((z + r) / c); j++) { const a = this.grid.get(this.key(i, j)); if (a) for (const s of a) if (x + r >= s.x0 && x - r <= s.x1 && z + r >= s.z0 && z - r <= s.z1 && s.st !== this.stamp) { s.st = this.stamp; f(s); } }
+    for (const s of this.dyn) if (x + r >= s.x0 && x - r <= s.x1 && z + r >= s.z0 && z - r <= s.z1) f(s);
   }
   private dist(s: Shape, x: number, z: number, out: [number, number]): number { // Abstand (negativ innen), out = Richtung nach außen
     if (s.k === 'cyl') { const dx = x - s.x, dz = z - s.z, d = Math.hypot(dx, dz) || 1e-6; out[0] = dx / d; out[1] = dz / d; return d - s.r; }
