@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<meta name="theme-color" content="#b9cfe0" />
+<meta name="mobile-web-app-capable" content="yes" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>🐈</text></svg>" />
+<title>Katze in Maribor</title>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui" hidden>
+  <div id="stick"><i></i></div>
+  <div id="street"></div>
+  <div id="note" role="status"></div>
+  <button id="bMenu" data-ta="menu" aria-label="Menü">☰</button>
+  <button id="bCam" data-t="cam">Kamera</button>
+  <button id="bSneak" data-t="sneak">Schleichen</button>
+  <button id="bJump" data-t="jump">Springen</button>
+  <button id="bMeow" data-t="meow">Miau</button>
+  <button id="bCatch" class="act" data-t="catch" hidden>Fangen</button>
+  <button id="bClimb" class="act" data-t="climb" hidden>Klettern</button>
+  <div id="fps" hidden></div>
+</div>
+<div id="menu">
+  <section id="pgMain">
+    <h1 data-t="title">Katze in Maribor</h1>
+    <div id="langs" role="group" data-ta="lang"><button data-lang="de" lang="de">Deutsch</button><button data-lang="en" lang="en">English</button><button data-lang="sl" lang="sl">Slovenščina</button></div>
+    <p id="load" data-t="load">Stadt wird aufgebaut …</p>
+    <div id="btns" hidden>
+      <button id="bPlay" data-t="play">Spielen</button>
+      <button class="sub" data-page="pgTravel" data-t="travel">Schnellreise</button>
+      <button class="sub" data-page="pgGoals" data-t="goals">Aufgaben</button>
+      <button class="sub" data-page="pgSet" data-t="settings">Einstellungen</button>
+    </div>
+    <p class="help"><span data-t="help1"></span><br /><span data-t="help2"></span></p>
+    <p class="osm"><span data-t="osm">Kartendaten:</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-t="osmLink">© OpenStreetMap-Mitwirkende</a></p>
+  </section>
+  <section id="pgTravel" class="page" hidden>
+    <header><button class="back" data-ta="back">‹</button><h2 data-t="travel">Schnellreise</h2></header>
+    <div class="cols"><div id="places"></div><canvas id="map" data-ta="mapLabel"></canvas></div>
+  </section>
+  <section id="pgGoals" class="page" hidden>
+    <header><button class="back" data-ta="back">‹</button><h2 data-t="goals">Aufgaben</h2><button id="bReset" class="opt" data-t="gReset">Zurücksetzen</button></header>
+    <ul id="goals"></ul>
+    <p class="help" data-t="gInfo"></p>
+  </section>
+  <section id="pgSet" class="page" hidden>
+    <header><button class="back" data-ta="back">‹</button><h2 data-t="settings">Einstellungen</h2></header>
+    <div class="rows">
+      <label><span data-t="clock">Tageszeit</span> <select id="oClock"></select></label>
+      <label><span data-t="sky">Wetter</span> <select id="oSky"></select></label>
+      <label><span data-t="vol">Lautstärke</span> <input type="range" id="oVol" min="0" max="100" /></label>
+      <label><span data-t="mute">Stumm</span> <input type="checkbox" id="oMute" /></label>
+      <label><span data-t="gfx">Grafik</span> <select id="oQ"><option value="auto">Auto</option><option value="0" data-t="q0">Niedrig</option><option value="1" data-t="q1">Mittel</option><option value="2" data-t="q2">Hoch</option></select></label>
+      <label><span data-t="fps">Bildrate anzeigen</span> <input type="checkbox" id="oFps" /></label>
+    </div>
+    <p class="help" data-t="help3"></p>
+  </section>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

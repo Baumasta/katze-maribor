@@ -1,0 +1,48 @@
+import * as THREE from 'three';
+import { RGB, V3 } from '../world/geo';
+/** Bewegliche Figuren als Instanzen: Gelenke drehen im Vertexshader, die CPU liefert je Figur nur Lage und 4 Bewegungswerte.
+ *  Gelenk 1 (Hüfte, Schulter, Flügelansatz) und Gelenk 2 (Knie, Ellbogen) drehen um die x-Achse, Flügel um die z-Achse. */
+const HEAD = `attribute vec4 an; attribute vec4 j1; attribute vec4 j2; attribute vec4 cA; attribute vec3 cB; attribute vec3 cC; attribute vec3 cD; attribute float slot;
+vec3 rx(vec3 p,vec3 o,float a){ float c=cos(a),s=sin(a); p-=o; return vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c)+o; }
+vec3 rz(vec3 p,vec3 o,float a){ float c=cos(a),s=sin(a); p-=o; return vec3(p.x*c-p.y*s,p.x*s+p.y*c,p.z)+o; }`;
+export function swarmMaterial(move: string) {
+  const patch = (s: any, col: boolean) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <begin_vertex>', `#include <begin_vertex>\n vec3 P=transformed; ${move} transformed=P;`);
+    if (col) s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vColor.rgb*= slot<.5?vec3(1.):slot<1.5?cA.rgb:slot<2.5?cB:slot<3.5?cC:cD;'); };
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.defines = { NOSNOW: '' }; m.onBeforeCompile = (s) => patch(s, true); const d = new THREE.MeshDepthMaterial(); d.onBeforeCompile = (s) => patch(s, false); m.customProgramCacheKey = () => move; d.customProgramCacheKey = () => 'd' + move; return { m, d };
+}
+/** Netzbauer mit Farbplatz (0 fest, 1..4 je Figur) und Gelenken */
+export class Body {
+  p: number[] = []; n: number[] = []; c: number[] = []; s: number[] = []; a: number[] = []; b: number[] = []; i: number[] = []; slot = 0; col: RGB = [1, 1, 1]; j1 = [0, 0, 0, 0]; j2 = [0, 0, 0, 0];
+  /** j: Gelenke [y, z, Stärke, Phase] */
+  set(slot: number, col: RGB = [1, 1, 1], j1 = [0, 0, 0, 0], j2 = [0, 0, 0, 0]) { this.slot = slot; this.col = col; this.j1 = j1; this.j2 = j2; return this; }
+  v(p: V3, n: V3) { this.p.push(...p); this.n.push(...n); this.c.push(...this.col); this.s.push(this.slot); this.a.push(...this.j1); this.b.push(...this.j2); return this.p.length / 3 - 1; }
+  tri(a: V3, b: V3, c: V3) { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n: V3 = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1, m: V3 = [n[0] / l, n[1] / l, n[2] / l]; this.i.push(this.v(a, m), this.v(b, m), this.v(c, m)); return this; }
+  quad(a: V3, b: V3, c: V3, d: V3) { return this.tri(a, b, c).tri(a, c, d); }
+  /** Schlauch durch elliptische Ringe [x,y,z,rx,ry]; Achse frei, Ringe liegen quer zur mittleren Richtung */
+  loft(R: number[][], seg = 8, cap = true) {
+    const A = new THREE.Vector3(...(R[0].slice(0, 3) as V3)), Z = new THREE.Vector3(...(R.at(-1)!.slice(0, 3) as V3)).sub(A).normalize(), X = new THREE.Vector3(1, 0, 0); if (Math.abs(Z.x) > 0.8) X.set(0, 0, 1); const Y = new THREE.Vector3().crossVectors(Z, X).normalize(); X.crossVectors(Y, Z).normalize(); const k = this.p.length / 3;
+    R.forEach((r, q) => { const a = R[Math.max(0, q - 1)], b = R[Math.min(R.length - 1, q + 1)], dl = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1, sl = ((a[3] + a[4]) - (b[3] + b[4])) / 2 / dl; for (let i = 0; i < seg; i++) { const w = (i / seg) * 6.2832, c = Math.cos(w), s = Math.sin(w), N = new THREE.Vector3().addScaledVector(X, c / Math.max(r[3], 1e-4)).addScaledVector(Y, s / Math.max(r[4], 1e-4)).normalize().addScaledVector(Z, sl).normalize(); this.v([r[0] + X.x * c * r[3] + Y.x * s * r[4], r[1] + X.y * c * r[3] + Y.y * s * r[4], r[2] + X.z * c * r[3] + Y.z * s * r[4]], [N.x, N.y, N.z]); } });
+    for (let q = 0; q + 1 < R.length; q++) for (let i = 0; i < seg; i++) { const a = k + q * seg + i, b = k + q * seg + ((i + 1) % seg); this.i.push(a, b, b + seg, a, b + seg, a + seg); }
+    if (cap) for (const [q, s] of [[0, -1], [R.length - 1, 1]]) { const r = R[q], m = this.v([r[0], r[1], r[2]], [Z.x * s, Z.y * s, Z.z * s]); for (let i = 0; i < seg; i++) this.i.push(m, k + q * seg + (s > 0 ? i : (i + 1) % seg), k + q * seg + (s > 0 ? (i + 1) % seg : i)); } return this;
+  }
+  /** Ellipsoid */
+  ball(c: V3, r: V3, seg = 8, rows = 5) { const k = this.p.length / 3; for (let j = 0; j <= rows; j++) for (let i = 0; i < seg; i++) { const t = (j / rows) * Math.PI, w = (i / seg) * 6.2832, x = Math.sin(t) * Math.cos(w), y = Math.cos(t), z = Math.sin(t) * Math.sin(w), l = Math.hypot(x / r[0], y / r[1], z / r[2]); this.v([c[0] + x * r[0], c[1] + y * r[1], c[2] + z * r[2]], [x / r[0] / l, y / r[1] / l, z / r[2] / l]); } for (let j = 0; j < rows; j++) for (let i = 0; i < seg; i++) { const a = k + j * seg + i, b = k + j * seg + ((i + 1) % seg); this.i.push(a, b, b + seg, a, b + seg, a + seg); } return this; }
+  box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) { const P = (i: number): V3 => [i & 1 ? x1 : x0, i & 2 ? y1 : y0, i & 4 ? z1 : z0]; for (const [a, b, c, d] of [[4, 5, 7, 6], [1, 0, 2, 3], [5, 1, 3, 7], [0, 4, 6, 2], [6, 7, 3, 2], [0, 1, 5, 4]]) this.quad(P(a), P(b), P(c), P(d)); return this; }
+  build() { const g = new THREE.BufferGeometry(), f = (n: string, a: number[], k: number) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); f('position', this.p, 3); f('normal', this.n, 3); f('color', this.c, 3); f('slot', this.s, 1); f('j1', this.a, 4); f('j2', this.b, 4); g.setIndex(this.i); return g; }
+}
+/** Schwarm gleicher Figuren mit fester Höchstzahl: ein Zeichenaufruf */
+export class Swarm {
+  mesh: THREE.InstancedMesh; private an: THREE.InstancedBufferAttribute; private cols: THREE.InstancedBufferAttribute[] = []; n = 0; private M: Float32Array;
+  constructor(geo: THREE.BufferGeometry, mat: { m: THREE.Material; d: THREE.Material }, public max: number, cast = true) {
+    const g = geo.clone(); g.setAttribute('an', (this.an = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage) as any)); ['cA', 'cB', 'cC', 'cD'].forEach((c, i) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * (i ? 3 : 4)).fill(1), i ? 3 : 4); g.setAttribute(c, a); this.cols.push(a); });
+    this.mesh = new THREE.InstancedMesh(g, mat.m, max); this.mesh.frustumCulled = false; this.mesh.castShadow = cast; this.mesh.receiveShadow = true; this.mesh.customDepthMaterial = mat.d; this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.count = 0; this.mesh.visible = false; this.M = this.mesh.instanceMatrix.array as Float32Array;
+  }
+  begin() { this.n = 0; }
+  /** Figur eintragen; pitch = Nase hoch */
+  put(x: number, y: number, z: number, yaw: number, s: number, a0: number, a1 = 0, a2 = 0, a3 = 0, cols?: Float32Array, pitch = 0, roll = 0) {
+    const i = this.n; if (i >= this.max) return; this.n++; const o = i * 16, M = this.M, sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch), sr = Math.sin(roll), cr = Math.cos(roll); // Spalten: rechts, oben, vorne
+    const fx = sy * cp, fy = sp, fz = cy * cp, ux = -sy * sp, uy = cp, uz = -cy * sp, rx = cy, rz = -sy; M[o] = (rx * cr + ux * sr) * s; M[o + 1] = uy * sr * s; M[o + 2] = (rz * cr + uz * sr) * s; M[o + 3] = 0; M[o + 4] = (ux * cr - rx * sr) * s; M[o + 5] = uy * cr * s; M[o + 6] = (uz * cr - rz * sr) * s; M[o + 7] = 0; M[o + 8] = fx * s; M[o + 9] = fy * s; M[o + 10] = fz * s; M[o + 11] = 0; M[o + 12] = x; M[o + 13] = y; M[o + 14] = z; M[o + 15] = 1;
+    const A = this.an.array as Float32Array; A[i * 4] = a0; A[i * 4 + 1] = a1; A[i * 4 + 2] = a2; A[i * 4 + 3] = a3; if (cols) for (let k = 0; k < 4; k++) { const c = this.cols[k], w = c.itemSize, B = c.array as Float32Array; for (let q = 0; q < 3; q++) B[i * w + q] = cols[k * 3 + q]; }
+  }
+  end() { const m = this.mesh, n = this.n; m.count = n; m.visible = n > 0; if (!n) return; for (const [a, k] of [[m.instanceMatrix, 16], [this.an, 4], ...this.cols.map((c) => [c, c.itemSize])] as [THREE.InstancedBufferAttribute, number][]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * k); a.needsUpdate = true; } }
+}
