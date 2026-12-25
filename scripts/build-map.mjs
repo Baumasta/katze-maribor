@@ -286,7 +286,7 @@ for (const g of playgrounds) { const l = ringOf(g.poly, -0.3); if (!l.length) co
   for (const k of kinds) { const rad = { slide: 2.2, swing: 2, climb: 1.7, seesaw: 1.6, spring: 0.6, sandbox: 1.5 }[k]; const q = cand.find((q) => inPoly([r], q[0], q[1]) && lineDist(q[0], q[1], [...r, r[0]]) > rad + 0.7 && !hard(q[0], q[1]) && !nearB(q[0], q[1], rad + 0.5) && !osmTrees.some((n) => hyp(n.x - q[0], n.z - q[1]) < rad + 0.6) && !got.some((e) => hyp(e[0] - q[0], e[1] - q[1]) < rad + e[2] + 0.5)); if (q) { got.push([q[0], q[1], rad]); play.push([k, q[0], q[1], ang]); } } void skip; }
 clock('Zäune');
 // ---------- Bodenflächen als überschneidungsfreie Partition ----------
-const bUnion = union(list.flatMap((b) => b.poly)), solidGround = sub(bUnion, passPoly);
+const bUnion = union(list.flatMap((b) => b.poly)), solidGround = sub(bUnion, [...passPoly, ...sub([rect(-22.6, -8.4, -7.5, 8.2)], [rect(-22.7, -5.2, -14.5, 5.2)])]);
 const near24 = [rect(8.9, -26.2, 14.2, -10.2)], nearRow = [rect(8.9, -39, 14.6, 7.2)];
 const strip24 = [rect(-5.0, -90, -2.4, 54)];
 push('apron', grow(bUnion, 0.7));
