@@ -1,4 +1,4 @@
-// Prüfung Verkehr: node scripts/leben.mjs scripts/verkehr.js
+// Prüfung Verkehr: node scripts/leben.mjs scripts/pruef-verkehr.js
 async (g, H) => {
   await g.city.loadAll(); const c = g.cat, L = g.life, T = L.traffic, col = g.city.col; let hit = 0, ov = 0, park = 0, n = 0, still = 0, min = 9, ms = 0, off = 0, bodies = 0; const where = {}, ovw = {};
   const gap = (m, x, z) => { const s = Math.sin(m.yaw), k = Math.cos(m.yaw), a = Math.abs((x - m.x) * k - (z - m.z) * s) - m.hw, b = Math.abs((x - m.x) * s + (z - m.z) * k) - m.hl; return Math.max(a, b); };

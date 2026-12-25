@@ -7,6 +7,7 @@ import { buildBuildings } from './buildings';
 import { treeKit } from './trees';
 import { carKit } from './cars';
 import { propKit } from './props';
+import { bitKit, buildShops } from './details';
 import { fenceKit, gateKit } from './fences';
 import { buildPark, plantKit } from './park';
 import { buildHills, buildSky } from './sky';
@@ -17,9 +18,9 @@ import { Field, Kit } from './field';
 
 /** Jede Kachel ist eine eigene Datei und wird erst geholt, wenn die Katze in ihre Nähe kommt */
 const files = import.meta.glob('../data/tiles/*.json') as Record<string, () => Promise<{ default: any }>>;
-const LISTS = ['buildings', 'trees', 'cars', 'props', 'walls', 'gates', 'plants', 'bridges', 'stairs', 'pitches', 'pav', 'fountains', 'jets', 'dash'];
+const LISTS = ['buildings', 'trees', 'cars', 'props', 'walls', 'gates', 'plants', 'bridges', 'stairs', 'pitches', 'pav', 'fountains', 'jets', 'dash', 'shops', 'bits'];
 const NEAR = 420, FAR = 520; // m: laden / wieder freigeben
-interface Tile { key: string; i: number; j: number; load: () => Promise<any>; state: 0 | 1 | 2 | 3; data?: any; gen?: Generator; objs: THREE.Object3D[] }
+interface Tile { key: string; i: number; j: number; load: () => Promise<any>; state: 0 | 1 | 2 | 3; data?: any; gen?: Generator; objs: THREE.Object3D[]; fine?: THREE.Object3D }
 
 /** Stadt aus Kacheln: Laden im Hintergrund, Aufbau in kleinen Häppchen je Bild, Freigabe in der Ferne */
 export class City {
@@ -28,7 +29,7 @@ export class City {
   constructor(aniso: number) {
     const mat = (this.mat = worldMaterial(buildTextures(aniso))), mm = (this.mark = mat.clone()); mm.onBeforeCompile = mat.onBeforeCompile; mm.polygonOffset = true; mm.polygonOffsetFactor = -2; mm.polygonOffsetUnits = -4;
     this.park = new PolyIndex(base.park.map((p) => p.map((r) => r.map((v) => v / 100)))); this.streets = base.streets.map((s: any[]) => ({ name: s[0], p: s.slice(1) }));
-    this.kits = [treeKit(mat), carKit(mat), propKit(mat), fenceKit(mat), gateKit(mat), plantKit(mat)]; this.fields = this.kits.flatMap((k) => k.fields); for (const f of this.fields) this.group.add(...f.meshes);
+    this.kits = [treeKit(mat), carKit(mat), propKit(mat), bitKit(mat, mm), fenceKit(mat), gateKit(mat), plantKit(mat)]; this.fields = this.kits.flatMap((k) => k.fields); for (const f of this.fields) this.group.add(...f.meshes);
     this.grass = new Grass(this.col, this.park); this.group.add(this.sky, this.hills, this.grass.mesh, this.grass.flowers);
     this.group.add(...buildPonds(base.ponds, this.col, mat), this.spray.points);
     const [x0, z0, x1, z1] = base.box, g = new Geo(); g.poly([[x0 - 500, z0 - 500, x1 + 500, z0 - 500, x1 + 500, z1 + 500, x0 - 500, z1 + 500]], -0.5, L.grass, rgb('#c8cfae'), 3); this.mesh(g, mat, false, this.group);
@@ -37,19 +38,19 @@ export class City {
   private mesh(g: Geo, mat: THREE.Material, cast: boolean, to: THREE.Object3D | THREE.Object3D[]) { if (!g.i.length) return; const o = new THREE.Mesh(g.build(), mat); o.castShadow = cast; o.receiveShadow = true; o.matrixAutoUpdate = false; Array.isArray(to) ? to.push(o) : to.add(o); }
   private dist(t: Tile, x: number, z: number) { const s = base.tile, dx = Math.max(t.i * s - x, 0, x - (t.i + 1) * s), dz = Math.max(t.j * s - z, 0, z - (t.j + 1) * s); return Math.hypot(dx, dz); }
   private *build(t: Tile): Generator {
-    const m = t.data, col = this.col, gg = new Geo(), sg = new Geo(), mg = new Geo(); m.ground ??= {}; for (const k of LISTS) m[k] ??= [];
+    const m = t.data, col = this.col, gg = new Geo(), sg = new Geo(), mg = new Geo(), dg = new Geo(); m.ground ??= {}; for (const k of LISTS) m[k] ??= [];
     yield* buildGround(m, col, gg, t.key, base.tile, t.i, t.j); this.mesh(gg, this.mat, false, t.objs); yield; buildMarks(m, mg); this.mesh(mg, this.mark, false, t.objs); yield;
-    yield* buildBuildings(m.buildings, col, sg); yield; t.objs.push(...buildPark(m, col, sg)); yield; this.mesh(sg, this.mat, true, t.objs); yield;
+    yield* buildBuildings(m.buildings, col, sg, dg, m.shops); buildShops(m.shops, sg, dg); yield; const n = t.objs.length; this.mesh(dg, this.mat, false, t.objs); t.fine = t.objs[n]; yield; t.objs.push(...buildPark(m, col, sg)); yield; this.mesh(sg, this.mat, true, t.objs); yield;
     for (const k of this.kits) { k.place(m, col, t.key); yield; }
   }
   private done(t: Tile) { t.state = 3; t.gen = undefined; if (!this.keep) t.data = undefined; if (t.objs.length) this.group.add(...t.objs); this.grass.refresh(); }
   private run(t: Tile, until: number) { this.col.owner = t.key; t.gen ??= this.build(t); while (performance.now() < until) if (t.gen.next().done) { this.done(t); return; } }
   private fetch(t: Tile) { t.state = 1; this.wait++; return t.load().then((d) => { t.data = structuredClone(d.default); t.state = 2; }, () => { t.state = 0; }).finally(() => this.wait--); }
-  private drop(t: Tile) { for (const o of t.objs) { this.group.remove(o); (o as THREE.Mesh).geometry?.dispose(); } t.objs = []; for (const f of this.fields) f.remove(t.key); this.col.drop(t.key); t.state = 0; t.data = undefined; }
+  private drop(t: Tile) { for (const o of t.objs) { this.group.remove(o); (o as THREE.Mesh).geometry?.dispose(); } t.objs = []; t.fine = undefined; for (const f of this.fields) f.remove(t.key); this.col.drop(t.key); t.state = 0; t.data = undefined; }
   /** je Bild: nächste Kachel holen und höchstens ms Millisekunden weiterbauen */
   update(x: number, z: number, ms = 3) {
     const until = performance.now() + ms; let next: Tile | undefined, nd = 1e9, job: Tile | undefined, jd = 1e9;
-    for (const t of this.tiles) { const d = this.dist(t, x, z); if (t.state === 0 && d < NEAR && d < nd) { nd = d; next = t; } if (t.state === 2 && (t.gen ? -1 : d) < jd) { jd = t.gen ? -1 : d; job = t; } if (t.state === 3 && d > FAR && !this.keep) this.drop(t); }
+    for (const t of this.tiles) { const d = this.dist(t, x, z); if (t.fine) t.fine.visible = d < 55; if (t.state === 0 && d < NEAR && d < nd) { nd = d; next = t; } if (t.state === 2 && (t.gen ? -1 : d) < jd) { jd = t.gen ? -1 : d; job = t; } if (t.state === 3 && d > FAR && !this.keep) this.drop(t); }
     if (next && this.wait < 3) this.fetch(next); if (job) this.run(job, until);
   }
   /** alles im Umkreis sofort fertigstellen (Start, Tests) */

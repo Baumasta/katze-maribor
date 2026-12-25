@@ -6,9 +6,9 @@ import { rng, clamp } from '../util';
 export const L = {
   plaster: 0, histWin: 1, histWin2: 2, histGF: 3, histDoor: 4, rustic: 5, modWin: 6, modWin2: 7, modDoor: 8, modEntry: 9, strip: 10, glassGF: 11,
   garage: 12, shop: 13, rough: 14, histPair: 15, tiles: 16, flat: 17, rubble: 18, wood: 19, plain: 20, concrete: 21, cellar: 22,
-  asphalt: 23, pavers: 24, redAsphalt: 25, grass: 26, gravel: 27, granite: 28, soil: 29, hedge: 30, glass: 31, bark: 32, rust: 33, paint: 34, shutter: 35,
+  asphalt: 23, pavers: 24, redAsphalt: 25, grass: 26, gravel: 27, granite: 28, soil: 29, hedge: 30, glass: 31, bark: 32, rust: 33, paint: 34, shutter: 35, names: 36, icons: 37,
 } as const;
-const N = 36, SZ = 512;
+const N = 38, SZ = 512;
 const TINT = 255, OWN = 128, GLASS = 0;
 
 export function buildTextures(maxAniso: number) {
@@ -83,6 +83,16 @@ export function buildTextures(maxAniso: number) {
   R(0, 0, SZ, SZ, '#7a4a32'); done(L.rust, (x, y) => 1 + (fine(x, y) - 0.5) * 0.4 + (mid(x, y) - 0.5) * 0.3);
   R(0, 0, SZ, SZ, '#e4e2dc'); done(L.paint, (x, y) => 0.95 + (tiny(x, y) - 0.5) * 0.35 + (mid(x, y) - 0.5) * 0.25);
   R(0, 0, SZ, SZ, '#f2efe8', TINT); C.fillStyle = 'rgba(50,40,30,.4)'; for (let y = 0; y < SZ; y += 32) C.fillRect(0, y, SZ, 5); C.fillStyle = 'rgba(255,255,255,.5)'; for (let y = 6; y < SZ; y += 32) C.fillRect(0, y, SZ, 4); done(L.shutter, () => 1);
+
+  // ---- Geschäftsschilder: 16 neutrale Zeilen; Zeichen: 4 x 4 Felder ----
+  { const F = [['PEKARNA', '#7a3b1d', '#f7e3b5'], ['KAVARNA', '#3a2a22', '#efd9b0'], ['RESTAVRACIJA', '#27452f', '#f1e7cc'], ['LEKARNA', '#0f7a4a', '#ffffff'], ['OPTIKA', '#1f4e79', '#ffffff'], ['CVETLIČARNA', '#e9f0dc', '#3c6b2e'], ['FRIZER', '#262626', '#f0d9d9'], ['MODA', '#efe9e2', '#3a3036'], ['TRGOVINA', '#b5302a', '#ffffff'], ['BANKA', '#24405e', '#e9eef2'], ['MESNICA', '#8e1f23', '#fff1e6'], ['SLADOLED', '#f3b6c4', '#6b2f45'], ['KOLESA', '#d98a1f', '#1f1f1f'], ['FOTOKOPIJE', '#e6e8ea', '#23508a'], ['POTOVANJA', '#2a8aa8', '#ffffff'], ['BAR', '#1c1c22', '#f0c24a']];
+    F.forEach(([t, b, f], i) => { R(0, i * 32, SZ, 32, b); C.fillStyle = f; C.font = 'bold 25px Georgia, "Times New Roman", serif'; C.textAlign = 'center'; C.textBaseline = 'middle'; const w = C.measureText(t).width; C.save(); C.translate(256, i * 32 + 17); C.scale(1.15 * Math.min(1, 400 / w), 1); C.fillText(t, 0, 0); C.restore(); }); done(L.names, () => 1);
+    R(0, 0, SZ, SZ, '#f4f4f2'); const at = (k: number, f: () => void) => { C.save(); C.translate((k % 4) * 128 + 64, Math.floor(k / 4) * 128 + 64); C.beginPath(); C.rect(-64, -64, 128, 128); C.clip(); f(); C.restore(); }, disc = (r0: number, c: string) => { C.fillStyle = c; C.beginPath(); C.arc(0, 0, r0, 0, 7); C.fill(); }, txt = (t: string, px: number, c: string, y = 3) => { C.fillStyle = c; C.font = `bold ${px}px Arial, sans-serif`; C.textAlign = 'center'; C.textBaseline = 'middle'; C.fillText(t, 0, y); }, all = (c: string) => { C.fillStyle = c; C.fillRect(-64, -64, 128, 128); }, RD = '#b81f1c', BL = '#1b4f9c';
+    at(0, () => { all('#f4f4f2'); C.fillStyle = RD; C.beginPath(); for (let i = 0; i < 8; i++) C.lineTo(Math.sin(((i + 0.5) / 8) * 6.2832) * 56, Math.cos(((i + 0.5) / 8) * 6.2832) * 56); C.fill(); txt('STOP', 38, '#fff'); }); at(1, () => { all(RD); C.fillStyle = '#f4f4f2'; C.beginPath(); C.moveTo(-34, -20); C.lineTo(34, -20); C.lineTo(0, 38); C.fill(); }); at(2, () => { all('#f4f4f2'); disc(56, RD); C.fillStyle = '#f4f4f2'; C.fillRect(-42, -10, 84, 20); }); at(3, () => { all(RD); disc(44, '#f4f4f2'); txt('30', 52, '#161616'); });
+    at(4, () => { all(BL); C.fillStyle = '#f4f4f2'; C.beginPath(); C.moveTo(0, -48); C.lineTo(48, 40); C.lineTo(-48, 40); C.fill(); C.fillStyle = '#161616'; disc(0, BL); C.beginPath(); C.arc(3, -16, 6, 0, 7); C.fill(); C.lineWidth = 7; C.strokeStyle = '#161616'; C.lineCap = 'round'; C.beginPath(); C.moveTo(2, -6); C.lineTo(0, 12); C.lineTo(-11, 28); C.moveTo(0, 12); C.lineTo(10, 28); C.moveTo(1, -4); C.lineTo(-10, 6); C.moveTo(1, -4); C.lineTo(12, 5); C.stroke(); for (let i = -2; i < 3; i++) { C.fillStyle = '#161616'; C.fillRect(i * 15 - 4, 33, 8, 5); } });
+    at(5, () => { all(BL); C.fillStyle = '#f4f4f2'; C.fillRect(-44, -44, 88, 88); C.fillStyle = BL; C.beginPath(); C.roundRect(-32, -30, 64, 52, 8); C.fill(); C.fillStyle = '#f4f4f2'; C.fillRect(-26, -22, 52, 24); C.fillStyle = BL; C.beginPath(); C.arc(-18, 25, 8, 0, 7); C.arc(18, 25, 8, 0, 7); C.fill(); }); at(6, () => { all(BL); C.fillStyle = '#f4f4f2'; C.fillRect(-9, -14, 18, 58); C.beginPath(); C.moveTo(0, -48); C.lineTo(30, -10); C.lineTo(-30, -10); C.fill(); });
+    at(8, () => { all('#4c4b49'); disc(58, '#5d5b58'); disc(52, '#3c3b3a'); disc(49, '#55534f'); C.save(); C.beginPath(); C.arc(0, 0, 48, 0, 7); C.clip(); for (let y = -48; y < 48; y += 12) for (let x = -48; x < 48; x += 12) { const o = (y / 12) & 1; C.fillStyle = 'rgba(25,25,25,.55)'; C.fillRect(x + (o ? 6 : 0), y, 7, 4); } C.restore(); C.fillStyle = '#22211f'; C.fillRect(-26, -3, 8, 6); C.fillRect(18, -3, 8, 6); }); at(9, () => { all('#4a4946'); C.fillStyle = '#171716'; for (let i = -4; i < 5; i++) C.fillRect(i * 12 - 3, -48, 7, 96); C.fillStyle = '#4a4946'; C.fillRect(-60, -4, 120, 8); });
+    done(L.icons, (x, y) => (y >= 256 ? 0.85 + tiny(x, y) * 0.3 : 1)); }
 
   const tex = new THREE.DataArrayTexture(data, SZ, SZ, N);
   tex.format = THREE.RGBAFormat; tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter;

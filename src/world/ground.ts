@@ -16,6 +16,6 @@ export function* buildGround(map: any, col: Collision, g: Geo, key: string, tile
 }
 /** Zebrastreifen und Linien, knapp über der Fahrbahn (Lage kommt fertig aus dem Kartenbau) */
 export function buildMarks(map: any, g: Geo) {
-  const y = 0.012, D = [[1.6, 0.25], [1.2, 0.06], [0.5, 0.05]];
+  const y = 0.012, D = [[1.6, 0.25], [1.2, 0.06], [0.5, 0.05], [0.25, 0.46]];
   for (const [k, x, z, dx, dz] of map.dash) { const [hl, hw] = D[k], X = x / 100, Z = z / 100, c = (a: number, b: number): [number, number, number] => [X + dx * a - dz * b, y, Z + dz * a + dx * b]; g.quad(c(-hl, hw), c(hl, hw), c(hl, -hw), c(-hl, -hw), L.paint, WHITE, [0, 0, hl, hw]); }
 }
