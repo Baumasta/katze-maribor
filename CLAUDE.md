@@ -66,11 +66,12 @@
 
 ## Regeln
 - Keine Google-Daten/-Bilder, kein CDN, keine API-Schlüssel. „© OpenStreetMap-Mitwirkende“ und „Höhendaten: Copernicus DEM (ESA)“ bleiben sichtbar im Menü.
-- Neue Stadtteile immer über das gemeinsame Weltmaterial und `Tiles`/`Field`, damit die Zahl der Draw Calls klein bleibt (derzeit max. ca. 269 / 1,15 Mio. Dreiecke auf „Hoch“, 281 / 1,29 Mio. auf „Sehr hoch“, 244 / 0,86 Mio. auf „Mittel“, 187 / 0,69 Mio. auf „Niedrig“; Menschen und Verkehr schwanken um einige %).
+- Neue Stadtteile immer über das gemeinsame Weltmaterial und `Tiles`/`Field`, damit die Zahl der Draw Calls klein bleibt (derzeit max. ca. 274 / 1,2 Mio. Dreiecke auf „Hoch“, 284 / 1,3 Mio. auf „Sehr hoch“, 241 / 0,86 Mio. auf „Mittel“, 189 / 0,68 Mio. auf „Niedrig“; Menschen, Katzen und Verkehr schwanken um bis zu 10 %).
 - Gangwerte hängen zusammen: Schrittlänge = 0,27 + 0,25·v; duty in `rig.ts` begrenzt den Bodenweg. Nach Änderungen Pfotenrutschen messen (Gehen/Trab max. ca. 2 mm je Bild).
 
 ## Offene Punkte
 - Pixel 10 Pro nach Etappe 7: Sehr hoch 40 fps, Hoch 60–90 fps. Etappe 8 dort noch nicht gemessen (im Container nur Software-Rendering).
+- Etappe 10 (App, Stadtkatzen, Winter, Adventmarkt, Geschichte) am Pixel noch nicht gemessen; Adventmarkt, Katzen und Geschichte sind frei erfunden. `pruef-spiele.js teil=versteck` scheitert selten, weil die Testkatze geradeaus läuft und an Hecken hängen bleibt.
 - Menschen im Hindernis: `free` in `people.ts` setzt sie ungesehen auf ihren Gehweg zurück, sichtbare gehen hinaus.
 - Bus: `swing` in `traffic.ts` lässt ihn an engen Ecken ausholen (`pruef-bus.js`: 1 Berührpunkt, nur Startwert); ein Transporter streift selten 288/172. Ampeln folgen festen Phasen, Geschäfte haben erfundene Fronten und neutrale Schilder.
 - Hangkanten und Brückenköpfe (`EDGE`, `TOP_S`, `HEAD`), Brückenbauart und -farben, Fenster, Portale, Turmhelme und Farben der Wahrzeichen sind geschätzt; Marktstände und Boote erfunden.
