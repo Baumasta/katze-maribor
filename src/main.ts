@@ -19,6 +19,7 @@ import { Progress } from './game/progress';
 import { Clock, CLOCKS, Sky, SKIES, Weather } from './world/weather';
 import { COAT, COLLAR, cleanName, EYES, loadLook, saveLook } from './cat/look';
 import { Orbit } from './ui/orbit';
+import { initApp } from './ui/app';
 import { Photo } from './ui/photo';
 import type { Indoor } from './world/indoor';
 import { Tricks } from './game/tricks';
@@ -60,6 +61,7 @@ async function main() {
   const meow = () => { audio.s?.meow(); cat.rig.meow(); life.people.hear(cat); life.cats.hear(cat); }; life.sound = (k, x, z, p) => { cat.hear(x, z); const s = audio.s; if (!s || !playing) return; const { d, pan } = audio.at(x, z, cat, cam.yaw), g = 1 / (1 + (d / 4) ** 1.5); if (k === 'bark') s.bark(p, 0.42 * g, pan); else if (k === 'meow') s.meow(p, 0.7 * g, pan); else s.chirrup(p, 0.5 * g, pan); }; life.hello = (n) => { if (playing) quests.note(t('hello').replace('{n}', n)); }; input.onMeow = meow; input.onCatch = () => { if (!quests.canCatch) return false; quests.grab(cat); return true; }; addEventListener('pointerup', () => audio.unlock()); addEventListener('keydown', () => audio.unlock());
   { const v = $('oVol') as HTMLInputElement, m = $('oMute') as HTMLInputElement; v.value = String(audio.vol * 100); m.checked = audio.mute; v.oninput = () => { audio.vol = +v.value / 100; if (audio.vol > 0) m.checked = audio.mute = false; audio.level(); }; v.onchange = () => audio.s?.meow(1, 0.9); m.onchange = () => { audio.mute = m.checked; audio.level(); }; }
   input.onHome = home; input.onMenu = () => { if (photo.on) { if (!photo.back()) shut(); } else menu(playing); }; input.onCam = () => { cam.toggle(); $('bCam').classList.toggle('on', cam.fp); };
+  initApp($('bApp'), $('appHint'), (s) => { if (playing) quests.note(s); });
   const cred = credits($('credits')); for (const b of document.querySelectorAll<HTMLElement>('[data-page]')) b.onclick = () => { if (b.dataset.page === 'pgInfo') cred(); page(b.dataset.page!); }; for (const b of document.querySelectorAll<HTMLElement>('.back')) b.onclick = () => page('pgMain');
   const start = () => { $('bPlay').dataset.t = 'resume'; $('bPlay').textContent = t('resume'); menu(false); if (!tipped) { tipped = true; if (!load('tipps', false)) tips(() => save('tipps', true)); } if (matchMedia('(pointer:coarse)').matches) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); }; $('bPlay').onclick = start;
   const label = (q: Quality) => { ($('oQ') as HTMLSelectElement).options[0].text = t('auto') + (view.auto ? ` (${t('now')}: ${t(('q' + q) as Key)})` : ''); }; onLang(() => label(view.q)); view.onAuto = (q) => { label(q); try { localStorage.qa = String(q); } catch { /* privat */ } };

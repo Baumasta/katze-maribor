@@ -14,6 +14,7 @@
   - `URL='http://localhost:5173/?debug&name=NAME&q=0..3&nur=pres,platz' node scripts/leben.mjs scripts/vergleich.js` – Vergleichsbilder fester Orte (pres, fassade, schule, platz, lent, park, nass, abend, baum, krone, auto, mensch, katze); `scripts/pruef-klettern.js` kennt `teil=bild|viele|ziele`; `Q=2,0 node scripts/leistung.mjs` = nur diese Stufen
   - `node scripts/oberflaeche.mjs [reise]` – Menüseiten und Knöpfe in drei Handygrößen / alle Schnellreiseziele; `node scripts/leistung.mjs` – Aufrufe, Dreiecke, Speicher je Stufe; `node scripts/ton.mjs` – Klänge offline rechnen, Pegel, `shots/ton.wav`
   - `scripts/pruef-spiele.js` (`teil=pfoten|ziele|dach|maus|versteck`: alle Aufgaben und Minispiele durchspielen), `scripts/dauer.js` (Speicherverlust), `scripts/rundgang.js` (48 Bilder aus Katzenhöhe, `teil=0..3`, `q`), `scripts/loch.js` (Löcher im Boden von oben, `teil=0..3`), `scripts/kosten.js` (Zeitanteil von Schatten, Laub, Fell … am Bild, `q`, `ort`), `scripts/ruckler.js` (Bildzeiten beim Kachelaufbau); `node scripts/texte.mjs` (abgeschnittene Texte, 4 Displays × 3 Sprachen), `node scripts/speicher.mjs` (Speichern, App-Wechsel, defekter Speicher, Grafikkontextverlust)
+  - `node scripts/offline.mjs haupt|abbruch|rahmen` (nach `npm run build`): App ohne Internet, Versionswechsel, Abbruch, Rahmen ohne Service Worker; `node scripts/symbol.mjs` zeichnet die App-Symbole aus `public/app/symbol.svg`
   - `node scripts/pruef-wege.mjs` – ohne Browser: keine Büsche, Bänke, Zäune auf Pflaster, Wegen oder vor Türen (nach jedem `npm run map`)
   - `node scripts/city-shots.mjs name:px,py,pz:tx,ty,tz:fov ...` – freie Stadtansichten
 - `?debug` in der URL stellt `window.__g` bereit (cat, cam, city, life, step(), shot(), pause); `await __g.city.loadAll()` lädt für Tests die ganze Karte
@@ -58,6 +59,7 @@
 - `src/world/shade.ts`: Kontaktschatten an Hausfuß, Traufe und Stamm (ein durchsichtiges Netz je Kachel, `FADE` = Sichtweite je Stufe). Sonnenschatten der Fensterleibung: `gSun` in `textures.ts`.
 - Bäche haben Grund und Wasserspiegel (`cg` in `city.ts`); `far.ts` senkt das Ferngelände im geladenen Umkreis ab (`low`). Der Kartenbau meldet am Schluss „ohne Boden m²“ und füllt diese Flächen; Ritzen ab ca. 6 mm liegen verbreitert als `gap` knapp darunter. Außerhalb der Karte bleibt das Ferngelände stehen (`low` = 999), eine Böschung schließt den Rand an.
 - Lebendigkeit: `Life.attend` wählt Maus, Taube oder Ente (`cat.watch`), `cat.gaze` dreht Kopf und Blick, `cat.hear` lässt die Ohren zucken (`rig.prick`; aus `life.sound` und `toys.snd`), `stretch` nach 16 s Sitzen; Test `scripts/pruef-leben.js`.
+- Als App: `public/manifest.webmanifest`, `src/ui/app.ts` (nur auf der eigenen Seite aktiv, nie im Rahmen des privaten Links), `src/sw.js` (Dateiliste und Version setzt `vite.config.ts` beim Bau ein). `index.html` immer zuerst aus dem Netz, alles andere mit Prüfsumme; eine Fassung wird erst vollständig aktiv, die vorige bleibt für offene Seiten.
 - Katze: `corner`/`veer` drehen sie aus Innenecken, bewegliche Hindernisse sind kein Sprungziel. `main.ts` merkt den Standort (`katze.ort`, 24 h; im Debug nur mit `&ort`).
 
 ## Regeln

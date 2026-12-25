@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
 <meta name="theme-color" content="#b9cfe0" />
 <meta name="mobile-web-app-capable" content="yes" />
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>🐈</text></svg>" />
+<link rel="icon" href="./app/symbol.svg" type="image/svg+xml" />
 <title>Katze in Maribor</title>
 </head>
 <body>
@@ -52,7 +52,9 @@
       <button class="sub" data-page="pgCat" data-t="myCat">Katze gestalten</button>
       <button class="sub" data-page="pgSet" data-t="settings">Einstellungen</button>
       <button class="sub" data-page="pgInfo" data-t="info">Info</button>
+      <button class="sub" id="bApp" data-t="app" hidden>Als App installieren</button>
     </div>
+    <p class="help" id="appHint" role="status" hidden></p>
     <p class="help"><span data-t="help1"></span><br /><span data-t="help2"></span></p>
     <p class="osm"><span data-t="osm">Kartendaten:</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-t="osmLink">© OpenStreetMap-Mitwirkende</a><br /><span data-t="dem">Höhendaten: Copernicus DEM (ESA)</span></p>
   </section>
