@@ -16,7 +16,7 @@ export class CamRig {
     const cp = Math.cos(this.pitch); this.dir.set(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp); let fov: number;
     if (this.fp) {
       const e = c.rig.eye, s = Math.sin(c.yaw), q = Math.cos(c.yaw), sy = Math.sin(this.yaw), cy = Math.cos(this.yaw); // Kopfposition samt Wippen, seitlich gedämpft
-      const f = Math.min(e.z, 0.2) - 0.13, X = c.x + s * f + q * e.x * 0.5 + sy * 0.02, Z = c.z + q * f - s * e.x * 0.5 + cy * 0.02, Y = c.vis + clamp(e.y, 0.13, 0.4) - 0.02; if (this.fresh) this.ep.set(X, Y, Z); else { this.ep.x = X; this.ep.z = Z; this.ep.y = damp(this.ep.y, Y, 26, dt); }
+      const f = Math.min(e.z, 0.2) - 0.13, X = c.x + s * f + q * e.x * 0.5 + sy * 0.02, Z = c.z + q * f - s * e.x * 0.5 + cy * 0.02, Y = c.vis + clamp(e.y, 0.13, 0.4) - 0.02; if (this.fresh || c.onTree) c.onTree ? c.rig.group.localToWorld(this.ep.copy(e)) : this.ep.set(X, Y, Z); else { this.ep.x = X; this.ep.z = Z; this.ep.y = damp(this.ep.y, Y, 26, dt); }
       this.cam.position.copy(this.ep); fov = land ? 90 : 100;
     } else {
       const lift = land ? 0.27 : 0.3; if (this.fresh) this.pv.set(c.x, c.vis + lift, c.z); else { this.pv.x = damp(this.pv.x, c.x, 22, dt); this.pv.z = damp(this.pv.z, c.z, 22, dt); this.pv.y = damp(this.pv.y, c.vis + lift, c.mode === 'air' ? 7 : 10, dt); }

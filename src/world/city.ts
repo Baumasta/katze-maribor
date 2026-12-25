@@ -42,7 +42,7 @@ export class City {
     yield* buildBuildings(m.buildings, col, sg); yield; t.objs.push(...buildPark(m, col, sg)); yield; this.mesh(sg, this.mat, true, t.objs); yield;
     for (const k of this.kits) { k.place(m, col, t.key); yield; }
   }
-  private done(t: Tile) { t.state = 3; t.gen = undefined; if (!this.keep) t.data = undefined; this.group.add(...t.objs); this.grass.refresh(); }
+  private done(t: Tile) { t.state = 3; t.gen = undefined; if (!this.keep) t.data = undefined; if (t.objs.length) this.group.add(...t.objs); this.grass.refresh(); }
   private run(t: Tile, until: number) { this.col.owner = t.key; t.gen ??= this.build(t); while (performance.now() < until) if (t.gen.next().done) { this.done(t); return; } }
   private fetch(t: Tile) { t.state = 1; this.wait++; return t.load().then((d) => { t.data = structuredClone(d.default); t.state = 2; }, () => { t.state = 0; }).finally(() => this.wait--); }
   private drop(t: Tile) { for (const o of t.objs) { this.group.remove(o); (o as THREE.Mesh).geometry?.dispose(); } t.objs = []; for (const f of this.fields) f.remove(t.key); this.col.drop(t.key); t.state = 0; t.data = undefined; }

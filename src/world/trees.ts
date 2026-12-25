@@ -36,12 +36,12 @@ export function crown(tips: V3[], cen: V3, per: number, size: number, r: () => n
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); return g;
 }
 export function treeKit(mat: THREE.Material): Kit {
-  const fields: Field[][] = [[], [], []], spec = [ { h: 3.4, r0: 0.34, len: 3.0, lv: 3, cards: 3, size: 1.75, bark: '#c9bba8' }, { h: 2.4, r0: 0.13, len: 2.0, lv: 2, cards: 5, size: 1.25, bark: '#f3efe6' }, { h: 1.7, r0: 0.16, len: 1.55, lv: 2, cards: 5, size: 1.1, bark: '#b08d78' } ];
+  const fields: Field[][] = [[], [], []], tops: V3[][] = [[], [], []], spec = [ { h: 3.4, r0: 0.34, len: 3.0, lv: 3, cards: 3, size: 1.75, bark: '#c9bba8' }, { h: 2.4, r0: 0.13, len: 2.0, lv: 2, cards: 5, size: 1.25, bark: '#f3efe6' }, { h: 1.7, r0: 0.16, len: 1.55, lv: 2, cards: 5, size: 1.1, bark: '#b08d78' } ];
   spec.forEach((s, k) => {
     for (let variant = 0; variant < (k === 0 ? 2 : 1); variant++) {
       const r = rng(31 + k * 7 + variant * 13), g = new Geo(), gl = new Geo(), bark = rgb(s.bark), tips: V3[] = [];
-      const top: V3 = [(r() - 0.5) * 0.3, s.h, (r() - 0.5) * 0.3];
-      g.tube([0, -0.1, 0], [0, 0.35, 0], s.r0 * 1.55, s.r0 * 1.1, 10, L.bark, bark); g.tube([0, 0.35, 0], top, s.r0 * 1.1, s.r0 * 0.8, 10, L.bark, bark); gl.tube([0, -0.1, 0], top, s.r0 * 1.2, s.r0 * 0.8, 5, L.bark, bark);
+      const top: V3 = [(r() - 0.5) * 0.3, s.h, (r() - 0.5) * 0.3]; tops[k].push(top);
+      g.tube([0, -0.1, 0], [0, 0.35, 0], s.r0 * 1.55, s.r0 * 1.1, 10, L.bark, bark); g.tube([0, 0.27, 0], top, s.r0 * 1.13, s.r0 * 0.8, 10, L.bark, bark); gl.tube([0, -0.1, 0], top, s.r0 * 1.2, s.r0 * 0.8, 5, L.bark, bark);
       const grow = (a: V3, dir: THREE.Vector3, len: number, rad: number, lv: number) => {
         const b: V3 = [a[0] + dir.x * len, a[1] + dir.y * len, a[2] + dir.z * len]; g.tube(a, b, rad, rad * 0.62, lv === s.lv ? 7 : 4, L.bark, bark); if (lv === s.lv) gl.tube(a, b, rad, rad * 0.6, 3, L.bark, bark); tips.push(b); if (lv < s.lv) tips.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.2, (a[2] + b[2]) / 2]); if (!lv) return;
         const n = lv === s.lv ? 3 : 3; for (let i = 0; i < n; i++) { const w = (i / n) * 6.28 + r() * 1.4, d = new THREE.Vector3(Math.cos(w), 0.25 + r() * 0.6, Math.sin(w)).normalize().lerp(dir, 0.42).normalize(); grow(b, d, len * (0.62 + r() * 0.2), rad * 0.6, lv - 1); }
@@ -53,5 +53,5 @@ export function treeKit(mat: THREE.Material): Kit {
     }
   });
   void WHITE; const up = new THREE.Vector3(0, 1, 0);
-  return { fields: fields.flat(), place(map, col: Collision, key) { fields.forEach((fs, k) => fs.forEach((f, v) => f.add(key, (map.trees as number[][]).filter((t) => t[2] === k && (fs.length < 2 || (hash2(t[0], t[1]) > 0.5 ? 1 : 0) === v)).map((t) => { const s = spec[k], sc = t[3] / 100, x = t[0] / 100, z = t[1] / 100, h = hash2(t[1], t[0]); col.cyl(x, z, s.r0 * sc * 1.2, 0, s.h * sc); return { m: new THREE.Matrix4().compose(new THREE.Vector3(x, CURB, z), new THREE.Quaternion().setFromAxisAngle(up, h * 60), new THREE.Vector3(sc, sc * (0.92 + ((h * 97) % 1) * 0.16), sc)) }; })))); } };
+  return { fields: fields.flat(), place(map, col: Collision, key) { fields.forEach((fs, k) => fs.forEach((f, v) => f.add(key, (map.trees as number[][]).filter((t) => t[2] === k && (fs.length < 2 || (hash2(t[0], t[1]) > 0.5 ? 1 : 0) === v)).map((t) => { const s = spec[k], sc = t[3] / 100, x = t[0] / 100, z = t[1] / 100, h = hash2(t[1], t[0]); const w = h * 60, c = Math.cos(w), q = Math.sin(w), T = tops[k][v], g = sc / ((s.h - 0.35) * sc); col.cyl(x, z, s.r0 * sc * 1.2, 0, s.h * sc, { x, z, r0: s.r0 * sc, h: s.h * sc, lx: (T[0] * c + T[2] * q) * g, lz: (T[2] * c - T[0] * q) * g }); return { m: new THREE.Matrix4().compose(new THREE.Vector3(x, CURB, z), new THREE.Quaternion().setFromAxisAngle(up, h * 60), new THREE.Vector3(sc, sc * (0.92 + ((h * 97) % 1) * 0.16), sc)) }; })))); } };
 }

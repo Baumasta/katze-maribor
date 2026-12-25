@@ -1,21 +1,21 @@
 import { clamp, damp, lerp, smooth, wrapPi } from '../util';
-import { Collision } from '../collision';
+import { Collision, CURB, Trunk, trunkR } from '../collision';
 import { CatRig, RigIn } from './rig';
 import { catUniforms } from './model';
 import { LEVEL, ripple, type Spray } from '../world/water';
-export interface Move { x: number; y: number; jump: boolean; sneak: boolean }
+export interface Move { x: number; y: number; jump: boolean; sneak: boolean; climb?: boolean }
 export const START = { x: 7.7, z: -13.2, yaw: 2.25 };
 /** Begehbares Gebiet (Kartenausschnitt mit Rand; im Süden und Osten wie Etappe 1) */
 export const AREA = { x0: -365, x1: 314, z0: -583, z1: 283, sw: { x1: -240, z1: 340 } }; // sw: Zipfel mit dem Spielplatz im Südwesten
 const GRAV = 9.81, STEP = 0.24, FLOAT = -0.19; // FLOAT: Höhe der Pfoten beim Schwimmen, Rücken knapp am Wasserspiegel
 /** Bewegung, Sprung und Kollision der Katze (Darstellung: CatRig) */
 export class Cat {
-  x = 0; y = 0; z = 0; yaw = 0; v = 0; vy = 0; vis = 0; mode: RigIn['mode'] = 'ground'; t = 0; idle = 0; sit = 0; yawRate = 0; airV = 0; atEdge = false; jumpQ = 0; steer = false; stat = { target: 0 }; swim = 0; wet = 0; shake = 0; inWater = false; spray?: Spray; private dry = 0; private wave = 0; private due = false;
+  x = 0; y = 0; z = 0; yaw = 0; v = 0; vy = 0; vis = 0; mode: RigIn['mode'] = 'ground'; onTree: { t: Trunk; a: number; h: number; back: boolean; grip: number; air: number } | null = null; /** kletterbarer Stamm in Reichweite */ near: Trunk | null = null; private goal: { t: Trunk; time: number } | null = null; t = 0; idle = 0; sit = 0; yawRate = 0; airV = 0; atEdge = false; jumpQ = 0; steer = false; stat = { target: 0 }; swim = 0; wet = 0; shake = 0; inWater = false; spray?: Spray; private dry = 0; private wave = 0; private due = false;
   constructor(private col: Collision, public rig: CatRig) { this.reset(); }
-  reset() { Object.assign(this, { x: START.x, z: START.z, yaw: START.yaw, v: 0, vy: 0, mode: 'ground', t: 0, idle: 0, sit: 0, yawRate: 0, swim: 0, wet: 0, shake: 0, due: false, inWater: false }); this.y = this.vis = this.col.support(this.x, this.z, 0.5); this.rig.reset(this.input(0, 0, 0)); }
+  reset() { Object.assign(this, { x: START.x, z: START.z, yaw: START.yaw, v: 0, vy: 0, mode: 'ground', t: 0, idle: 0, sit: 0, yawRate: 0, swim: 0, wet: 0, shake: 0, due: false, inWater: false, onTree: null, near: null, goal: null }); this.y = this.vis = this.col.support(this.x, this.z, 0.5); this.rig.reset(this.input(0, 0, 0)); }
   /** Standhöhe; im tiefen Teich trägt das Wasser */
   private floor(yMax: number) { const s = this.col.support(this.x, this.z, yMax, 0.06); return s < FLOAT && this.col.shore(this.x, this.z) >= 0 ? FLOAT : s; }
-  private input(sneak: number, ly: number, lp: number): RigIn { return { swim: this.swim, shake: this.shake > 0 ? smooth(0, 0.18, this.shake) * smooth(1.25, 1.05, this.shake) : 0, x: this.x, y: this.vis + this.swim * Math.sin(this.wave * 2.6) * 0.005, z: this.z, yaw: this.yaw, v: this.v, vy: this.vy, yawRate: this.yawRate, mode: this.mode, modeT: clamp(this.mode === 'land' ? this.t / 0.22 : this.t), sneak, sit: this.sit, lookYaw: ly, lookPitch: lp }; }
+  private input(sneak: number, ly: number, lp: number): RigIn { const o = this.onTree; if (o) return { swim: 0, shake: 0, x: o.a * trunkR(o.t, 1), y: 0, z: o.h, yaw: 0, v: this.v, vy: 1.5, yawRate: 0, mode: o.air > 0 ? 'air' : 'ground', modeT: 1, sneak: 0, sit: 0, lookYaw: ly, lookPitch: lp, climb: o }; return { swim: this.swim, shake: this.shake > 0 ? smooth(0, 0.18, this.shake) * smooth(1.25, 1.05, this.shake) : 0, x: this.x, y: this.vis + this.swim * Math.sin(this.wave * 2.6) * 0.005, z: this.z, yaw: this.yaw, v: this.v, vy: this.vy, yawRate: this.yawRate, mode: this.mode, modeT: clamp(this.mode === 'land' ? this.t / 0.22 : this.t), sneak, sit: this.sit, lookYaw: ly, lookPitch: lp }; }
   private sn = 0;
   /** Absprung berechnen: Kante bis 1,5 m vor der Katze suchen und genau dorthin springen */
   private launch(wish: number) {
@@ -25,6 +25,8 @@ export class Cat {
     if (h > 0) { const H = h - this.y; this.vy = Math.sqrt(2 * GRAV * (H + 0.17)); const T = (this.vy + Math.sqrt(this.vy * this.vy - 2 * GRAV * H)) / GRAV; let in_ = 0.2; if (this.col.ledge(this.x + fx * (d + 0.2), this.z + fz * (d + 0.2), h - 0.02, h + 0.02) < 0) in_ = this.col.thin(this.x + fx * d, this.z + fz * d, h) ? 0.04 : 0.12; this.airV = (d + in_) / T; this.stat.target = h; } else { this.vy = lerp(3.0, 3.5, smooth(1, 5, this.v)); this.airV = Math.max(this.v, wish > 0.1 ? 1.1 : 0.0); this.stat.target = 0; }
   }
   update(dt: number, m: Move, camYaw: number, look: { yaw: number; pitch: number }, fp: boolean) {
+    if (this.onTree) { this.onTrunk(dt, m, look, fp); return; } this.near = this.mode === 'crouch' || this.swim > 0.2 || this.y > 0.6 ? null : this.reach(); if (m.climb && this.near) this.goal = { t: this.near, time: 0 };
+    if (this.goal) { const g = this.goal, dx = g.t.x - this.x, dz = g.t.z - this.z, d = Math.hypot(dx, dz) - trunkR(g.t, 0.4), a = Math.atan2(dx, dz); g.time += dt; if (g.time > 1.6 || m.jump) this.goal = null; else { m = { ...m, jump: false, x: 0, y: d > 0.7 ? 0.82 : 0.6 }; camYaw = a; if (d < 0.42 && Math.abs(wrapPi(a - this.yaw)) < 0.6) { this.goal = null; this.mount(g.t); return; } } }
     const C = this.col, d0 = this.mode === 'air' && this.y > 0.02 ? -1 : C.shore(this.x, this.z), deep = d0 >= 0 ? smooth(-0.03, FLOAT, C.ground(this.x, this.z)) : 0; this.wave += dt; this.swim = damp(this.swim, d0 >= 0 && C.ground(this.x, this.z) < FLOAT + 0.05 ? 1 : 0, 9, dt); if (deep > 0.35) m = { ...m, jump: false, sneak: false }; const mag = clamp(Math.hypot(m.x, m.y)), onG = this.mode !== 'air'; this.t += dt; if (m.jump) this.jumpQ = 0.18; else this.jumpQ -= dt;
     // Zieltempo aus dem Ausschlag: Gehen, Trab, Galopp
     let want = mag < 0.08 ? 0 : mag < 0.5 ? lerp(0.25, 1.0, (mag - 0.08) / 0.42) : mag < 0.82 ? lerp(1.0, 2.6, (mag - 0.5) / 0.32) : lerp(2.6, 6.2, (mag - 0.82) / 0.18); this.sn = damp(this.sn, m.sneak ? 1 : 0, 7, dt); if (m.sneak) want = Math.min(want, 0.42);
@@ -66,4 +68,21 @@ export class Cat {
     catUniforms.uWet.value = this.wet;
   }
   private tick = 0;
+  /** passender Stamm vor der Katze */
+  private reach() { const t = this.col.trunk(this.x, this.z, 1.1); if (!t || t.h < 1.6) return null; const a = Math.atan2(t.x - this.x, t.z - this.z); return Math.abs(wrapPi(a - this.yaw)) < 1.5 ? t : null; }
+  /** Satz an den Stamm */
+  private mount(t: Trunk) { const from = this.input(0, 0, 0), h = clamp(this.y - CURB + 0.5, 0.5, 0.8); this.onTree = { t, a: Math.atan2(this.x - t.x, this.z - t.z), h, back: false, grip: 7, air: 0.3 }; this.v = 0; this.sit = this.idle = 0; this.near = null; this.rig.ease(from, this.input(0, 0, 0), 0.32); }
+  private leave(jump: boolean) {
+    const o = this.onTree!, from = this.input(0, 0, 0), s = Math.sin(o.a), c = Math.cos(o.a), R = trunkR(o.t, o.h) + (jump ? 0.3 : 0.34); this.x = o.t.x + s * R; this.z = o.t.z + c * R; this.onTree = null; this.t = 0; this.yawRate = 0; this.yaw = wrapPi(jump ? o.a : o.a + Math.PI);
+    if (jump) { this.y = this.vis = o.h + 0.05; this.mode = 'air'; this.vy = 1.7; this.airV = 1.7; this.v = 1.7; this.stat.target = 0; } else { this.y = this.vis = this.col.support(this.x, this.z, 0.45, 0.06); this.mode = 'ground'; this.v = 0; } const p = { x: this.x, z: this.z }; this.col.push(p, 0.1, this.y, STEP); this.x = p.x; this.z = p.z; this.rig.ease(from, this.input(0, 0, 0), jump ? 0.3 : 0.4);
+  }
+  /** am Stamm: Stick vor = hoch, zurück = rückwärts hinunter, seitlich = herum; Springen = abspringen */
+  private onTrunk(dt: number, m: Move, look: { yaw: number; pitch: number }, fp: boolean) {
+    const o = this.onTree!, top = Math.min(2.05, o.t.h - 0.45); this.t += dt; if (o.air > 0) { o.air -= dt; this.v = 0; } else {
+      if (m.jump) { this.leave(true); return; } const up = Math.abs(m.y) > 0.12 ? clamp(m.y * 1.3, -1, 1) : 0, sd = Math.abs(m.x) > 0.35 && Math.abs(m.x) > Math.abs(m.y) ? m.x : 0; if (up <= 0 || o.h >= top - 0.01) o.grip -= dt; let vh = up * (up > 0 ? 0.62 : 0.5); if (o.grip < 0) vh = Math.min(vh, -0.42); // Kraft lässt nach: rutscht rückwärts hinunter
+      if (vh > 0 && o.h >= top) vh = 0; const vs = sd * 0.3; this.vh = damp(this.vh, vh, 8, dt); o.h = Math.min(top, o.h + this.vh * dt); o.a += (vs / trunkR(o.t, o.h)) * dt; o.back = this.vh < 0; this.v = Math.hypot(this.vh, vs); this.steer = Math.abs(m.y) > 0.1; if (o.h < 0.34 && this.vh < 0) { this.vh = 0; this.leave(false); return; }
+    }
+    const R = trunkR(o.t, o.h) + 0.24; this.x = o.t.x + Math.sin(o.a) * R; this.z = o.t.z + Math.cos(o.a) * R; this.vis = this.y = o.h - 0.02; this.yaw = wrapPi(o.a + Math.PI); this.rig.update(this.input(0, fp ? clamp(wrapPi(look.yaw - this.yaw), -0.9, 0.9) : this.v < 0.05 ? Math.sin(this.t * 0.8) * 0.7 : 0, 0), dt);
+  }
+  private vh = 0;
 }
