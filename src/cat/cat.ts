@@ -3,7 +3,8 @@ import { Collision } from '../collision';
 import { CatRig, RigIn } from './rig';
 export interface Move { x: number; y: number; jump: boolean; sneak: boolean }
 export const START = { x: 7.7, z: -13.2, yaw: 2.25 };
-export const CENTER = { x: 13.8, z: -18, r: 300 };
+/** Begehbares Gebiet (Kartenausschnitt mit Rand; im Süden und Osten wie Etappe 1) */
+export const AREA = { x0: -365, x1: 314, z0: -583, z1: 283, sw: { x1: -240, z1: 340 } }; // sw: Zipfel mit dem Spielplatz im Südwesten
 const GRAV = 9.81, STEP = 0.24;
 /** Bewegung, Sprung und Kollision der Katze (Darstellung: CatRig) */
 export class Cat {
@@ -15,7 +16,9 @@ export class Cat {
   /** Absprung berechnen: Kante bis 1,5 m vor der Katze suchen und genau dorthin springen */
   private launch(wish: number) {
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); this.mode = 'air'; this.t = 0; let h = -1, d = 0; for (d = 0.16; d < 1.75; d += 0.05) { h = this.col.ledge(this.x + fx * d, this.z + fz * d, this.y + STEP, this.y + 1.56); if (h > 0) break; }
-    if (h > 0) { const H = h - this.y; this.vy = Math.sqrt(2 * GRAV * (H + 0.17)); const T = (this.vy + Math.sqrt(this.vy * this.vy - 2 * GRAV * H)) / GRAV; let in_ = 0.2; if (this.col.ledge(this.x + fx * (d + 0.2), this.z + fz * (d + 0.2), h - 0.02, h + 0.02) < 0) in_ = 0.12; this.airV = (d + in_) / T; this.stat.target = h; } else { this.vy = lerp(3.0, 3.5, smooth(1, 5, this.v)); this.airV = Math.max(this.v, wish > 0.1 ? 1.1 : 0.0); this.stat.target = 0; }
+    if (h > 0 && wish > 0.3 && this.col.thin(this.x + fx * d, this.z + fz * d, h) && this.col.support(this.x + fx * (d + 0.55), this.z + fz * (d + 0.55), h, 0.05) < h - 0.3) { // dünner Zaun im Lauf: darüber hinweg
+      const H = h - this.y, up = Math.sqrt(2 * GRAV * (H + 0.3)); this.vy = up; this.airV = Math.max(1.35, (d + 0.6) / ((2 * up) / GRAV)); this.stat.target = 0; return; }
+    if (h > 0) { const H = h - this.y; this.vy = Math.sqrt(2 * GRAV * (H + 0.17)); const T = (this.vy + Math.sqrt(this.vy * this.vy - 2 * GRAV * H)) / GRAV; let in_ = 0.2; if (this.col.ledge(this.x + fx * (d + 0.2), this.z + fz * (d + 0.2), h - 0.02, h + 0.02) < 0) in_ = this.col.thin(this.x + fx * d, this.z + fz * d, h) ? 0.04 : 0.12; this.airV = (d + in_) / T; this.stat.target = h; } else { this.vy = lerp(3.0, 3.5, smooth(1, 5, this.v)); this.airV = Math.max(this.v, wish > 0.1 ? 1.1 : 0.0); this.stat.target = 0; }
   }
   update(dt: number, m: Move, camYaw: number, look: { yaw: number; pitch: number }, fp: boolean) {
     const C = this.col, mag = clamp(Math.hypot(m.x, m.y)), onG = this.mode !== 'air'; this.t += dt; if (m.jump) this.jumpQ = 0.18; else this.jumpQ -= dt;
@@ -34,7 +37,8 @@ export class Cat {
       for (const [o, r] of [[0.17, 0.085], [0, 0.1], [-0.15, 0.085]]) { p.x = this.x + fx * o; p.z = this.z + fz * o; const ax = p.x, az = p.z; if (C.push(p, r, this.y, st)) { this.x += p.x - ax; this.z += p.z - az; } }
     }
     // sanfte Grenze am Kartenrand
-    const ex = this.x - CENTER.x, ez = this.z - CENTER.z, er = Math.hypot(ex, ez), lim = smooth(CENTER.r - 14, CENTER.r, er); this.atEdge = lim > 0.25; if (lim > 0) { const out = ((this.x - x0) * ex + (this.z - z0) * ez) / er; if (out > 0) { this.x -= (ex / er) * out * lim; this.z -= (ez / er) * out * lim; } if (er > CENTER.r) { this.x -= (ex / er) * (er - CENTER.r); this.z -= (ez / er) * (er - CENTER.r); } }
+    const px = this.x - x0, pz = this.z - z0, soft = (o: number, d: number) => (d > 0 ? 0 : d) + (d > 0 ? d * (1 - smooth(-7, 0, o)) : 0), X1 = z0 > AREA.z1 + 0.01 ? AREA.sw.x1 : AREA.x1, Z1 = x0 < AREA.sw.x1 ? AREA.sw.z1 : AREA.z1, oe = this.x - X1, ow = AREA.x0 - this.x, os = this.z - Z1, on = AREA.z0 - this.z; this.atEdge = Math.max(oe, ow, os, on) > -4;
+    this.x = clamp(x0 + (px > 0 ? soft(oe, px) : -soft(ow, -px)), AREA.x0, X1); this.z = clamp(z0 + (pz > 0 ? soft(os, pz) : -soft(on, -pz)), AREA.z0, Z1);
     const real = Math.hypot(this.x - x0, this.z - z0) / Math.max(dt, 1e-4); if (this.mode !== 'air' && real < this.v * 0.8) this.v = Math.max(real, Math.min(this.v, 0.12));
     // ---- Höhe ----
     if (this.mode === 'air') {

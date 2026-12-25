@@ -8,7 +8,7 @@ const { SkeletonBuilder } = Sk;
 
 const LAT0 = 46.56362, LON0 = 15.65162;
 const KX = 111320 * Math.cos((LAT0 * Math.PI) / 180), KY = 111132;
-const X0 = -355, X1 = 360, Z0 = -385, Z1 = 360; // Meter, dargestellter Bereich
+const X0 = -369, X1 = 360, Z0 = -587, Z1 = 366; // Meter, dargestellter Bereich
 const HOUSE = [13.8, -18];
 const xml = fs.readFileSync('maribor.osm', 'utf8');
 
@@ -66,12 +66,14 @@ const shift = (l, o) => l.map((p, i) => { const a = l[Math.max(0, i - 1)], b = l
 function along(l, step, start = step / 2) { const out = []; let next = start, s = 0; for (let i = 1; i < l.length; i++) { const dx = l[i][0] - l[i - 1][0], dz = l[i][1] - l[i - 1][1], L = hyp(dx, dz); while (next <= s + L && L > 0) { const t = (next - s) / L; out.push([l[i - 1][0] + dx * t, l[i - 1][1] + dz * t, dx / L, dz / L]); next += step; } s += L; } return out; }
 
 // ---------- Straßen ----------
-const layers = { road: [], side: [], cycle: [], pave: [], gravel: [], water: [], pitch: [], flower: [], apron: [], bed: [] };
+const layers = { road: [], side: [], cycle: [], pave: [], gravel: [], water: [], pitch: [], flower: [], apron: [], bed: [], walk: [], sand: [], bank: [] };
 const mainRoads = [], serviceRoads = [], slots = [], carPark = [], passages = [], marks = [];
 const push = (k, p) => { for (const q of p) layers[k].push(q); };
+const paths = [], streams = [], stepsL = [];
 const W = { secondary: 3.3, tertiary: 3.2, residential: 2.9, unclassified: 2.9, living_street: 2.6, busway: 3.3 };
 for (const w of ways.values()) {
-  const t = w.tags, h = t.highway, p = pts(w); if (!h || p.length < 2 || t.area === 'yes') continue;
+  const t = w.tags, h = t.highway, p = pts(w); if (t.waterway === 'stream' && t.tunnel !== 'culvert') streams.push(p); if (['footway', 'path', 'cycleway', 'pedestrian', 'steps', 'track'].includes(h) && p.length > 1 && !(t.layer < 0)) { paths.push({ p, half: h === 'pedestrian' ? 3 : 1.1 }); if (h === 'steps') stepsL.push(p); }
+  if (!h || p.length < 2 || t.area === 'yes') continue;
   if (t.tunnel === 'building_passage') passages.push({ line: p, half: h === 'service' ? 1.7 : 1.3 });
   if (h in W) {
     const lanes = +t.lanes || (t.oneway === 'yes' ? 1 : 2), pres = t.name === 'Prešernova ulica' && h === 'residential';
@@ -92,7 +94,7 @@ for (const w of ways.values()) {
   } else if (h === 'service') { push('road', buf(p, t.service === 'driveway' ? 1.6 : 2)); serviceRoads.push(p); }
   else if (h === 'cycleway') push('cycle', buf(p, 1.0));
   else if (h === 'pedestrian') push('pave', buf(p, 3));
-  else if (h === 'footway' || h === 'steps') push(/gravel|dirt|ground|compacted|unpaved|earth/.test(t.surface || '') ? 'gravel' : 'pave', buf(p, 1.1));
+  else if (h === 'footway' || h === 'steps') push(/gravel|dirt|ground|compacted|unpaved|earth/.test(t.surface || '') ? 'gravel' : t.surface === 'asphalt' && p[0][0] < -125 ? 'walk' : 'pave', buf(p, 1.1));
   else if (h === 'path' || h === 'track') push('gravel', buf(p, 1));
 }
 // Gegenüber Haus 24 gemeinsamer Geh-/Radweg: Gehsteig neben dem roten Radweg
@@ -102,15 +104,34 @@ push('pave', buf([[8.6, -18.2], [14.4, -18.2]], 0.75, 'butt')); // Zugang Haus N
 push('pave', [rect(-26, -14, -7.6, 14)]); // Vorplatz IZUM
 // ---------- Flächen ----------
 const relPolys = (r) => { const o = [], i = []; for (const m of r.members) { const w = ways.get(m.ref); if (w && pts(w).length > 2 && w.nd[0] === w.nd.at(-1)) (m.role === 'inner' ? i : o).push(orient(pts(w))); } return o.length ? sub(union(o), i) : []; };
-const greens = [];
-const areaKind = (t) => t.natural === 'water' || t.amenity === 'fountain' ? 'water' : t.amenity === 'parking' || t.parking === 'street_side' || t.parking === 'surface' ? 'road' : t.landuse === 'flowerbed' ? 'flower' : t.natural === 'shrubbery' ? 'bed' : t.leisure === 'playground' ? 'gravel' : t.leisure === 'pitch' || t.leisure === 'track' ? 'pitch' : t.highway && t.highway !== 'service' ? 'pave' : t.leisure === 'park' || t.landuse === 'grass' || t.landuse === 'meadow' || t.natural === 'grassland' || t.leisure === 'garden' ? 'green' : null;
-const addArea = (t, polys) => { const k = areaKind(t); if (!k || t.parking === 'underground' || t.layer < 0 || t.location === 'underground') return; if (k === 'green') greens.push(...polys); else push(k, polys); if (k === 'road' && t.parking !== 'street_side') carPark.push(...polys); };
+const greens = [], fountains = [], playgrounds = [], pitches = [], parks = [], forests = [], vineyards = [], meadows = [];
+const areaKind = (t) => t.natural === 'water' ? 'water' : t.amenity === 'fountain' ? 'pave' : t.amenity === 'parking' || t.parking === 'street_side' || t.parking === 'surface' ? 'road' : t.landuse === 'flowerbed' ? 'flower' : t.natural === 'shrubbery' ? 'bed' : t.leisure === 'playground' ? null : t.leisure === 'pitch' || t.leisure === 'track' ? (t.leisure === 'track' ? 'cycle' : 'pitch') : t.highway && t.highway !== 'service' ? 'pave' : t.leisure === 'park' || t.landuse === 'grass' || t.landuse === 'meadow' || t.natural === 'grassland' || t.leisure === 'garden' ? 'green' : null;
+const addArea = (t, polys) => {
+  if (t.amenity === 'fountain') fountains.push(...polys); if (t.leisure === 'playground') playgrounds.push({ poly: polys[0], sand: 1 }); if (t.leisure === 'pitch' || t.leisure === 'track') pitches.push({ polys, track: t.leisure === 'track' });
+  if (t.leisure === 'park' || t.leisure === 'garden') parks.push(...polys); if (t.landuse === 'forest') forests.push(...polys); if (t.landuse === 'vineyard') vineyards.push(...polys); if (t.landuse === 'meadow' || t.natural === 'grassland') meadows.push(...polys);
+  const k = areaKind(t); if (!k || t.parking === 'underground' || t.layer < 0 || t.location === 'underground') return; if (k === 'green') greens.push(...polys); else push(k, polys); if (k === 'road' && t.parking !== 'street_side') carPark.push(...polys); };
 for (const w of ways.values()) { const p = pts(w); if (w.nd[0] !== w.nd.at(-1) || p.length < 4 || w.tags.building || (w.tags.highway && w.tags.area !== 'yes')) continue; addArea(w.tags, [orient(p)]); }
 for (const r of rels) if (r.tags.type === 'multipolygon' && !r.tags.building) addArea(r.tags, relPolys(r));
 
+for (const g of playgrounds) { const q = grow([g.poly], 0.6); layers.road = sub(union(layers.road), q); const c = sub(union(carPark), q); carPark.length = 0; carPark.push(...c); } // Spielplatz geht vor Parkplatz
+{ // Bäche: Wasser nur dort, wo kein Weg quert; an Querungen Brücken
+  const cross = union([...layers.road, ...layers.cycle, ...layers.pave, ...layers.walk, ...layers.gravel]);
+  push('bank', sub(union(streams.flatMap((l) => buf(l, 1.05))), cross)); push('water', sub(union(streams.flatMap((l) => buf(l, 0.6))), cross));
+}
+const pondR = fromC(union(layers.water)); push('bank', grow(union(layers.water), 0.45, Clip.JoinType.jtRound));
+const bridges = [];
+for (const l of streams) for (const w of paths) for (let i = 1; i < l.length; i++) for (let j = 1; j < w.p.length; j++) {
+  const [a, b, c, d] = [l[i - 1], l[i], w.p[j - 1], w.p[j]], r = [b[0] - a[0], b[1] - a[1]], q = [d[0] - c[0], d[1] - c[1]], k = r[0] * q[1] - r[1] * q[0]; if (Math.abs(k) < 1e-6) continue;
+  const t = ((c[0] - a[0]) * q[1] - (c[1] - a[1]) * q[0]) / k, u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / k; if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+  const x = a[0] + r[0] * t, z = a[1] + r[1] * t; if (!bridges.some((v) => hyp(v[0] - x, v[1] - z) < 2.5)) bridges.push([x, z, Math.atan2(q[0], q[1]), w.half]);
+}
+// Spielplatz, der nur als Punkt eingetragen ist
+for (const n of nodes.values()) if (n.tags.leisure === 'playground' && !playgrounds.some((g) => inPoly(fromC([g.poly]), n.x, n.z))) playgrounds.push({ poly: rect(n.x - 6, n.z - 5, n.x + 6, n.z + 5) });
+for (const g of playgrounds) push('sand', grow([g.poly], -1.6));
+
 // ---------- Gebäude ----------
 const raw = [];
-for (const w of ways.values()) if (w.tags.building && w.nd[0] === w.nd.at(-1)) raw.push({ id: w.id, t: w.tags, poly: [orient(pts(w))] });
+for (const w of ways.values()) if (w.tags.building && w.tags.amenity !== 'shelter' && w.nd[0] === w.nd.at(-1)) raw.push({ id: w.id, t: w.tags, poly: [orient(pts(w))] });
 for (const r of rels) if (r.tags.building) raw.push({ id: 'r' + r.id, t: r.tags, poly: relPolys(r) });
 const ROW = '146800402', IZUM = '140311566';
 const addr = [...nodes.values()].filter((n) => n.tags['addr:housenumber']);
@@ -192,6 +213,52 @@ const outB = buildings.map((q) => {
   return o;
 });
 
+// ---------- Zäune, Mauern, Hecken ----------
+const inside = (x, z, m = 2) => x > X0 + m && x < X1 - m && z > Z0 + m && z < Z1 - m, bR = all;
+const nearB = (x, z, d) => bR.some((q) => x > q.x0 - d && x < q.x1 + d && z > q.z0 - d && z < q.z1 + d && (inPoly(q.rings, x, z) || q.rings.some((r) => lineDist(x, z, [...r, r[0]]) < d)));
+/** schnelle Punktabfrage über Zeilen */
+function rows(paths) { const t = new Map(); for (const r of fromC(paths)) for (let i = 0; i < r.length; i++) { const [a, b] = r[i], [c, d] = r[(i + 1) % r.length]; if (b === d) continue; for (let y = Math.floor(Math.min(b, d)); y <= Math.floor(Math.max(b, d)); y++) { if (!t.has(y)) t.set(y, []); t.get(y).push(a, b, c, d); } } return (x, z) => { const e = t.get(Math.floor(z)); let c = false; if (e) for (let i = 0; i < e.length; i += 4) if (e[i + 1] > z !== e[i + 3] > z && x < ((e[i + 2] - e[i]) * (z - e[i + 1])) / (e[i + 3] - e[i + 1]) + e[i]) c = !c; return c; }; }
+const hardU = union(['road', 'side', 'cycle', 'pave', 'gravel', 'walk', 'water'].flatMap((k) => layers[k])), hard = rows(hardU), hardFat = rows(grow(hardU, 0.3));
+const osmTrees = [...nodes.values()].filter((n) => n.tags.natural === 'tree');
+const walls = [], gates = [], P2 = (l) => l.flatMap((p) => [cm(p[0]), cm(p[1])]);
+walls.push(['hedge', 110, 960, -900, 975, -420], ['hedge', 110, 980, -240, 1000, 620]); // Hecke vor Nr. 22
+for (const w of ways.values()) if (['fence', 'wall', 'hedge'].includes(w.tags.barrier)) { // echte OSM-Zäune, auf den Ausschnitt gekürzt
+  let run = []; const flush = () => { if (run.length > 1) walls.push([w.tags.barrier === 'fence' ? 'mesh' : w.tags.barrier, cm(+w.tags.height || (w.tags.barrier === 'wall' ? 0.9 : 1.2)), ...P2(simp(run))]); run = []; };
+  for (const [x, z] of along(pts(w), 0.5, 0)) if (inside(x, z) && !hard(x, z) && !nearB(x, z, 0.1)) run.push([x, z]); else flush(); flush(); }
+function simp(l) { if (l.length < 3) return l; let m = 0, k = 0; for (let i = 1; i < l.length - 1; i++) { const d = segDist(l[i][0], l[i][1], l[0], l.at(-1)); if (d > m) { m = d; k = i; } } return m < 0.09 ? [l[0], l.at(-1)] : [...simp(l.slice(0, k + 1)), ...simp(l.slice(k)).slice(1)]; }
+const special = (x, z) => x > 8 && x < 16 && z > -40 && z < 9; // Zeile Nr. 22-26 ist von Hand gestaltet
+const allee = [...ways.values()].filter((w) => w.tags.natural === 'tree_row').map(pts);
+const okF = (x, z) => !allee.some((l) => lineDist(x, z, l) < 1.5) && inside(x, z) && !hardFat(x, z) && !nearB(x, z, 0.45) && !special(x, z) && !osmTrees.some((n) => hyp(n.x - x, n.z - z) < 0.6);
+/** Punktfolge (Abstand 0,5 m) in Zaunstücke zerlegen; hole = Wahrscheinlichkeit einer Schlupflücke je Punkt */
+function fence(kind, h, line, hole = 0.02, skip = () => false) { let run = []; const flush = () => { if (run.length > 2) walls.push([kind, cm(h), ...P2(simp(run))]); run = []; }; for (const [x, z] of line) { const q = run.at(-1); if (q && hyp(q[0] - x, q[1] - z) > 0.9) flush(); if (!okF(x, z) || skip(x, z)) { flush(); continue; } if (run.length > 4 && rnd() < hole) flush(); run.push([x, z]); } flush(); }
+const doors = new Map(); // Haustür je Gebäude, gleiche Regel wie in buildings.ts
+outB.forEach((o, i) => { let bl = 0; o.e.split('|').forEach((e, k) => { const r = o.p[k], n = r.length / 2; for (let j = 0; j < n; j++) if (e[j] === '3') { const a = [r[j * 2], r[j * 2 + 1]], c = [r[(j * 2 + 2) % r.length], r[(j * 2 + 3) % r.length]], l = hyp(c[0] - a[0], c[1] - a[1]); if (l > bl) { bl = l; const nb = Math.max(1, Math.round((l / 100 - 0.6) / (o.s === 0 ? 2.9 : o.s === 2 ? 3.4 : 3))), f = 1 - (Math.floor(nb / 2) + 0.5) / nb; doors.set(buildings[i].b, [(a[0] + (c[0] - a[0]) * f) / 100, (a[1] + (c[1] - a[1]) * f) / 100]); } } }); });
+const owner = (x, z, d) => { let b = null; for (const q of all) { if (q.b.small || x < q.x0 - d || x > q.x1 + d || z < q.z0 - d || z > q.z1 + d) continue; for (const r of q.rings) { const e = lineDist(x, z, [...r, r[0]]); if (e < d) { d = e; b = q.b; } } } return b && { b, d }; };
+const villa = (b) => b.villa ??= (b.c1 ??= fromC(b.poly)[0][0])[1] < -96 && b.area < 520 && (b.lv || 2) <= 4 && !/school|univers|commercial|kinder/.test(b.t.building);
+let nGate = 0;
+for (const m of mainRoads) for (const sd of [-1, 1]) {
+  const sm = []; for (const [x, z, dx, dz] of along(m.p, 0.5, 0.25)) { let o = m.half, X, Z; for (; o < 13; o += 0.15) { X = x - dz * o * sd; Z = z + dx * o * sd; if (!hard(X, Z)) break; } o += 0.35; X = x - dz * o * sd; Z = z + dx * o * sd; if (o > 13 || !inside(X, Z)) continue; const w = owner(X, Z, 17); if (!w || w.d < 1.3) continue; const v = villa(w.b); if (!v && (Z > 62 || w.d > 9)) continue; sm.push({ x: X, z: Z, b: w.b, v, n: [-dz * sd, dx * sd] }); }
+  for (let i = 0; i < sm.length;) { let j = i; while (j < sm.length && sm[j].b === sm[i].b && (j === i || hyp(sm[j].x - sm[j - 1].x, sm[j].z - sm[j - 1].z) < 1.2)) j++; const g = sm.slice(i, j), b = g[0].b; i = j; if (g.length < 5) continue;
+    const r = hash(b.id + 'z'), kind = g[0].v ? (r < 0.24 ? 'metal' : r < 0.42 ? 'wood' : r < 0.56 ? 'mesh' : r < 0.74 ? 'sockel' : r < 0.86 ? 'hedge' : 'wall') : r < 0.45 ? 'metal' : r < 0.6 ? 'sockel' : 'hedge', h = kind === 'hedge' ? 0.9 + r * 0.5 : kind === 'wall' ? 0.75 : kind === 'mesh' ? 1.25 : kind === 'sockel' ? 1.15 : 0.95 + r * 0.25;
+    const d = doors.get(b) || b.c1 || fromC(b.poly)[0][0]; let k = 0, bd = 1e9; g.forEach((q, n) => { const e = hyp(q.x - d[0], q.z - d[1]); if (e < bd) { bd = e; k = n; } }); const G = g[k], big = g[0].v ? 0.62 : 0.95;
+    fence(kind, h, g.map((q) => [q.x, q.z]), 0.018, (x, z) => hyp(x - G.x, z - G.z) < big);
+    if (bd < 17 && okF(G.x, G.z)) { nGate++; const a = Math.atan2(G.n[0], G.n[1]); gates.push([cm(G.x), cm(G.z), +a.toFixed(2), cm(big), cm(Math.min(h, 1.2)), kind === 'wood' ? 1 : 0]); if (doors.get(b)) push('pave', buf([[G.x - G.n[0] * 0.6, G.z - G.n[1] * 0.6], d], 0.55, 'butt')); }
+    // Grundstücksgrenze zum nächsten Haus
+    const e = g.at(-1), nx = sm[j]; if (e.v && nx && nx.v && nx.b !== b) { const l = []; for (let q = 0.5; q < 26; q += 0.5) { const X = e.x + e.n[0] * q, Z = e.z + e.n[1] * q; if (!okF(X, Z) || nearB(X, Z, 0.8)) break; l.push([X, Z]); } fence(r < 0.5 ? 'mesh' : r < 0.75 ? 'wood' : 'hedge', 1.1, l, 0.07); }
+  }
+}
+// Schulen und Kindergarten: höherer Zaun mit breiten Öffnungen; Sportplätze: Ballfangzaun
+const ringOf = (poly, d) => { const g = tree(grow([poly], d))[0]; if (!g) return []; const r = g.outer.map((p) => [p.X / S, p.Y / S]); return along([...r, r[0]], 0.5, 0.25).map((p) => [p[0], p[1]]); };
+const openAt = (l, half) => { let k = 0, bd = 1e9; l.forEach((q, i) => { let e = 1e9; for (const w of paths) e = Math.min(e, lineDist(q[0], q[1], w.p)); if (okF(q[0], q[1]) && e < bd) { bd = e; k = i; } }); const o = l[k], o2 = l[(k + (l.length >> 1)) % l.length]; return [(x, z) => hyp(x - o[0], z - o[1]) < half || hyp(x - o2[0], z - o2[1]) < half, o]; };
+for (const b of list) if (/school|kinder/.test(b.t.building + (b.t.amenity || '')) && b.poly[0] && fromC(b.poly)[0][0][1] < 100) { const l = ringOf(b.poly[0], 7); if (l.length) fence('metal', 1.7, l, 0.012, openAt(l, 2)[0]); }
+for (const q of pitches) if (!q.track) { const l = ringOf(q.polys[0], 1.2); fence('mesh', 2.6, l, 0, openAt(l, 1.6)[0]); }
+// Spielplätze: niedriger Zaun mit Öffnung, Geräte im Raster entlang der längsten Seite
+const play = [];
+for (const g of playgrounds) { const l = ringOf(g.poly, -0.3); if (!l.length) continue; const [skip, o] = openAt(l, 0.9); fence('wood', 0.8, l, 0.03, (x, z) => hyp(x - o[0], z - o[1]) < 0.9);
+  const r = fromC([g.poly])[0]; let b = [1, 0, 0]; for (let i = 0; i < r.length; i++) { const q = r[(i + 1) % r.length], L = hyp(q[0] - r[i][0], q[1] - r[i][1]); if (L > b[2]) b = [(q[0] - r[i][0]) / L, (q[1] - r[i][1]) / L, L]; }
+  const c = r.reduce((a, p) => [a[0] + p[0] / r.length, a[1] + p[1] / r.length], [0, 0]), ang = Math.atan2(-b[1], b[0]), got = [], kinds = ['slide', 'swing', 'climb', 'seesaw', 'spring', 'sandbox', 'spring', 'climb'];
+  const cand = []; for (let u = -20; u <= 20; u += 1) for (let v = -12; v <= 12; v += 1) cand.push([c[0] + b[0] * u - b[1] * v, c[1] + b[1] * u + b[0] * v, hyp(u, v)]); cand.sort((a, d) => a[2] - d[2]);
+  for (const k of kinds) { const rad = { slide: 2.2, swing: 2, climb: 1.7, seesaw: 1.6, spring: 0.6, sandbox: 1.5 }[k]; const q = cand.find((q) => inPoly([r], q[0], q[1]) && lineDist(q[0], q[1], [...r, r[0]]) > rad + 0.7 && !hard(q[0], q[1]) && !nearB(q[0], q[1], rad + 0.5) && !osmTrees.some((n) => hyp(n.x - q[0], n.z - q[1]) < rad + 0.6) && !got.some((e) => hyp(e[0] - q[0], e[1] - q[1]) < rad + e[2] + 0.5)); if (q) { got.push([q[0], q[1], rad]); play.push([k, q[0], q[1], ang]); } } void skip; }
 // ---------- Bodenflächen als überschneidungsfreie Partition ----------
 const bUnion = union(list.flatMap((b) => b.poly)), solidGround = sub(bUnion, passPoly);
 const near24 = [rect(8.9, -26.2, 14.2, -10.2)], nearRow = [rect(8.9, -39, 14.6, 7.2)];
@@ -202,27 +269,44 @@ const curb = sub(inter(grow(road, 0.16, Clip.JoinType.jtRound), BOX), union([...
 let used = union([...road, ...curb]);
 const ground = { road: exp(road), curb: exp(curb) };
 const greenU = union(greens);
-const steps = [['water'], ['cycle'], ['pave'], ['flower'], ['bed'], ['gravel'], ['pitch'], ['side'], ['apron']];
+const steps = [['water'], ['bank'], ['sand'], ['cycle'], ['walk'], ['pave'], ['flower'], ['bed'], ['gravel'], ['pitch'], ['side'], ['apron']];
 for (const [k] of steps) {
   let p = inter(union(layers[k]), BOX); if (k === 'side') p = sub(p, [...greenU, ...strip24, ...nearRow]); if (k === 'apron') p = sub(p, near24);
   p = sub(p, union([...used, ...solidGround])); ground[k] = exp(p); used = union([...used, ...p]);
 }
-ground.grass = exp(sub(BOX, union([...used, ...solidGround])));
+{ // Wiese in 60-m-Feldern: große Flächen mit vielen Löchern lassen sich sonst nicht sauber in Dreiecke zerlegen
+  const G = sub(BOX, union([...used, ...solidGround])); ground.grass = []; for (let x = X0; x < X1; x += 60) for (let z = Z0; z < Z1; z += 60) ground.grass.push(...exp(inter(G, [rect(x, z, Math.min(X1, x + 60.02), Math.min(Z1, z + 60.02))])));
+}
+
+// Flächen, die sich nicht fehlerfrei in Dreiecke zerlegen lassen, so lange halbieren, bis die Flächensumme stimmt
+{ const { ShapeUtils, Vector2 } = await import('three'); const ar = (r) => { let a = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; a += p[0] * q[1] - q[0] * p[1]; } return Math.abs(a / 2); };
+  const okTri = (rings) => { const cs = rings.map((r) => r.map((p) => new Vector2(p[0], p[1]))), want = ar(rings[0]) - rings.slice(1).reduce((a, r) => a + ar(r), 0); let got = 0; try { const t = ShapeUtils.triangulateShape(cs[0], cs.slice(1)), f = cs.flat(); for (const [a, b, c] of t) got += Math.abs((f[b].x - f[a].x) * (f[c].y - f[a].y) - (f[b].y - f[a].y) * (f[c].x - f[a].x)) / 2; } catch { return false; } return Math.abs(got - want) < Math.max(0.05, want * 0.002); };
+  let bad = 0; const split = (p, d) => { const rings = p.map((r) => { const o = []; for (let i = 0; i < r.length; i += 2) o.push([r[i] / 100, r[i + 1] / 100]); return o; }); if (okTri(rings)) return [p]; if (d > 9) { bad++; return [p]; } const xs = rings[0].map((q) => q[0]), zs = rings[0].map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), h = x1 - x0 > z1 - z0, f = 0.47, mx = x0 + (x1 - x0) * f, mz = z0 + (z1 - z0) * f, G = rings.map((r, i) => { const o = toC(r); if (Clip.Clipper.Orientation(o) !== (i === 0)) o.reverse(); return o; }); return [h ? rect(x0 - 1, z0 - 1, mx + 0.01, z1 + 1) : rect(x0 - 1, z0 - 1, x1 + 1, mz + 0.01), h ? rect(mx - 0.01, z0 - 1, x1 + 1, z1 + 1) : rect(x0 - 1, mz - 0.01, x1 + 1, z1 + 1)].flatMap((c) => exp(inter(G, [c])).flatMap((q) => split(q, d + 1))); };
+  for (const k in ground) if (k !== 'water') ground[k] = ground[k].flatMap((p) => split(p, 0)); console.log('nicht zerlegbar', bad); }
 
 // ---------- Objekte ----------
-const roadR = fromC(road), bR = all, waterR = fromC(union(layers.water)), hardR = fromC(union([...layers.cycle, ...layers.pave]));
-const inside = (x, z, m = 2) => x > X0 + m && x < X1 - m && z > Z0 + m && z < Z1 - m;
-const nearB = (x, z, d) => bR.some((q) => x > q.x0 - d && x < q.x1 + d && z > q.z0 - d && z < q.z1 + d && (inPoly(q.rings, x, z) || q.rings.some((r) => lineDist(x, z, [...r, r[0]]) < d)));
+const roadR = fromC(road), waterR = fromC(union(layers.water)), hardR = fromC(union([...layers.cycle, ...layers.pave, ...layers.walk, ...layers.gravel, ...layers.sand, ...layers.pitch]));
 const trees = []; // x,z,typ,größe
 const addTree = (x, z, k, s, d = 3) => { if (inside(x, z) && !trees.some((t) => hyp(t[0] - x, t[1] - z) < d)) trees.push([x, z, k, s]); };
 for (const n of nodes.values()) if (n.tags.natural === 'tree' && !nearB(n.x, n.z, 0.8)) addTree(n.x, n.z, hash(n.id) < 0.55 ? 0 : hash(n.id) < 0.8 ? 1 : 2, 0.75 + hash(n.id + 'a') * 0.45, 1.5);
 for (const w of ways.values()) if (w.tags.natural === 'tree_row') for (const [x, z] of along(pts(w), 8.5)) if (!inPoly(roadR, x, z)) addTree(x, z, 0, 0.9 + rnd() * 0.3);
 // Prešernova ulica: große alte Bäume am Gehsteigrand (nicht in OSM, laut Vorgabe)
 for (let y = -50; y < 184; y += 9.2) for (const [ox, dy] of [[5.35, 0], [-3.9, 4.5]]) { const yy = y + dy + (rnd() - 0.5), x = (y > 7 ? -0.1 - (y - 7) * 0.0215 : 1.7 - (y + 61) * 0.0265) + ox; if (Math.abs(yy - 93.8) < 9 || (ox > 0 && (Math.abs(yy - 29.2) < 2.6 || Math.abs(yy - 18) < 3)) || serviceRoads.some((s) => lineDist(x, -yy, s) < 2.4) || nearB(x, -yy, 1.4)) continue; addTree(x, -yy, 0, 1.02 + rnd() * 0.25); }
+const wallSeg = walls.map((w) => { const l = []; for (let i = 2; i < w.length; i += 2) l.push([w[i] / 100, w[i + 1] / 100]); return { l, x0: Math.min(...l.map((p) => p[0])) - 1, x1: Math.max(...l.map((p) => p[0])) + 1, z0: Math.min(...l.map((p) => p[1])) - 1, z1: Math.max(...l.map((p) => p[1])) + 1 }; });
+const nearW = (x, z, d) => wallSeg.some((w) => x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && lineDist(x, z, w.l) < d);
+const zone = (polys) => { const f = rows(union(polys)); return f; }, inPark = zone(parks), inForest = zone(forests), inMeadow = zone(meadows), inVine = zone(vineyards), roadH = rows(road), hardH = rows(union([...layers.cycle, ...layers.pave, ...layers.walk, ...layers.gravel, ...layers.sand, ...layers.pitch, ...layers.flower, ...layers.bank])), hardH1 = rows(grow(union([...layers.cycle, ...layers.pave, ...layers.walk, ...layers.gravel, ...layers.sand, ...layers.pitch, ...layers.flower, ...layers.bank, ...road]), 0.9));
+const freeT = (x, z) => inside(x, z) && !hardH1(x, z) && !nearW(x, z, 0.7) && !props0.some((q) => hyp(q[0] - x, q[1] - z) < 1);
+const props0 = [...nodes.values()].filter((n) => n.tags.amenity || n.tags.tourism || n.tags.historic).map((n) => [n.x, n.z]);
+{ // Park mit großen Bäumen auffüllen, Wald auf der Piramida-Seite, Baumgürtel als Kulisse jenseits der Grenze
+  let n = 0; for (let i = 0; i < 9000 && n < 210; i++) { const x = X0 + rnd() * 260, z = Z0 + rnd() * 660; if (!inPark(x, z) || !freeT(x, z) || nearB(x, z, 5)) continue; const c = trees.length; addTree(x, z, rnd() < 0.72 ? 0 : rnd() < 0.6 ? 1 : 2, 0.95 + rnd() * 0.45, 9.5); if (trees.length > c) n++; }
+  n = 0; for (let i = 0; i < 9000 && n < 430; i++) { const x = X0 + rnd() * (X1 - X0), z = Z0 + rnd() * 235; if (!inForest(x, z) || inMeadow(x, z) || inVine(x, z) || !freeT(x, z) || nearB(x, z, 5)) continue; const c = trees.length; addTree(x, z, rnd() < 0.7 ? 0 : 1, 0.7 + rnd() * 0.5, 7.5); if (trees.length > c) n++; }
+  for (let i = 0; i < 1500; i++) { if (i % 6 === 0) { const x = X0 - 40 + rnd() * 230, z = Z1 + 4 + rnd() * 55; if (!trees.some((t) => hyp(t[0] - x, t[1] - z) < 8)) trees.push([x, z, 0, 0.8 + rnd() * 0.5]); }
+    const w = rnd() < 0.5, x = w ? X0 - 3 - rnd() * 60 : X0 - 60 + rnd() * (X1 - X0 + 60), z = w ? Z0 + rnd() * 560 : Z0 - 3 - rnd() * 60; if (!trees.some((t) => hyp(t[0] - x, t[1] - z) < 9.5)) trees.push([x, z, rnd() < 0.8 ? 0 : 1, 0.8 + rnd() * 0.5]); }
+}
 const seedBase = trees.length;
-for (let i = 0; i < 5200 && trees.length < seedBase + 330; i++) {
+for (let i = 0; i < 5200 && trees.length < seedBase + 360; i++) {
   const x = X0 + rnd() * (X1 - X0), z = Z0 + rnd() * (Z1 - Z0);
-  if (inPoly(roadR, x, z) || inPoly(hardR, x, z) || inPoly(waterR, x, z) || nearB(x, z, 3.2) || mainRoads.some((m) => lineDist(x, z, m.p) < m.half + 6.5) || serviceRoads.some((m) => lineDist(x, z, m) < 3)) continue;
+  if (inPark(x, z) || inForest(x, z) || inVine(x, z) || !freeT(x, z) || nearB(x, z, 3.2) || mainRoads.some((m) => lineDist(x, z, m.p) < m.half + 6.5) || serviceRoads.some((m) => lineDist(x, z, m) < 3)) continue;
   addTree(x, z, [0, 1, 1, 2, 2][Math.floor(rnd() * 5)], 0.55 + rnd() * 0.4, 7);
 }
 const cars = [];
@@ -237,21 +321,34 @@ const props = []; // typ,x,z,winkel
 const roadDir = (x, z) => { let d = 1e9, r = [1, 0, 0, 0]; for (const m of mainRoads) for (let i = 1; i < m.p.length; i++) { const q = segDist(x, z, m.p[i - 1], m.p[i]); if (q < d) { d = q; const a = m.p[i - 1], b = m.p[i], L = hyp(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, t = (x - a[0]) * dx + (z - a[1]) * dz; r = [dx, dz, a[0] + dx * t, a[1] + dz * t, m.half, d]; } } return r; };
 const toRoad = (x, z) => { const r = roadDir(x, z); return Math.atan2(r[2] - x, r[3] - z); };
 const free = (x, z, d = 1.2) => inside(x, z) && !nearB(x, z, 0.35) && !trees.some((t) => hyp(t[0] - x, t[1] - z) < d) && !props.some((p) => hyp(p[1] - x, p[2] - z) < 0.7);
-const NK = { bench: 'bench', waste_basket: 'bin', post_box: 'post', recycling: 'recycle', bicycle_parking: 'bikes', vending_machine: 'meter', drinking_water: 'fountain' };
-for (const n of nodes.values()) { const t = n.tags, x = n.x, z = n.z; let k = NK[t.amenity] || (t.highway === 'street_lamp' && 'lamp') || (t.barrier === 'bollard' && 'bollard') || (t.emergency === 'fire_hydrant' && 'hydrant') || (t.highway === 'bus_stop' && 'sign'); if (k && free(x, z, 0.6) && !(inPoly(roadR, x, z) && k !== 'bollard')) props.push([k, x, z, t.direction && !isNaN(+t.direction) ? Math.PI - (+t.direction * Math.PI) / 180 : toRoad(x, z)]); }
+const NK = { bench: 'bench', waste_basket: 'bin', post_box: 'post', recycling: 'recycle', bicycle_parking: 'bikes', vending_machine: 'meter', drinking_water: 'fountain', shelter: 'shelter', bicycle_rental: 'bikes', binoculars: 'binocs', parcel_locker: 'meter' };
+const AK = { statue: 'statue', bust: 'bust', sculpture: 'sphere' }, HK = { memorial: 'memorial', monument: 'memorial' };
+const toPath = (x, z) => { let d = 9, r = null; for (const w of paths) for (let i = 1; i < w.p.length; i++) { const a = w.p[i - 1], b = w.p[i], q = segDist(x, z, a, b); if (q < d && q > 0.25) { d = q; const L = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / L)); r = Math.atan2(a[0] + (b[0] - a[0]) * t - x, a[1] + (b[1] - a[1]) * t - z); } } return r ?? toRoad(x, z); };
+const lost = {};
+for (const n of nodes.values()) { const t = n.tags, x = n.x, z = n.z; let k = NK[t.amenity] || AK[t.artwork_type] || (t.memorial === 'obelisk' && 'obelisk') || HK[t.historic] || (t.tourism === 'information' && (t.information === 'guidepost' ? 'guide' : 'board')) || (t.man_made === 'flagpole' && 'flag') || (t.man_made === 'planter' && 'planter') || (t.man_made === 'water_well' && 'well') || (t.playground === 'structure' && 'climb') || (t.highway === 'street_lamp' && 'lamp') || (t.barrier === 'bollard' && 'bollard') || (t.emergency === 'fire_hydrant' && 'hydrant') || (t.highway === 'bus_stop' && 'sign'); if (k && inside(x, z) && !(free(x, z, 0.6) && !(roadH(x, z) && k !== 'bollard'))) lost[k] = (lost[k] || 0) + 1; else if (k && inside(x, z)) props.push([k, x, z, t.direction && !isNaN(+t.direction) ? Math.PI - (+t.direction * Math.PI) / 180 : toPath(x, z)]); }
+const OSMP = {}; for (const p of props) OSMP[p[0]] = (OSMP[p[0]] || 0) + 1; console.log('OSM-Objekte', JSON.stringify(OSMP), 'verworfen', JSON.stringify(lost));
+props.push(...play);
+for (const w of paths) if (w.p[0][0] < -125 && w.p[0][1] < 60) for (const [x, z, dx, dz] of along(w.p, 34, 17)) { const X = x - dz * 1.5, Z = z + dx * 1.5; if (inPark(X, Z) && !hardH(X, Z) && !roadH(X, Z) && free(X, Z, 1) && !props.some((p) => p[0] === 'lamp' && hyp(p[1] - X, p[2] - Z) < 24)) props.push(['lamp', X, Z, Math.atan2(x - X, z - Z)]); }
 for (const m of mainRoads) { let s = 1; for (const [x, z, dx, dz] of along(m.p, 26, 12)) { s = -s; for (const o of [m.half + 0.7, m.half + 2.9, m.half + 5.5]) { const px = x - dz * o * s, pz = z + dx * o * s; if (!inPoly(roadR, px, pz) && !hardR.length === false && !inPoly(roadR, px + 0.3, pz) && free(px, pz, 1.6) && !props.some((p) => p[0] === 'lamp' && hyp(p[1] - px, p[2] - pz) < 17)) { props.push(['lamp', px, pz, Math.atan2(x - px, z - pz)]); break; } } } }
 props.push(['hydrant', -4.1, -13.2, Math.PI / 2], ['bench', -4.2, -23.2, -Math.PI / 2], ['bin', -4.3, -25.2, 0], ['sign', 5.2, -5.4, Math.PI]);
-const walls = []; // Linien: typ, höhe cm, punkte
-for (const w of ways.values()) if (['fence', 'wall', 'hedge'].includes(w.tags.barrier)) walls.push([w.tags.barrier, cm(+w.tags.height || (w.tags.barrier === 'wall' ? 0.9 : 1.2)), ...pts(w).flatMap((p) => [cm(p[0]), cm(p[1])])]);
-walls.push(['hedge', 110, 960, 900 * -1, 975, -420], ['hedge', 110, 980, -240, 1000, 620]); // Hecke vor Nr. 22
-for (const w of ways.values()) if (w.tags.building === 'house' && hash(w.id) < 0.7) { // Hecken/Zäune um Einfamilienhäuser
-  const g = tree(grow([orient(pts(w))], 3.6))[0]; if (!g) continue; const r = g.outer.map((p) => [p.X / S, p.Y / S]), k = hash(w.id) < 0.4 ? 'hedge' : 'fence'; r.push(r[0]);
-  for (let i = 1; i < r.length; i++) { const a = r[i - 1], b = r[i], L = hyp(b[0] - a[0], b[1] - a[1]); let run = []; const n = Math.max(1, Math.round(L / 1.5)); for (let j = 0; j <= n; j++) { const x = a[0] + ((b[0] - a[0]) * j) / n, z = a[1] + ((b[1] - a[1]) * j) / n, ok = inside(x, z) && !nearB(x, z, 0.4) && !inPoly(roadR, x, z) && !inPoly(hardR, x, z) && !mainRoads.some((m) => lineDist(x, z, m.p) < m.half + 3.2) && !(j / n > 0.4 && j / n < 0.6); if (ok) run.push([x, z]); if ((!ok || j === n) && run.length) { if (run.length > 1) walls.push([k, k === 'hedge' ? 105 : 115, ...[run[0], run.at(-1)].flatMap((p) => [cm(p[0]), cm(p[1])])]); run = []; } } }
-}
+// ---------- Pflanzen ----------
+const plants = []; // typ, x, z, größe %: 0 Schilf 1 Strauch 2 Blütenstrauch 3 hohes Gras 4 Beetblumen 5 Rebe 6 Stein
+const plant = (k, x, z, s) => plants.push([k, cm(x), cm(z), Math.round(s * 100)]);
+const clash = (x, z, d) => trees.some((t) => Math.abs(t[0] - x) < d && hyp(t[0] - x, t[1] - z) < d) || props.some((p) => hyp(p[1] - x, p[2] - z) < d + 0.5);
+const walkF = rows(grow(union([...layers.cycle, ...layers.pave, ...layers.walk, ...layers.gravel, ...layers.road]), 1.6));
+for (const r of pondR) { const big = Math.abs(Clip.Clipper.Area(toC(r))) / S / S > 100; const R1 = [...r, r[0]]; for (const [x, z, dx, dz] of along(R1, big ? 0.3 : 0.9)) { if (!inside(x, z)) continue; const n = Math.sin(x * 0.35) + Math.sin(z * 0.27 + 1.3) + Math.sin((x + z) * 0.11), o = (rnd() - 0.65) * (big ? 1.5 : 0.35); if (n > (big ? 0.1 : 0.9) && !walkF(x, z)) plant(0, x - dz * o, z + dx * o, 0.7 + rnd() * 0.55); else if (rnd() < (big ? 0.3 : 0.25) && !walkF(x, z) === !walkF(x, z)) { const q = 0.15 + rnd() * 0.2; if (!hardH(x + dz * q, z - dx * q) || true) plant(6, x + dz * 0.12, z - dx * 0.12, 0.5 + rnd() * 0.8); } } }
+for (const r of fromC(union([...layers.flower, ...layers.bed]))) { const xs = r.map((p) => p[0]), zs = r.map((p) => p[1]); for (let x = Math.min(...xs); x < Math.max(...xs); x += 0.45) for (let z = Math.min(...zs); z < Math.max(...zs); z += 0.45) if (inPoly([r], x, z) && inside(x, z) && lineDist(x, z, [...r, r[0]]) > 0.15) plant(4, x + rnd() * 0.12, z + rnd() * 0.12, 0.8 + rnd() * 0.4); }
+for (const r of fromC(inter(union(vineyards), BOX))) for (let x = X0 + 2; x < -280; x += 2.8) for (let z = Z0 + 2; z < -350; z += 2.9) if (inPoly([r], x, z) && !hardH1(x, z) && !nearB(x, z, 2) && !nearW(x, z, 1) && !clash(x, z, 1.6)) plant(5, x, z, 0.95 + rnd() * 0.15);
+let nS = 0; for (let i = 0; i < 9000 && nS < 260; i++) { const x = X0 + rnd() * 260, z = Z0 + rnd() * 660; if (!inPark(x, z) || !freeT(x, z) || nearB(x, z, 1.5) || clash(x, z, 1.5)) continue; if (Math.sin(x * 0.09) + Math.sin(z * 0.08 + 2) < 0.4) continue; nS++; plant(rnd() < 0.6 ? 1 : 2, x, z, 0.8 + rnd() * 0.8); }
+nS = 0; for (let i = 0; i < 9000 && nS < 900; i++) { const w = i % 3, x = w ? X0 + rnd() * 260 : X0 + rnd() * (X1 - X0), z = w ? Z0 + rnd() * 660 : Z0 + rnd() * 250; if (!(inPark(x, z) || inMeadow(x, z) || inForest(x, z)) || !freeT(x, z) || Math.sin(x * 0.13 + 1) + Math.sin(z * 0.12) < 0.5) continue; nS++; plant(3, x, z, 0.7 + rnd() * 0.7); }
+for (const w of wallSeg) if (w.l[0][1] < -96) for (const [x, z, dx, dz] of along(w.l, 3.6, 1.8)) { const s = rnd() < 0.5 ? 1 : -1, X = x - dz * 0.95 * s, Z = z + dx * 0.95 * s; if (rnd() < 0.55 && freeT(X, Z) && !hard(X, Z) && !nearB(X, Z, 1) && !clash(X, Z, 1.2)) plant(rnd() < 0.55 ? 1 : 2, X, Z, 0.6 + rnd() * 0.5); }
+const stepOut = stepsL.filter((l) => l.some((p) => inside(p[0], p[1]))).map((l) => P2(l));
+const goals = []; for (const q of pitches) { const r = fromC(q.polys); if (q.track) { goals.push({ t: 1, p: r.map(P2) }); continue; } let b = [1, 0, 0, 0]; const e = r[0]; for (let i = 0; i < e.length; i++) { const n = e[(i + 1) % e.length], L = hyp(n[0] - e[i][0], n[1] - e[i][1]); if (L > b[2]) b = [(n[0] - e[i][0]) / L, (n[1] - e[i][1]) / L, L, 0]; } const c = e.slice(0, 4).reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]); const wd = Math.abs(Clip.Clipper.Area(q.polys[0])) / S / S / b[2]; goals.push({ c: P2([c]), d: [+b[0].toFixed(4), +b[1].toFixed(4)], L: cm(b[2]), W: cm(wd), ball: b[2] < 28 ? 1 : 0 }); }
+const pav = [...ways.values()].filter((w) => w.tags.amenity === 'shelter').map((w) => P2(pts(w).slice(0, -1)));
 const zebra = []; // x,z,dx,dz,halbeBreite
 for (const n of crossN) { const r = roadDir(n.x, n.z); if (r[5] < 1.2 && inside(n.x, n.z) && n.tags.crossing !== 'unmarked') zebra.push([cm(n.x), cm(n.z), +r[0].toFixed(3), +r[1].toFixed(3), cm(r[4])]); }
 const mk = marks.map((m) => [m.k, ...m.l.filter((p) => inside(p[0], p[1], -20)).flatMap((p) => [cm(p[0]), cm(p[1])])]).filter((m) => m.length > 4);
 const streets = mainRoads.filter((m) => m.name).map((m) => [m.name, ...m.p.flatMap((p) => [Math.round(p[0]), Math.round(p[1])])]);
-const out = { box: [X0, Z0, X1, Z1], house: HOUSE, ground, buildings: outB, trees: trees.map((t) => [cm(t[0]), cm(t[1]), t[2], cm(t[3])]), cars: cars.map((c) => [cm(c[0]), cm(c[1]), +c[2].toFixed(2)]), props: props.map((p) => [p[0], cm(p[1]), cm(p[2]), +p[3].toFixed(2)]), walls, zebra, marks: mk, streets };
+const out = { box: [X0, Z0, X1, Z1], house: HOUSE, ground, buildings: outB, trees: trees.map((t) => [cm(t[0]), cm(t[1]), t[2], cm(t[3])]), cars: cars.map((c) => [cm(c[0]), cm(c[1]), +c[2].toFixed(2)]), props: props.map((p) => [p[0], cm(p[1]), cm(p[2]), +p[3].toFixed(2)]), walls, gates, plants, bridges: bridges.map((b) => [cm(b[0]), cm(b[1]), +b[2].toFixed(2), cm(b[3])]), stairs: stepOut, pitches: goals, pav, fountains: fromC(fountains).map(P2), jets: [...nodes.values()].filter((n) => n.tags.amenity === 'fountain' && inside(n.x, n.z)).map((n) => [cm(n.x), cm(n.z)]), park: exp(inter(union([...parks, ...meadows]), BOX)), zebra, marks: mk, streets };
 fs.writeFileSync('src/data/map.json', JSON.stringify(out));
-console.log('KB', Math.round(fs.statSync('src/data/map.json').size / 1024), 'Gebäude', outB.length, 'Skelett', nSk, 'flach', nFlat, 'Bäume', trees.length, 'Autos', cars.length, 'Objekte', props.length, 'Mauern', walls.length, 'Zebra', zebra.length, Object.fromEntries(Object.entries(ground).map(([k, v]) => [k, v.length])));
+console.log('KB', Math.round(fs.statSync('src/data/map.json').size / 1024), 'Gebäude', outB.length, 'Skelett', nSk, 'flach', nFlat, 'Bäume', trees.length, 'Autos', cars.length, 'Objekte', props.length, 'Mauern', walls.length, 'Zebra', zebra.length, 'Tore', nGate, 'Brücken', bridges.length, 'Zaunmeter', Math.round(walls.reduce((a, w) => { for (let i = 4; i < w.length; i += 2) a += hyp(w[i] - w[i - 2], w[i + 1] - w[i - 1]) / 100; return a; }, 0)), 'Pflanzen', [0, 1, 2, 3, 4, 5, 6].map((k) => plants.filter((p) => p[0] === k).length).join('/'), 'Spielgeräte', play.length, Object.fromEntries(Object.entries(ground).map(([k, v]) => [k, v.length])));

@@ -5,7 +5,7 @@ import { Collision, CURB } from '../collision';
 import { rng } from '../util';
 export const wind = { value: 0 };
 
-function leafTexture(kind: number) {
+export function leafTexture(kind: number) {
   const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d')!, r = rng(5 + kind);
   const pal = [['#7f9c4c', '#93ae5c', '#a9c072', '#66833c'], ['#99b562', '#afc877', '#86a354', '#c0d28a'], ['#f3c6d2', '#fbe3e8', '#e9a9bd', '#fff3f3']][kind];
   c.fillStyle = pal[0]; c.globalAlpha = 1;
@@ -14,7 +14,7 @@ function leafTexture(kind: number) {
   const im = c.getImageData(0, 0, S, S), d = im.data, b = new THREE.Color(pal[0]).convertLinearToSRGB(); void b; const pc = parseInt(pal[0].slice(1), 16); for (let i = 0; i < d.length; i += 4) if (d[i + 3] < 40) { d[i] = pc >> 16; d[i + 1] = (pc >> 8) & 255; d[i + 2] = pc & 255; d[i + 3] = 0; }
   const t = new THREE.DataTexture(new Uint8Array(d.buffer), S, S); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
-function leafMat(map: THREE.Texture) {
+export function leafMat(map: THREE.Texture) {
   const m = new THREE.MeshLambertMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true, emissive: '#5a6a38', emissiveIntensity: 0.22 });
   const sway = (s: any) => { s.uniforms.uT = wind; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', `#include <begin_vertex>
     #ifdef USE_INSTANCING
@@ -25,7 +25,7 @@ function leafMat(map: THREE.Texture) {
   return { m, d };
 }
 /** Laubkarten um Astenden; Normalen zeigen vom Kronenzentrum weg, das ergibt weiches Licht */
-function crown(tips: V3[], cen: V3, per: number, size: number, r: () => number) {
+export function crown(tips: V3[], cen: V3, per: number, size: number, r: () => number) {
   const p: number[] = [], n: number[] = [], u: number[] = [], c: number[] = [], ix: number[] = [], q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(); let rad = 0; for (const t of tips) rad = Math.max(rad, Math.hypot(t[0] - cen[0], t[1] - cen[1], t[2] - cen[2]));
   for (const t of tips) for (let k = 0; k < per; k++) {
     const o = [t[0] + (r() - 0.5) * size * 1.1, t[1] + (r() - 0.5) * size * 0.9, t[2] + (r() - 0.5) * size * 1.1], s = size * (0.75 + r() * 0.5) * 0.5; q.setFromEuler(e.set((r() - 0.5) * 2.4, r() * 6.28, (r() - 0.5) * 1.2)); const i0 = p.length / 3;
@@ -50,9 +50,9 @@ export function buildTrees(map: any, col: Collision, mat: THREE.Material) {
       };
       const nb = k === 0 ? 4 : 4; for (let i = 0; i < nb; i++) { const w = (i / nb) * 6.28 + r() * 0.7; grow(top, new THREE.Vector3(Math.cos(w) * (k === 1 ? 0.45 : 0.8), 1, Math.sin(w) * (k === 1 ? 0.45 : 0.8)).normalize(), s.len, s.r0 * 0.6, s.lv - 1); } grow(top, new THREE.Vector3(0.05, 1, 0).normalize(), s.len * 1.15, s.r0 * 0.65, s.lv - 1);
       let mx = -1e9, mn = 1e9; for (const t of tips) { mx = Math.max(mx, t[1]); mn = Math.min(mn, t[1]); } const cen: V3 = [0, (mx + mn) / 2, 0];
-      const lm = leafMat(leafTexture(k)), hi = crown(tips, cen, s.cards, s.size, r), few = tips.filter((_, i) => i % 3 === 0), lo = crown(few, cen, 2, s.size * 2.1, r);
+      const lm = leafMat(leafTexture(k)), hi = crown(tips, cen, s.cards, s.size, r), few = tips.filter((_, i) => i % 3 === 0), lo = crown(few, cen, 2, s.size * 2.1, r), far = crown(tips.filter((_, i) => i % 7 === 0), cen, 1, s.size * 3.3, r), gf = new Geo(); gf.tube([0, -0.1, 0], [0, s.h * 1.5, 0], s.r0 * 1.2, s.r0 * 0.6, 3, L.bark, bark);
       const items = sub.map((t: number[], i: number) => { const sc = t[3] / 100, x = t[0] / 100, z = t[1] / 100; col.cyl(x, z, s.r0 * sc * 1.2, 0, s.h * sc); return { m: new THREE.Matrix4().compose(new THREE.Vector3(x, CURB, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 2.4), new THREE.Vector3(sc, sc * (0.92 + ((i * 7) % 5) * 0.04), sc)) }; });
-      fields.push(new Field([{ geo: g.build(), mat, max: 48 }, { geo: hi, mat: lm.m, max: 48, depth: lm.d }, { geo: gl.build(), mat, max: 330, cast: false }, { geo: lo, mat: lm.m, max: 330, cast: false }], items, 7.5, 5));
+      fields.push(new Field([{ geo: g.build(), mat, max: 48 }, { geo: hi, mat: lm.m, max: 48, depth: lm.d }, { geo: gl.build(), mat, max: 110, cast: false }, { geo: lo, mat: lm.m, max: 110, cast: false }, { geo: gf.build(), mat, max: 340, cast: false }, { geo: far, mat: lm.m, max: 340, cast: false }], items, 7.5, 5));
     }
   });
   void WHITE; return fields;

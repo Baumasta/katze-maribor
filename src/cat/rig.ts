@@ -63,7 +63,7 @@ export class CatRig {
     const S = this.S, C = this.col; this.time += dt; const T = this.time, air = i.mode === 'air' ? 1 : 0; dt = Math.min(dt, 0.05);
     const v = Math.abs(i.v); S.wt = damp(S.wt, smooth(1.05, 1.5, v), 9, dt); S.wg = damp(S.wg, smooth(2.9, 3.7, v), 7, dt); S.crouch = damp(S.crouch, i.mode === 'crouch' ? 1 : i.mode === 'land' ? 0.75 * (1 - i.modeT) : 0, i.mode === 'crouch' ? 26 : 16, dt); S.sit = damp(S.sit, i.sit, 4.2, dt); S.air = damp(S.air, air, air ? 22 : 18, dt);
     // Schrittlänge folgt dem Tempo, Bodenkontakt so, dass die Beine ihn erreichen
-    const stride = 0.27 + 0.25 * v, duty = clamp(lerp(0.265, 0.3, S.wg) / stride, 0.19, 0.66); S.stride = stride; S.duty = duty; const Tc = v > 0.02 ? stride / v : 0.9;
+    const stride = 0.27 + 0.25 * v, duty = clamp(lerp(0.265, 0.3, S.wg) / stride, 0.15, 0.66); S.stride = stride; S.duty = duty; const Tc = v > 0.02 ? stride / v : 0.9;
     const offs = [0, lerp(lerp(0.25, 0.5, S.wt), 0.47, S.wg), lerp(0.5, 0.1, S.wg), lerp(lerp(0.75, 1, S.wt), 0.59, S.wg)];
     const h = new V(), me = { x: i.x, z: i.z, yaw: i.yaw }; let far = 0; for (const l of this.legs) { this.home(l, i.sit, h, me); far = Math.max(far, Math.hypot(h.x - l.pos.x, h.z - l.pos.z)); }
     if (far > 0.045) this.stepNeed = true; else if (far < 0.012) this.stepNeed = false;

@@ -17,7 +17,8 @@ async function main() {
   input.onHome = home; input.onMenu = () => menu(playing); input.onCam = () => { cam.toggle(); $('bCam').classList.toggle('on', cam.fp); };
   $('bPlay').onclick = () => { $('bPlay').textContent = 'Weiterspielen'; menu(false); if (matchMedia('(pointer:coarse)').matches) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); };
   $('bHome').onclick = () => { home(); menu(false); };
-  const setQ = (v: string) => { view.auto = v === 'auto'; view.setQuality(v === 'auto' ? 2 : (+v as Quality)); try { localStorage.q = v; } catch { /* privat */ } }, oq = $('oQ') as HTMLSelectElement; let saved = 'auto'; try { saved = localStorage.q || 'auto'; } catch { /* privat */ } oq.value = saved; setQ(saved); oq.onchange = () => setQ(oq.value);
+  const label = (q: Quality) => { ($('oQ') as HTMLSelectElement).options[0].text = view.auto ? `Auto (derzeit ${['Niedrig', 'Mittel', 'Hoch'][q]})` : 'Auto'; }; view.onAuto = (q) => { label(q); try { localStorage.qa = String(q); } catch { /* privat */ } };
+  const setQ = (v: string) => { view.auto = v === 'auto'; let a = 2; try { a = +(localStorage.qa ?? 2); } catch { /* privat */ } const q = (v === 'auto' ? a : +v) as Quality; view.setQuality(q); label(q); try { localStorage.q = v; } catch { /* privat */ } }, oq = $('oQ') as HTMLSelectElement; let saved = 'auto'; try { saved = localStorage.q || 'auto'; } catch { /* privat */ } oq.value = saved; setQ(saved); oq.onchange = () => setQ(oq.value);
   ($('oFps') as HTMLInputElement).onchange = (e) => ($('fps').hidden = !(e.target as HTMLInputElement).checked);
   const say = (s: string) => { $('street').textContent = s; $('street').style.opacity = '1'; showT = 3; };
   const nameAt = (x: number, z: number) => { let b = 9, n = ''; for (const s of city.streets) for (let i = 2; i < s.p.length; i += 2) { const ax = s.p[i - 2], az = s.p[i - 1], ex = s.p[i] - ax, ez = s.p[i + 1] - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), d = Math.hypot(x - ax - ex * t, z - az - ez * t); if (d < b) { b = d; n = s.name; } } return n; };
@@ -28,7 +29,7 @@ async function main() {
   const frame = (now: number) => {
     requestAnimationFrame(frame); const raw = (now - last) / 1000, dt = Math.min(raw, 0.06); last = now; if (g.pause) return;
     const m = input.poll(); step(dt, playing ? m : { x: 0, y: 0, jump: false, sneak: false, lx: 0, ly: 0 }); draw(); if (playing) view.adapt(raw);
-    if ((streetT -= dt) < 0) { streetT = 0.6; const n = cat.atEdge ? 'Hier endet das Gebiet' : nameAt(cat.x, cat.z); if (n && n !== street) say((street = n)); } if (showT > 0 && (showT -= dt) <= 0) $('street').style.opacity = '0';
+    if ((streetT -= dt) < 0) { streetT = 0.6; const n = cat.atEdge ? 'Hier endet das Gebiet' : nameAt(cat.x, cat.z) || (cat.x < -125 && cat.z < 60 && city.park.has(cat.x, cat.z) ? 'Mestni park' : ''); if (n && n !== street) say((street = n)); } if (showT > 0 && (showT -= dt) <= 0) $('street').style.opacity = '0';
     fa += raw; if (++fn >= 30) { $('fps').textContent = `${Math.round(fn / fa)} B/s · ${view.r.info.render.calls} Aufrufe · ${Math.round(view.r.info.render.triangles / 1000)}k`; fa = fn = 0; }
   };
   $('load').hidden = true; $('btns').hidden = false; requestAnimationFrame(frame);
