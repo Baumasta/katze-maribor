@@ -9,7 +9,7 @@ export class Photo {
     // Antippen holt ausgeblendete Knöpfe zurück, Ziehen nicht
     let x = 0, y = 0; $('c').addEventListener('pointerdown', (e) => { x = e.clientX; y = e.clientY; }); $('c').addEventListener('pointerup', (e) => { if (this.on && Math.hypot(e.clientX - x, e.clientY - y) < 8) this.bare(false); });
   }
-  open() { this.on = true; $('photo').hidden = false; this.bare(false); this.show(false); if (!this.asked) { this.asked = true; const c = (window as any).claude; if (c?.use) Promise.resolve(c.use('downloads')).then((d) => (this.dl = d), () => {}); } }
+  open() { this.on = true; $('photo').hidden = false; this.bare(false); this.show(false); if (!this.asked) { this.asked = true; const c = (window as any).claude; if (c?.use) Promise.resolve(c.use('downloads')).then((d) => { this.dl = d; if (d) $('pSave').hidden = false; }, () => {}); } }
   close() { this.on = false; $('photo').hidden = true; this.show(false); }
   /** nur das Bild zeigen */
   private bare(b: boolean) { $('photo').classList.toggle('bare', b); }
@@ -24,6 +24,6 @@ export class Photo {
     if (!this.blob || !this.on) return; this.url = URL.createObjectURL(this.blob); ($('pImg') as HTMLImageElement).src = this.url; $('pView').hidden = false; this.say('pHold'); const f = this.file(); let ok = false; try { const P = (document as any).permissionsPolicy ?? (document as any).featurePolicy; ok = !!f && !!navigator.canShare?.({ files: [f] }) && (P?.allowsFeature?.('web-share') ?? true); } catch { /* nicht erlaubt */ } $('pShare').hidden = !ok; $('pSave').hidden = !this.dl && !!(window as any).claude;
   }
   private file() { return this.blob && new File([this.blob], `katze-maribor-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.jpg`, { type: 'image/jpeg' }); }
-  private async save() { const f = this.file(); if (!f) return; if (this.dl) { try { await this.dl.save({ filename: f.name, data: f }); this.say('pDone'); } catch { this.say('pNo'); } return; } const a = document.createElement('a'); a.href = this.url; a.download = f.name; a.click(); this.say('pDone'); }
+  private async save() { const f = this.file(); if (!f) return; if (this.dl) { try { await this.dl.save({ filename: f.name, data: f }); this.say('pDone'); } catch (e) { this.say((e as any)?.code === 'declined' ? 'pHold' : 'pNo'); } return; } const a = document.createElement('a'); a.href = this.url; a.download = f.name; a.click(); this.say('pDone'); }
   private async share() { const f = this.file(); if (!f) return; try { await navigator.share({ files: [f], title: this.name() }); this.say('pHold'); } catch (e) { if ((e as Error).name !== 'AbortError') this.say('pNo'); } }
 }
