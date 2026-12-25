@@ -3,7 +3,7 @@ import { rgb, RGB, V3 } from '../world/geo';
 import { clamp, damp, wrapPi } from '../util';
 import { Body, Swarm, swarmMaterial } from './swarm';
 /** Hunde an der Leine: gehen neben ihrem Menschen, bellen die Katze an, erreichen sie aber nie (Leine 1,3 m) */
-export interface Dog { x: number; y: number; z: number; yaw: number; v: number; s: number; ph: number; amp: number; bark: number; nod: number; cols: Float32Array }
+export interface Dog { x: number; y: number; z: number; yaw: number; v: number; s: number; ph: number; amp: number; bark: number; nod: number; /** Geduld des Menschen in s */ wait: number; cols: Float32Array }
 const LEASH = 1.3, COATS = [['#8a5a34', '#5b3720', '#c9a37a'], ['#2c2826', '#1d1a19', '#8c5a34'], ['#d8bd8f', '#b98f58', '#f0e2c6'], ['#ece6da', '#6b4a33', '#ffffff'], ['#6f6a66', '#4b4744', '#c9c3ba']], COL = ['#b3262c', '#2a5aa5', '#2f7d46', '#d79a1e'];
 function dogGeo() {
   const b = new Body(), H = [0.5, 0.2, 1, 0], N = [0, 0, 0, 0]; b.set(1).loft([[0, 0.42, -0.31, 0.05, 0.06], [0, 0.42, -0.26, 0.085, 0.095], [0, 0.42, -0.1, 0.085, 0.095], [0, 0.4, 0.08, 0.1, 0.125], [0, 0.42, 0.2, 0.09, 0.115], [0, 0.46, 0.26, 0.055, 0.07]], 9);
@@ -17,7 +17,7 @@ function dogGeo() {
 export class Dogs {
   sw: Swarm; leash: THREE.Mesh; list: Dog[] = []; private P: Float32Array; private n = 0;
   constructor(private max: number) { this.sw = new Swarm(dogGeo(), swarmMaterial('P=rx(P,vec3(0.,j1.xy),j1.z*an.y*sin(an.x+j1.w)); if(j2.z>1.5) P.x+=sin(an.w)*.55*max(0.,length(P.yz-j2.xy)-.02); else if(j2.z>.5) P=rx(P,vec3(0.,j2.xy),an.z);'), max); this.P = new Float32Array(max * 8 * 18); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.P, 3).setUsage(THREE.DynamicDrawUsage)); this.leash = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#3a2620', side: THREE.DoubleSide })); this.leash.frustumCulled = false; }
-  make(x: number, y: number, z: number): Dog { const R = Math.random, c = COATS[Math.floor(R() * COATS.length)].map(rgb), cols = new Float32Array(12); [...c, rgb(COL[Math.floor(R() * COL.length)])].forEach((q: RGB, i) => cols.set(q, i * 3)); return { x, y, z, yaw: 0, v: 0, s: 0.55 + R() * 0.75, ph: 0, amp: 0, bark: 0.4, nod: 0, cols }; }
+  make(x: number, y: number, z: number): Dog { const R = Math.random, c = COATS[Math.floor(R() * COATS.length)].map(rgb), cols = new Float32Array(12); [...c, rgb(COL[Math.floor(R() * COL.length)])].forEach((q: RGB, i) => cols.set(q, i * 3)); return { x, y, z, yaw: 0, v: 0, s: 0.55 + R() * 0.75, ph: 0, amp: 0, bark: 0.4, nod: 0, wait: 7, cols }; }
   begin() { this.sw.begin(); this.n = 0; this.list.length = 0; }
   /** Mensch m führt Hund d; gibt true zurück, wenn der Hund die Katze anbellt */
   step(d: Dog, m: { x: number; y: number; z: number; yaw: number; v: number; s: number }, y: number, cat: { x: number; z: number }, dt: number, time: number) {
