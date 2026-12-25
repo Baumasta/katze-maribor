@@ -1,14 +1,15 @@
 import { Key, onLang, t } from '../i18n';
 import { load, save } from '../store';
+import { TOWN } from '../life/cats';
 import { MICE, MouseKind, MOUSE_PTS } from '../life/mice';
 /** Punkte, Fang-Serie, Entdeckungen und Katzen-Titel (localStorage) */
 export const RANKS: [Key, number][] = [['r0', 0], ['r1', 60], ['r2', 180], ['r3', 400], ['r4', 800], ['r5', 1400], ['r6', 2300], ['r7', 3600], ['r8', 5400], ['r9', 8000]];
-export const FINDS = ['ball', 'yarn', 'box', 'pot', 'laser', 'fly', 'glow', 'nip', 'scratch', 'wallow', 'groom', 'pet', 'treat', 'alarm', 'bell', 'school', 'piano', 'guitar', 'chalk', 'snack', 'window'] as const; export type Find = (typeof FINDS)[number];
-interface State { pts: number; mice: Partial<Record<MouseKind, number>>; best: number; finds: Find[]; mini: Record<string, number>; tricks: string[] }
+export const FINDS = ['ball', 'yarn', 'box', 'pot', 'laser', 'fly', 'glow', 'nip', 'scratch', 'wallow', 'groom', 'pet', 'treat', 'alarm', 'bell', 'school', 'piano', 'guitar', 'chalk', 'snack', 'window', 'friend', 'shycat', 'tag', 'race'] as const; export type Find = (typeof FINDS)[number];
+interface State { pts: number; mice: Partial<Record<MouseKind, number>>; best: number; finds: Find[]; mini: Record<string, number>; tricks: string[]; /** Namen der bekannten Katzen */ cats: string[] }
 const $ = (id: string) => document.getElementById(id)!, num = (v: unknown) => (typeof v === 'number' && isFinite(v) && v > 0 ? Math.floor(v) : 0);
 export class Progress {
   s: State; streak = 0; private left = 0; note = (_s: string) => {}; cheer = (_big: boolean) => {};
-  constructor() { const s = load<Partial<State>>('erfolg', {}) ?? {}, m = (s.mice ?? {}) as any, mi = (s.mini ?? {}) as any; this.s = { pts: num(s.pts), mice: Object.fromEntries(MICE.map((k) => [k, num(m[k])])), best: num(s.best), finds: Array.isArray(s.finds) ? FINDS.filter((f) => s.finds!.includes(f)) : [], mini: Object.fromEntries(Object.keys(mi).filter((k) => /^[a-z]{1,8}$/.test(k)).map((k) => [k, typeof mi[k] === 'number' && mi[k] > 0 ? mi[k] : 0])), tricks: Array.isArray(s.tricks) ? s.tricks.filter((q) => typeof q === 'string').slice(0, 40) : [] }; onLang(() => this.draw()); }
+  constructor() { const s = load<Partial<State>>('erfolg', {}) ?? {}, m = (s.mice ?? {}) as any, mi = (s.mini ?? {}) as any; this.s = { pts: num(s.pts), mice: Object.fromEntries(MICE.map((k) => [k, num(m[k])])), best: num(s.best), finds: Array.isArray(s.finds) ? FINDS.filter((f) => s.finds!.includes(f)) : [], mini: Object.fromEntries(Object.keys(mi).filter((k) => /^[a-z]{1,8}$/.test(k)).map((k) => [k, typeof mi[k] === 'number' && mi[k] > 0 ? mi[k] : 0])), tricks: Array.isArray(s.tricks) ? s.tricks.filter((q) => typeof q === 'string').slice(0, 40) : [], cats: Array.isArray(s.cats) ? TOWN.map((c) => c.name).filter((n) => s.cats!.includes(n)) : [] }; onLang(() => this.draw()); }
   get rank() { let r = 0; RANKS.forEach(([, n], i) => { if (this.s.pts >= n) r = i; }); return r; }
   get total() { return MICE.reduce((a, k) => a + (this.s.mice[k] ?? 0), 0); }
   keep() { save('erfolg', this.s); this.draw(); }
@@ -18,11 +19,13 @@ export class Progress {
   miss() { if (this.streak > 2) this.note(t('streakEnd').replace('{n}', String(this.streak))); this.streak = 0; }
   /** Entdeckung: beim ersten Mal 30 Punkte, danach still */
   find(f: Find) { if (this.s.finds.includes(f)) return false; this.s.finds.push(f); this.add(30, `${t('found')} ${t(('d_' + f) as Key)}`); this.cheer(false); return true; }
+  /** andere Katze kennengelernt */
+  meet(name: string) { if (this.s.cats.includes(name)) return false; this.s.cats.push(name); this.add(20, `${t('met').replace('{n}', name)} ${this.s.cats.length}/${TOWN.length}`); if (this.s.cats.length === TOWN.length) { this.cheer(true); this.add(200, t('metAll')); } return true; }
   update(dt: number) { if (this.streak && (this.left -= dt) < 0) this.streak = 0; }
-  reset() { this.s = { pts: 0, mice: {}, best: 0, finds: [], mini: {}, tricks: [] }; this.streak = 0; this.keep(); }
+  reset() { this.s = { pts: 0, mice: {}, best: 0, finds: [], mini: {}, tricks: [], cats: [] }; this.streak = 0; this.keep(); }
   draw() {
     const s = this.s, r = this.rank, nx = RANKS[r + 1], el = (n: string, c: string, x = '') => { const e = document.createElement(n); e.className = c; e.textContent = x; return e; }, box = $('rank'); const bar = el('i', 'bar'); bar.style.setProperty('--w', (nx ? ((s.pts - RANKS[r][1]) / (nx[1] - RANKS[r][1])) * 100 : 100) + '%');
     box.replaceChildren(el('b', '', t(RANKS[r][0])), el('span', '', `${s.pts} ${t('pts')}`), bar, el('small', '', nx ? t('nextRank').replace('{n}', String(nx[1] - s.pts)) : t('topRank')));
-    $('mice').replaceChildren(...MICE.map((k) => { const e = el('span', 'm ' + k, `${t(('m_' + k) as Key)}: ${s.mice[k] ?? 0}`); return e; }), el('span', 'm', `${t('bestStreak')}: ${s.best}`)); $('finds').replaceChildren(...FINDS.map((f) => { const on = s.finds.includes(f); return el('span', on ? 'on' : '', on ? '✓ ' + t(('d_' + f) as Key) : '?'); }));
+    $('mice').replaceChildren(...MICE.map((k) => { const e = el('span', 'm ' + k, `${t(('m_' + k) as Key)}: ${s.mice[k] ?? 0}`); return e; }), el('span', 'm', `${t('bestStreak')}: ${s.best}`)); $('friends').replaceChildren(...TOWN.map((c) => { const on = s.cats.includes(c.name); return el('span', on ? 'on' : '', on ? `✓ ${c.name} · ${t(('f_' + c.coat) as Key)}` : '?'); })); $('finds').replaceChildren(...FINDS.map((f) => { const on = s.finds.includes(f); return el('span', on ? 'on' : '', on ? '✓ ' + t(('d_' + f) as Key) : '?'); }));
   }
 }

@@ -32,9 +32,10 @@ export class Life {
   /** Andrang je nach Tageszeit und Wetter */ crowd = 1;
   update(dt: number, cat: Cat, q: number) {
     Swarm.eye.x = cat.x; Swarm.eye.z = cat.z; Swarm.eye.r = [19, 26, 32, 36][q];
+    this.cats.sunny = this.env.night < 0.25 && this.env.rain < 0.1 && this.env.snow < 0.1;
     this.attend(dt, cat);
     if (this.inside) { this.city.col.dyn.length = 0; this.people.hand = null; this.pupils.update(dt, cat, 10, 0, 0, [5, 7, 9, 10][q]); this.kidsAt(cat); this.stroke(dt, cat); this.lx = cat.x; this.lz = cat.z; this.mice.update(dt, cat, q); this.fx.update(dt); this.toys.update(dt, cat, q, this.env, 0); return; }
-    const k = this.crowd, c = COUNT[q].map((v, i) => Math.round(v * (i === 2 ? 1 : i === 1 ? 0.5 + 0.5 * k : k))), vx = dt > 0 ? (cat.x - this.lx) / dt : 0, vz = dt > 0 ? (cat.z - this.lz) / dt : 0, jump = Math.hypot(vx, vz) > 14; this.lx = cat.x; this.lz = cat.z;
+    const k = this.crowd, c = COUNT[q].map((v, i) => Math.round(v * (i === 2 ? 1 : i === 1 ? 0.5 + 0.5 * k : k))), vx = dt > 0 ? (cat.x - this.lx) / dt : 0, vz = dt > 0 ? (cat.z - this.lz) / dt : 0, jump = Math.hypot(cat.x - this.lx, cat.z - this.lz) > 2.5; this.lx = cat.x; this.lz = cat.z;
     for (const p of this.ponds) { p.density = [0.5, 0.8, 1, 1][q]; p.group.position.y = p.pond.y; p.update(dt, cat.x, cat.z, cat.y - p.pond.y, cat.v, cat.swim); }
     this.river?.update(dt, cat.x, cat.z); this.people.fine = q > 0; this.people.nah = q > 2 ? 20 : 13; this.people.update(dt, cat, this.cam, c[0], PETS[q][0], this.traffic.movers); this.pupils.update(dt, cat, this.hour, this.env.night, Math.max(this.env.rain, this.env.snow * 0.3), [9, 15, 22, 24][q]); if (jump) { this.cats.refresh(); if (Math.hypot(vx, vz) * dt > 25) this.mice.clear(); } this.mice.update(dt, cat, q); this.fx.update(dt); this.cats.update(dt, cat, this.cam, PETS[q][1], q); this.traffic.fine = q > 0; this.traffic.update(dt, { x: cat.x, z: cat.z, y: cat.y, vx: jump ? 0 : vx, vz: jump ? 0 : vz, free: !cat.aloft }, this.people.road, this.cam, [c[1], c[2], c[3]]); this.doves.update(dt, cat, c[4]);
     // bewegliche Hindernisse für die Katze
