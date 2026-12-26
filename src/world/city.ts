@@ -1,4 +1,4 @@
-import { loadPhotos, photo } from './photo';
+import { loadPhotos, photoGrain, photo } from './photo';
 import './env';
 import { lamps } from './props';
 import * as THREE from 'three';
@@ -41,7 +41,7 @@ export class City {
   private tex!: THREE.DataArrayTexture; private aniso = 1; private since = 0;
   /** Oberflächen je Grafikstufe: Niedrig bleibt beim gezeichneten Material; sonst Fotos nach dem Start nachladen und einblenden */
   look(q: number, on: boolean) {
-    FADE.value = [16, 32, 52, 75][q]; const d = q; for (const m of [this.mat, this.mark]) if (m.defines!.DETAIL !== d) { m.defines!.DETAIL = d; m.needsUpdate = true; } if (!q) return;
+    FADE.value = [16, 32, 52, 75][q]; const d = q; for (const m of [this.mat, this.mark]) if (m.defines!.DETAIL !== d) { m.defines!.DETAIL = d; m.needsUpdate = true; } if (!q && on) { this.since ||= performance.now(); if (performance.now() - this.since > 1500) void photoGrain(this.tex, this.aniso, this.up); } if (photo.korn && photo.uKo.value < 1) photo.uKo.value = Math.min(1, photo.uKo.value + 0.03); if (!q) return;
     if (on && !this.since) this.since = performance.now(); if (this.since && performance.now() - this.since > 1500) { const big = q > 1 && device.big; void loadPhotos(this.tex, big ? 1024 : 512, this.aniso, this.up); } if (photo.ready && photo.uPh.value < 1) photo.uPh.value = Math.min(1, photo.uPh.value + 0.03);
   }
   /** Grafikkontext war weg: gezeichnete Oberflächen neu rechnen (nach dem Laden der Fotos freigegeben), Kacheln neu bauen */
