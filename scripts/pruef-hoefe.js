@@ -1,0 +1,5 @@
+// Fundstücke der Höfe: Fußweg von der Straße (Katze läuft hin), Finden, Texte, Karte. URL=…?debug
+async (g, H) => {
+  g.prog.reset(); g.season.set('summer'); let ok = 0; for (const n of g.nooks) { const s = Math.sin(n.a), c = Math.cos(n.a); await H.go(n.x + s * 2.8, n.z + c * 2.8, n.a + Math.PI, 70); H.run(5); const ask = g.hof.marks(g.cat.x, g.cat.z).some((m) => m.ask); g.cam.yaw = n.a + Math.PI; let d = 9; for (let i = 0; i < 400 && d > 1.6; i++) { H.run(1, { y: 1 }); d = Math.hypot(n.x + s * 0.5 - g.cat.x, n.z + c * 0.5 - g.cat.z); if (i % 60 === 59) g.cam.yaw += 0.5; else g.cam.yaw = Math.atan2(n.x + s * 0.5 - g.cat.x, n.z + c * 0.5 - g.cat.z); } for (let i = 0; i < 8; i++) g.hof.update(0.3, g.cat, g.life); const f = g.hof.has(n.id); if (f && ask) ok++; else H.out.push(`${n.id}: gefunden ${f}, Karte ${ask}, Abstand ${d.toFixed(1)}`); }
+  g.menu(true); g.page('pgBook'); H.out.push(`Fundstücke ${ok}/12, Punkte ${g.prog.s.pts}, Anzeige ${document.getElementById('nNooks').textContent}, Text ${document.getElementById('nookText').textContent}`);
+}

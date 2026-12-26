@@ -4,11 +4,12 @@ import * as THREE from 'three';
 import { Geo, L, rgb, WHITE, RGB } from './geo';
 import { Def, playDefs } from './playground';
 import { detailDefs } from './details';
+import { courtDefs } from './courts';
 import { Field, Item, Kit } from './field';
 import { Collision, CURB } from '../collision';
 const G = rgb('#3a4038'), IRON = rgb('#2f3331'), RED = rgb('#b3261c'), YEL = rgb('#f0b81c'), WOOD = rgb('#a8743f'), ALU = rgb('#a5aaac');
 const defs: Record<string, Def> = {
-  ...playDefs, ...detailDefs,
+  ...playDefs, ...detailDefs, ...courtDefs,
   lamp: { b: (g) => { g.tube([0, 0, 0], [0, 0.7, 0], 0.09, 0.07, 10, L.plain, G); g.tube([0, 0.7, 0], [0, 4.6, 0], 0.05, 0.035, 8, L.plain, G); g.tube([0, 4.6, 0], [0, 4.68, 0.7], 0.03, 0.025, 6, L.plain, G); g.box([0, 4.6, 0.75], 0, -0.14, 0.14, 0, 0.09, -0.12, 0.42, L.plain, G, 1, false); g.box([0, 4.585, 0.75], 0, -0.1, 0.1, 0, 0.02, -0.05, 0.36, L.plain + GLOW, rgb('#f5f1e2'), 1, false); }, c: (c, x, z) => c.cyl(x, z, 0.08, 0, 4.6) },
   bench: { b: (g) => { for (const s of [-0.7, 0.7]) { g.box([s, 0, 0], 0, -0.03, 0.03, 0, 0.42, -0.2, 0.2, L.plain, IRON); g.box([s, 0, 0], 0, -0.03, 0.03, 0.42, 0.85, -0.26, -0.21, L.plain, IRON); } for (let i = 0; i < 4; i++) g.box([0, 0.42, -0.17 + i * 0.12], 0, -0.9, 0.9, 0, 0.035, -0.05, 0.05, L.wood, WOOD, 1.2, false); for (let i = 0; i < 3; i++) g.box([0, 0.53 + i * 0.12, -0.21], 0, -0.9, 0.9, 0, 0.09, 0, 0.03, L.wood, WOOD, 1.2, false); }, c: (c, x, z, a) => { c.box(x, z, 0.9, 0.24, a, 0.38, CURB + 0.455); c.box(x - Math.sin(a) * 0.22, z - Math.cos(a) * 0.22, 0.9, 0.04, a, 0.38, CURB + 0.87); } },
   bin: { b: (g) => { g.tube([0, 0, 0], [0, 0.85, 0], 0.17, 0.2, 12, L.plain, G); g.tube([0, 0.85, 0], [0, 0.93, 0], 0.22, 0.17, 12, L.plain, IRON, true); }, c: (c, x, z) => c.cyl(x, z, 0.2, 0, CURB + 0.93) },
@@ -26,7 +27,7 @@ const defs: Record<string, Def> = {
 /** Lampen je Schlüssel: x, y, z und wahlweise Stärke */
 export const lamps = new Map<string, number[][]>();
 export function propKit(mat: THREE.Material): Kit {
-  const F: Record<string, Field> = {}; for (const k in defs) { const g = new Geo(); defs[k].b(g); F[k] = new Field([{ geo: g.build(), mat, max: defs[k].max ?? 130 }], k === 'lamp' ? 3 : defs[k].r ?? 1.3, k === 'lamp' ? 2.4 : 0.6, 22); }
+  const F: Record<string, Field> = {}; for (const k in defs) { const g = new Geo(); defs[k].b(g); F[k] = new Field([{ geo: g.build(), mat, max: defs[k].max ?? 130, cast: !defs[k].flat }], k === 'lamp' ? 3 : defs[k].r ?? 1.3, k === 'lamp' ? 2.4 : 0.6, 22); F[k].drape = defs[k].drape ?? 0; }
   return { fields: Object.values(F), place(map, col: Collision, key) {
   const by: Record<string, Item[]> = {}, up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
   for (const [k, x, z, a] of map.props) { const X = x / 100, Z = z / 100; (by[k] ??= []).push({ m: new THREE.Matrix4().compose(new THREE.Vector3(X, col.ground(X, Z), Z), new THREE.Quaternion().setFromAxisAngle(up, a), one) }); defs[k].c(col, X, Z, a); }
