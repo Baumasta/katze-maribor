@@ -99,11 +99,11 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 
 *Spielfehler · Fehler*
 
-- **Was:** Im Haus, im Café und in der Schule zählt das Minispiel 3-2-1 herunter und ist dann weg. Keine Ergebnisseite, kein Hinweis.
-- **Wo:** `src/game/mini.ts` (`start('hide')`, `play`, Abbruch bei `far > 60`). Drinnen ruhen die Stadtkatzen (`life.update`), die versteckte Katze ist deshalb noch die von draußen, rund 2990 m entfernt.
-- **Beleg:** In allen drei Gebäuden nachgestellt: etwa 0,3 s nach dem Herunterzählen ist kein Spiel mehr aktiv. Gegenprobe draußen: läuft normal, versteckte Katze 20,7 m entfernt.
+- **Was:** Im Haus, im Café und in der Schule zählt das Minispiel 3-2-1 herunter und ist dann weg. Keine Ergebnisseite, kein Hinweis. Verwandt: Startet man drinnen eine Geschichte, schließt sich nur das Menü. Ziel und Pfeil kommen erst, wenn die Katze hinausgeht, und das sagt niemand.
+- **Wo:** `src/game/mini.ts` (`start('hide')`, `play`, Abbruch bei `far > 60`). Drinnen ruhen die Stadtkatzen (`life.update`), die versteckte Katze ist deshalb noch die von draußen, rund 2990 m entfernt. Bei den Geschichten blendet `src/game/story.ts:131` (`off`) die Anzeige in Räumen aus.
+- **Beleg:** In allen drei Gebäuden nachgestellt: etwa 0,3 s nach dem Herunterzählen ist kein Spiel mehr aktiv. Gegenprobe draußen: läuft normal, versteckte Katze 20,7 m entfernt. Geschichte in allen drei Gebäuden mit echten Klicks gestartet: 4 s lang ändert sich am Bildschirm nichts, nach dem Hinausgehen ist die Anzeige da.
 - **Auswirkung:** Der Spieler glaubt, das Spiel sei abgestürzt.
-- **Vorschlag:** Ist die Katze drinnen, wie bei „zu hoch“ oder „im Wasser“ zum üblichen Startplatz im Park gehen.
+- **Vorschlag:** Ist die Katze drinnen, wie bei „zu hoch“ oder „im Wasser“ zum üblichen Startplatz im Park gehen. Bei der Geschichte genügt eine kurze Meldung, dass es draußen losgeht.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
 ### 4. Kein Internet beim Nachladen: grüne Wiese statt Stadt, kein Hinweis
@@ -232,7 +232,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 *Spielfehler · Fehler*
 
 - **Was:** Auf den Brücken über die Drau gehen sechs Dinge schief: 1. Das Kätzchen, das am Schluss der ersten Geschichte mitläuft, bleibt am Ufer stehen, wird dann unter die Brücke ins Flussbett versetzt und ist erst am anderen Ufer wieder da. 2. Jeder Schritt patscht wie in einer Pfütze, auch bei Sonne. 3. Beim Moonwalk läuft die Katze vorwärts statt rückwärts, Buckelhopser und Rolle bleiben auf der Stelle. 4. Ein Ball fällt durch die Brücke in den Fluss. 5. Im Schnee entstehen keine Pfotenabdrücke. 6. Der Laserpunkt steht still.
-- **Wo:** Gemeinsame Ursache: `shore()` in `src/collision.ts:48` meldet Wasser, ohne die Brücke darüber zu beachten. Betroffen sind `src/life/kitten.ts:21` und `34`, `src/game/story.ts:137`, `src/audio.ts:129`, `shift()` in `src/cat/cat.ts:41`, `src/life/toys.ts:82` und `102` sowie `src/world/weather.ts:42`. Dieselbe Abfrage steht auch in `cat.ts:123` (Befreien) und `:161` (Sprungziel), dort ist im Test nichts aufgefallen.
+- **Wo:** Gemeinsame Ursache: `shore()` und `ground()` in `src/collision.ts:48` und `:51` melden Wasser und Flussgrund, ohne die Brücke darüber zu beachten. Betroffen sind `src/life/kitten.ts:21` und `34`, `src/game/story.ts:137`, `src/audio.ts:129`, `shift()` in `src/cat/cat.ts:41`, `src/life/toys.ts:82` und `102` sowie `src/world/weather.ts:42`. Dieselbe Abfrage steht auch in `cat.ts:123` (Befreien) und `:161` (Sprungziel), dort ist im Test nichts aufgefallen.
 - **Beleg:** Zwei Brücken (305 und 255 m) ganz überquert: Das Kätzchen ist 83 und 79 % der Zeit mehr als 6 m weg, bis zu 60 m, und wird je fünfmal versetzt. Gegenprobe mit vier geänderten Zeilen: nie mehr als 2 m weg, keine Versetzung. Schrittklang auf sechs Brückenabschnitten: 1080 von 1080 Bildern „nass“, nach der Änderung 1080 von 1080 „Stein“. Moonwalk an zwei freien Plätzen an Land 3,97 m rückwärts, auf zwei Brücken 3,07 m vorwärts; Buckelhopser 0,58 gegen 0 m, Rolle 0,54 gegen 0 m zur Seite. Auf einer Brücke gemessen: Ball nach 4 s 14 m unter der Katze; Pfotenabdrücke bei 4 s Gehen im Schnee 0 statt 37 an Land; Weg des Laserpunkts in 8 s 0 m statt 8,8 m.
 - **Auswirkung:** Der Schrittklang fällt mit Ton sofort auf, gerade beim Balancieren auf der Alten Brücke. Wer mit dem Kätzchen über die Drau geht, verliert es aus den Augen. Der normale Heimweg der Geschichte braucht keine Brücke.
 - **Vorschlag:** Eine gemeinsame Abfrage „Ist hier in dieser Höhe Wasser?“ in `src/collision.ts`, die die Brückenplatte (`deck`) kennt, und sie an den genannten Stellen verwenden.
@@ -331,7 +331,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 *Bild · Fehler*
 
 - **Was:** Im Portal der Schule und unter den Brücken fallen Regentropfen durch das Dach, am Boden stehen Pfützen und die Katze wird gleich schnell nass wie im Freien.
-- **Wo:** `src/world/weather.ts` (Regen im Vertexshader rund um die Kamera, Nässe der Katze in `src/cat/cat.ts:128`).
+- **Wo:** `src/world/weather.ts` (Regen im Vertexshader rund um die Kamera, Nässe der Katze in `src/cat/cat.ts:131`).
 - **Beleg:** Schulportal, Dach 3,5 m über der Katze: Regenstreifen im Bild, Nässe nach 24 Sekunden 0,50, im Freien ebenso 0,50. Unter der Alten Brücke, 18 m Abstand, derselbe Wert.
 - **Auswirkung:** Klein, aber eine Katze sucht bei Regen genau solche Plätze, und nichts ändert sich.
 - **Vorschlag:** Einmal je halbe Sekunde prüfen, ob über der Katze etwas ist (`col.above` gibt es schon). Dann Regen nahe der Kamera ausblenden, Nässe nicht steigen lassen und das Fell trocknen.
@@ -835,6 +835,8 @@ Zu Punkt 33.
 | 1 | eigene Tests: Sprünge oben und unten, Zäune, Einführung und Verstecken in Gebäuden, Netzausfall, Fische, Brücken zu Fuß, Wettlauf, Kratzbaum, Text der Geschichten | siehe Funde |
 | 1 | eigene Tests auf drei Drau-Brücken: Kätzchen, Tricks, Ball, Laserpunkt, Pfotenabdrücke, Fischfang, 114 Sprünge aufs Geländer mit und ohne Korrektur, 30-mal schräg gegen das Geländer | siehe Funde; schräg gedrückt läuft die Katze am Geländer entlang, Fische lassen sich von oben nicht fangen |
 | 1 | zwei Fenster mit demselben Speicher | siehe Funde |
+| 1 | alle neun Startknöpfe der Minispiele aus neun Lagen: Boden, Dach, Wasser, drei Innenräume, Schlaf, Schleichen, Trick | 78 von 81 in Ordnung, die drei Ausfälle sind „Verstecken“ in den Räumen (Punkt 3) |
+| 1 | Geschichte in jedem der drei Gebäude gestartet | keine Anzeige bis zum Hinausgehen (Punkt 3) |
 | 1 | neun Zufallsläufe mit echten Klicks (Menü, Knöpfe, Laufen, Foto), zusammen 717 Handlungen | 0 Auffälligkeiten, 0 Fehlermeldungen |
 | 2 | 52 Stellen auf Niedrig, Hoch und Sehr hoch (156 Bilder), davon 49 brauchbar: Prešernova, Schule, Stadtpark, Drei Teiche, Piramida, Weinberg, Dom, Burg, Rathaus, Hauptplatz, Lent, Brücken, Südufer, Osten, Höfe, Gassen, Dach, Wald, Fluss; bei Tag, Abend, Nacht, Regen, Schnee, Nebel, Herbst und Frühling | siehe Funde |
 | 2 | `shots cat` (Pfotenrutschen), `pruef-foto bild` (fünf Rahmen) | höchstens 1,6 mm je Bild, erlaubt sind 2; Rahmen in Ordnung |
