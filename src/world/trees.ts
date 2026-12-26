@@ -61,7 +61,7 @@ export function leafMat(map: THREE.Texture, kind = 0) { const W = (map.image as 
   m.defines = { KIND: kind }; const sway = (s: any) => { s.uniforms.uT = wind; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT; varying float vTone;').replace('#include <begin_vertex>', `#include <begin_vertex>
     vTone=.5;
     #ifdef USE_INSTANCING
-    vTone=fract(instanceMatrix[3].x*.731+instanceMatrix[3].z*.417); float gust=.6+.9*smoothstep(-.2,1.,sin(uT*.33+instanceMatrix[3].x*.045+instanceMatrix[3].z*.03));
+    vTone=fract(instanceMatrix[3].x*.731+instanceMatrix[3].z*.417); float gust=.6+.9*smoothstep(-.2,1.,sin(uT*.33+instanceMatrix[3].x*.045+instanceMatrix[3].z*.03)); gust*=1.+1.9*uE[1].w;
     float sw = instanceMatrix[3].x*.7+instanceMatrix[3].z; float a = max(position.y-2.,0.); transformed.x += gust*(sin(uT*1.1+sw+position.y*.5)*.014*a + sin(uT*3.3+position.x*3.+position.z*2.)*.02); transformed.z += gust*cos(uT*.9+sw)*.011*a; transformed.y += gust*sin(uT*2.7+position.x*2.+position.z*3.)*.012;
     #endif`); };
   m.onBeforeCompile = (s) => { sway(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTone;').replace('#include <alphatest_fragment>', 'float bare=max(uE[0].z,max(uE[14].z*(KIND==4?.25:.9),uE[14].y*(KIND==4?0.:.30))); if(bare>.01){ vec3 wq=eP(); diffuseColor.a-=bare*.75*smoothstep(.42,.6,eN(wq.xz*1.9+wq.y*vec2(1.3,1.7))); } vec2 mx=dFdx(vMapUv*vec2(WW,512.)),my=dFdy(vMapUv*vec2(WW,512.)); diffuseColor.a*=1.+.27*max(0.,.5*log2(max(dot(mx,mx),dot(my,my))));\n#include <alphatest_fragment>'.replace(/WW/g, W)).replace('#include <map_fragment>', SEE + '\n#include <map_fragment>\n' + YEAR).replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal; { vec2 q=vMapUv*9.; normal=normalize(normal+.55*vec3(eN(q)-.5,eN(q+31.)-.5,0.)); float dry=max(uE[0].z,uE[14].z*(KIND==4?.3:.9)); if(dry>.01){ float l=dot(diffuseColor.rgb,vec3(.3,.6,.1)), f=smoothstep(.3,.62,eN(q*1.7+3.)+.12*vNormal.y)*uE[0].z; diffuseColor.rgb=mix(diffuseColor.rgb,l*vec3(1.25,1.02,.78),dry*.85); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.88)*(.45+.55*min(1.,vColor.r*1.3)),f*.8); totalEmissiveRadiance*=1.-.75*dry; } }').replace('#include <opaque_fragment>', `outgoingLight+=diffuseColor.rgb*vec3(1.,1.05,.35)*.05*uE[3].y*(1.-uE[0].x);
@@ -69,7 +69,7 @@ export function leafMat(map: THREE.Texture, kind = 0) { const W = (map.image as 
       { float bk=max(dot(normalize(vViewPosition),-directionalLights[0].direction),0.), th=smoothstep(.36,.95,vColor.r); outgoingLight+=diffuseColor.rgb*diffuseColor.rgb*directionalLights[0].color*(uE[14].y>.5?vec3(1.5,1.1,.35):diffuseColor.r>diffuseColor.g?vec3(1.,.95,1.05):vec3(1.35,1.5,.42))*th*(.05+.42*bk*bk*bk)*(1.-max(uE[0].z,uE[14].z*.9)*.8); if(diffuseColor.r<diffuseColor.g) outgoingLight*=mix(vec3(.93,.97,1.06),vec3(1.1,1.03,.86),vTone); outgoingLight*=(.9+.2*fract(vTone*7.3)); } // Licht scheint durch die Blätter, jeder Baum hat seinen eigenen Ton
       #endif
 #include <opaque_fragment>`); };
-  const d = new THREE.MeshDepthMaterial({ map, alphaTest: 0.42 }); d.onBeforeCompile = sway;
+  const d = new THREE.MeshDepthMaterial({ map, alphaTest: 0.2 }); d.onBeforeCompile = sway;
   return { m, d };
 }
 /** Laubkarten um Astenden; Normalen zeigen vom Kronenzentrum weg, das ergibt weiches Licht */
@@ -98,7 +98,15 @@ export function canopy(tips: V3[], cen: V3, o: Habit, r: () => number, seed: num
     }
     ix.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3);
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(shadeFirst(p, cen, rx, ry, ix)); g.userData.shade = Math.round(ix.length / 6 * SHADED) * 6; return g;
+}
+/** Anteil der Zweige, die einen Schatten werfen */
+const SHADED = 0.7;
+/** Zweige so ordnen, dass vorne steht, was den Schatten macht: je Rasterfeld aus Sicht der Sonne die äußeren, davon die oberen zuerst (was darunter liegt, verwirft die Tiefenprüfung).
+ *  Der Schattenlauf zeichnet nur diesen Teil (`shade` in field.ts); die Blätter der nahen Bäume waren 90 % seiner Rechenzeit. */
+function shadeFirst(p: number[], cen: V3, rx: number, ry: number, ix: number[]) {
+  const n = ix.length / 6, Q = Array.from({ length: n }, (_, i) => { const a = ix[i * 6] * 3, b = ix[i * 6 + 2] * 3, x = (p[a] + p[b]) / 2 - cen[0], y = (p[a + 1] + p[b + 1]) / 2 - cen[1], z = (p[a + 2] + p[b + 2]) / 2 - cen[2]; return { i, y, d: Math.hypot(x / rx, y / ry, z / rx) }; });
+  Q.sort((a, b) => b.d - a.d); const m = Math.round(n * SHADED), top = Q.slice(0, m).sort((a, b) => b.y - a.y); return [...top, ...Q.slice(m)].flatMap((q) => ix.slice(q.i * 6, q.i * 6 + 6));
 }
 export function treeKit(mat: THREE.Material): Kit {
   const fields: Field[][] = [[], [], []], tops: V3[][] = [[], [], []], spec = [ { h: 3.4, r0: 0.34, len: 3.0, lv: 3, cards: 3, size: 1.55, bark: '#c9bba8' }, { h: 2.4, r0: 0.13, len: 2.35, lv: 2, cards: 5, size: 1.25, bark: '#efece4' }, { h: 1.7, r0: 0.16, len: 1.55, lv: 2, cards: 5, size: 1.1, bark: '#b08d78' } ];

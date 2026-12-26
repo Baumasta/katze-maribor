@@ -1,6 +1,6 @@
 import { load, save } from '../store';
 /** Aussehen einer Katze: Fell, Augen, Halsband, Name */
-export type Coat = 'tabby' | 'red' | 'black' | 'white' | 'calico' | 'tuxedo' | 'grey' | 'cream' | 'silver' | 'siam' | 'leo' | 'star'; export type EyeC = 'green' | 'amber' | 'blue' | 'copper'; export type Collar = 'none' | 'red' | 'blue' | 'green' | 'yellow' | 'bell' | 'bow' | 'scarf' | 'fish' | 'gold';
+export type Coat = 'tabby' | 'red' | 'black' | 'white' | 'calico' | 'tuxedo' | 'grey' | 'cream' | 'silver' | 'siam' | 'leo' | 'star'; export type EyeC = 'green' | 'amber' | 'blue' | 'copper'; export type Collar = 'none' | 'red' | 'blue' | 'green' | 'yellow' | 'bell' | 'bow' | 'scarf' | 'fish' | 'gold' | 'moon';
 export interface Look { name: string; coat: Coat; eyes: EyeC; collar: Collar }
 type C3 = [number, number, number];
 /** Farben im Shader (linear) und an den Gesichtsteilen; pat = Streifenstärke, Weißmaske (-1 = dunkle Spitzen), Farbflecken (-1 Tupfen, -2 Sterne) */
@@ -20,7 +20,7 @@ export const COAT: Record<Coat, { b: C3; d: C3; l: C3; m: C3; pat: C3; ear: [str
   star: { b: [0.03, 0.045, 0.13], d: [0.012, 0.016, 0.05], l: [0.05, 0.075, 0.2], m: [0.09, 0.13, 0.3], pat: [0, 0, -2], ear: ['#1b2550', '#1b2550'], lid: '#232f60', nose: '#3a4478', chip: 'radial-gradient(circle at 30% 35%,#fff 7%,transparent 10%),radial-gradient(circle at 66% 60%,#ffe9a8 8%,transparent 11%),#18224e' },
 };
 export const EYES: Record<EyeC, [string, string, string]> = { green: ['#d9e07a', '#9dbb45', '#5b7a2f'], amber: ['#ffe07a', '#e0a92c', '#96651a'], blue: ['#cfe9ff', '#6fa9dd', '#2f5f96'], copper: ['#ffbe72', '#d0702a', '#7c3813'] };
-export const COLLAR: Record<Collar, string> = { none: 'transparent', red: '#b8242c', blue: '#2558a8', green: '#2f7d46', yellow: '#dda71e', bell: '#a81f2a', bow: '#1f5a3c', scarf: '#b3262e', fish: '#1f6f86', gold: '#d9a531' };
+export const COLLAR: Record<Collar, string> = { none: 'transparent', red: '#b8242c', blue: '#2558a8', green: '#2f7d46', yellow: '#dda71e', bell: '#a81f2a', bow: '#1f5a3c', scarf: '#b3262e', fish: '#1f6f86', gold: '#d9a531', moon: '#262c5e' };
 const pick = <T extends string>(v: unknown, o: object, d: T) => (typeof v === 'string' && Object.hasOwn(o, v) ? (v as T) : d);
 export const cleanName = (s: unknown) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 14) : '');
 export function loadLook(): Look { const l = load<Partial<Look>>('aussehen', {}) ?? {}; return { name: cleanName(l.name), coat: pick(l.coat, COAT, 'tabby'), eyes: pick(l.eyes, EYES, 'green'), collar: pick(l.collar, COLLAR, 'none') }; }

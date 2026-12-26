@@ -6,7 +6,7 @@ const sph = new THREE.Sphere();
 export const GHOST = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); GHOST.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', 'vec4 mvPosition = vec4(0.); gl_Position = vec4(2.,2.,2.,1.);'); };
 export const SHADE = { all: false };
 /** Im Schattenlauf nur die vorderen near() Exemplare zeichnen (nahe stehen vorne): ferne werfen ohnehin keinen sichtbaren Schatten */
-export function nearShade(o: THREE.InstancedMesh, near: () => number) { let all = 0; o.onBeforeShadow = () => { all = o.count; if (!SHADE.all) o.count = Math.min(all, near()); }; o.onAfterShadow = () => { o.count = all; }; }
+export function nearShade(o: THREE.InstancedMesh, near: () => number) { let all = 0; o.onBeforeShadow = () => { all = o.count; if (!SHADE.all) o.count = Math.min(all, near()); const n = o.geometry.userData.shade; if (n) o.geometry.setDrawRange(0, n); }; o.onAfterShadow = () => { o.count = all; if (o.geometry.userData.shade) o.geometry.setDrawRange(0, Infinity); }; }
 export interface Lod { geo: THREE.BufferGeometry; mat: THREE.Material; max: number; tint?: boolean; cast?: boolean; depth?: THREE.Material; /** nur ab Stufe Mittel */ fine?: boolean }
 export type Item = { m: THREE.Matrix4; c?: THREE.Color };
 /** Baustein einer Objektart: Geometrie einmal, Exemplare je Kachel */

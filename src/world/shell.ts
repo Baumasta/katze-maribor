@@ -27,6 +27,7 @@ export abstract class Shell {
   /** steht die Katze in der Ausgangstür / am Fenster hinaus? */ abstract leaving(cat: Cat): boolean; abstract atWindow(cat: Cat): boolean;
   /** Pfote setzt auf */ step(_x: number, _y: number, _z: number, _hard = 0.5) {}
   /** Instrument in Reichweite */ guitar(_cat: Cat): number[] | null { return null; } pluck(_g: number[], _hard = 1) {}
+  /** besondere Tat an dieser Stelle (Kontexttaste) */ context(_cat: Cat): { t: Key; run: () => void } | null { return null; }
   abstract update(dt: number, cat: Cat): void;
   // ---------- Bausteine ----------
   g = new Geo(); f = new Geo(); w = new Geo(); l = new Geo(); /** weiche Schatten in Ecken und unter Möbeln */ dim = new Shade();

@@ -44,7 +44,7 @@ export const waterMat = () => (shared ??= new THREE.ShaderMaterial({ transparent
          sky=mix(sky,wall,in1*step(tt,899.)*.92); } else sky=mix(vec3(.10,.16,.07)*uE[3].y,sky,smoothstep(.05+.1*bank,.16+.14*bank,r.y));
         sky+=vec3(1.,.9,.7)*pow(max(dot(r,sun),0.),320.)*2.6*(1.-.7*uE[0].x)*uE[3].y; if(uE[0].x>.01) for(int i=0;i<int(uE[3].w);i++) sky+=vec3(3.,2.,1.)*uE[0].x*uE[4+i].w*pow(max(dot(r,normalize(uE[4+i].xyz-w)),0.),90.);
         float T=.68*exp(-D*.035)*smoothstep(.0,.2,c0+.09), far=smoothstep(14.,40.,D); T*=(1.-far)*mix(1.,.42,riv); vec3 body=mix(vec3(.085,.150,.110),vec3(.070,.125,.100),riv)+.03*vec3(.6,1.,.5)*sin(w.x*.23)*sin(w.z*.19); body*=uE[3].y; float a=1.-(1.-fr)*T; vec3 c=(sky*fr+body*(1.-fr)*(1.-T))/a; c+=max(crest,0.)*vec3(.16,.18,.17)*uE[3].y;
-        c=mix(c,haze,1.-exp(-pow(D*uE[3].x,2.))); gl_FragColor=vec4(c,a);
+        c=mix(c,haze,1.-exp(-pow(D*uE[3].x+uE[2].w*.021*min(D,130.)*exp(-max(w.y+26.,0.)*.17),2.))); gl_FragColor=vec4(c,a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` }));
