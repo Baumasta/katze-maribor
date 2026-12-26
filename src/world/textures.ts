@@ -175,8 +175,8 @@ vec2 rot(vec2 p){ return vec2(p.x*.79-p.y*.61,p.x*.61+p.y*.79); }
       if(G.w>-.5 && uPh>0.){ // Foto-Oberfläche in richtiger Größe
         bool mesh = (kind&1)==1; vec2 p = mesh ? vUvl.xy*S.x : (flatG ? vec2(vWp.x,-vWp.z) : vec2(dot(vWp,gT),dot(vWp,gB)))*S.x; vec2 gx=dFdx(p), gy=dFdy(p);
         #if DETAIL > 2
-        if(!mesh && (kind&4)==0 && S.z>1.25 && gD<4.4){ // Steine mit echter Tiefe: Blickstrahl durch das Höhenbild
-          float vn=max(.24,-dot(eye,N0)), dp=.030*S.x*smoothstep(4.4,2.6,gD); vec2 dv=vec2(dot(eye,gT),dot(eye,gB))/vn*dp/6.; float cur=0., hb=0., la=0.; for(int k=0;k<6;k++){ hb=1.-textureGrad(uNR,vec3(p,G.w),gx,gy).a; if(cur>=hb) break; la=hb-cur; p+=dv; cur+=.1667; } p-=dv*clamp((cur-hb)/max(cur-hb+la,.001),0.,1.)*step(hb,cur); }
+        if(!mesh && (kind&4)==0 && S.z>1.25 && gD<3.4){ // Steine mit echter Tiefe: Blickstrahl durch das Höhenbild
+          float vn=max(.24,-dot(eye,N0)), dp=.030*S.x*smoothstep(3.4,2.,gD); vec2 dv=vec2(dot(eye,gT),dot(eye,gB))/vn*dp/4.; float cur=0., hb=0., la=0., lo=max(0.,.5*log2(min(dot(gx,gx),dot(gy,gy))*262144.)); for(int k=0;k<4;k++){ hb=1.-textureLod(uNR,vec3(p,G.w),lo).a; if(cur>=hb) break; la=hb-cur; p+=dv; cur+=.25; } p-=dv*clamp((cur-hb)/max(cur-hb+la,.001),0.,1.)*step(hb,cur); }
         #endif
         vec3 ph = textureGrad(uC, vec3(p,G.w), gx, gy).rgb; vec4 nr = vec4(.5,.5,.9,1.); 
         #if DETAIL > 1
@@ -186,12 +186,12 @@ vec2 rot(vec2 p){ return vec2(p.x*.79-p.y*.61,p.x*.61+p.y*.79); }
         #endif
         if(near) nr = textureGrad(uNR, vec3(p,G.w), gx, gy);
         #if DETAIL > 1
-        if((kind&2)==2 && gD<90.){ float w = smoothstep(.35,.65,eT(p*.55)); vec2 p2=rot(p)*.83+3.7; ph = mix(ph, textureGrad(uC, vec3(p2,G.w), rot(gx)*.83, rot(gy)*.83).rgb, w); }
+        if((kind&2)==2 && gD<90.){ float w = smoothstep(.35,.65,eT(p*.55)); vec2 p2=rot(p)*.83+3.7; if(w>.02) ph = mix(ph, textureGrad(uC, vec3(p2,G.w), rot(gx)*.83, rot(gy)*.83).rgb, w); }
         #endif
         vec3 q = ph*G.rgb; q *= .90+.2*eT(vWp.xz*.13+vWp.y*.09); if(li==ASPH){ float l = dot(q,vec3(.33)); float me = uM[int(G.w)]*dot(G.rgb,vec3(.33)); q *= max(l,.5*l+.115)/max(l,.01)*mix(1.,pow(max(me,.01)/max(l,.01),.42),step(me,l)); } /* Risse weicher */ if((kind&4)==4) q = tx.rgb*mix(vec3(1.),q,tint); tx.rgb = mix(tx.rgb, q, uPh*((kind&4)==4 ? tint : 1.));
         #if DETAIL > 1
-        if(gD<4. && !mesh && (kind&4)==0){ // Feinkorn aus der Nähe: dieselbe Oberfläche fünffach verkleinert darüber
-          bool as=li==ASPH; float f3=as?5.3:1.7/S.x, w3=as?G.w:5.; vec2 p3=rot(p)*f3+1.7, g3=rot(gx)*f3, g4=rot(gy)*f3; vec3 m1=textureGrad(uC,vec3(p3,w3),g3,g4).rgb; float k=uPh*smoothstep(4.,1.6,gD), a=as?.8:1.; tx.rgb*=mix(1.,clamp(dot(m1,vec3(.33))/uM[int(w3)],as?.74:.45,1.9),k*a); 
+        if(gD<3. && !mesh && (kind&4)==0){ // Feinkorn aus der Nähe: dieselbe Oberfläche fünffach verkleinert darüber
+          bool as=li==ASPH; float f3=as?5.3:1.7/S.x, w3=as?G.w:5.; vec2 p3=rot(p)*f3+1.7, g3=rot(gx)*f3, g4=rot(gy)*f3; vec3 m1=textureGrad(uC,vec3(p3,w3),g3,g4).rgb; float k=uPh*smoothstep(3.,1.2,gD), a=as?.8:1.; tx.rgb*=mix(1.,clamp(dot(m1,vec3(.33))/uM[int(w3)],as?.74:.45,1.9),k*a); 
         #if DETAIL > 2
         vec2 n3=textureGrad(uNR,vec3(p3,w3),g3,g4).xy*2.-1.; gNm+=(gT*n3.x+gB*n3.y)*S.z*k*a*.7;
         #endif

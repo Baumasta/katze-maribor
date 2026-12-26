@@ -1,7 +1,9 @@
-import { Geo, L, RGB, rgb, V3, WHITE } from './geo';
+import { Geo, Void, L, RGB, rgb, V3, WHITE } from './geo';
 import { Collision, CURB } from '../collision';
 import { GLOW } from './env';
 
+/** Sträucher im Vorgarten, setzt plantKit in derselben Kachel */
+export const shrubs: number[][] = [];
 type Pt = (s: number, y: number, d: number) => V3;
 const STUC = rgb('#f3efe4'), GREY = rgb('#cfc8ba'), DWOOD = rgb('#4a2c18'), BROWN = rgb('#6b4630'), BLIND = rgb('#eceae4');
 const sh = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
@@ -111,7 +113,7 @@ export function buildHouse24(g: Geo, P: Pt, W: number, H: number, ochre: RGB, co
   { const s = M + dw + 0.52, I = rgb('#232527'); box(s - 0.02, s + 0.02, 2.62, 2.66, 0, 0.24, L.plain, I); g.tube(P(s, 2.62, 0.2), P(s, 2.7, 0.2), 0.12, 0.02, 6, L.plain, I); g.tube(P(s, 2.36, 0.2), P(s, 2.62, 0.2), 0.055, 0.085, 6, L.plain + GLOW, rgb('#ffe2b0')); g.tube(P(s, 2.32, 0.2), P(s, 2.36, 0.2), 0.03, 0.06, 6, L.plain, I); g.pipe([[...P(s, 2.3, 0.02), 0.009], [...P(s, 2.42, 0.03), 0.009], [...P(s, 2.56, 0.1), 0.009], [...P(s, 2.64, 0.2), 0.008]], 4, L.plain, I); box(s - 0.09, s + 0.09, 1.38, 1.62, 0, 0.018, L.plain, rgb('#b99a4c')); for (let e = 0; e < 3; e++) { box(s - 0.07, s + 0.02, 1.41 + e * 0.067, 1.445 + e * 0.067, 0.018, 0.021, L.plain, rgb('#f2f0e6')); g.tube(P(s + 0.055, 1.428 + e * 0.067, 0.018), P(s + 0.055, 1.428 + e * 0.067, 0.028), 0.011, 0.009, 7, L.plain, rgb('#e8e2d0'), true); } }
   { const s = M - gate, F = D + 0.22, G = rgb('#2f5a44'); box(s - 0.13, s + 0.13, 0.82, 1.18, F, F + 0.11, L.plain, G); box(s - 0.15, s + 0.15, 1.18, 1.215, F, F + 0.14, L.plain, sh(G, 0.8)); box(s - 0.09, s + 0.09, 1.09, 1.115, F + 0.11, F + 0.114, L.plain, rgb('#111')); box(s - 0.06, s + 0.06, 0.93, 0.99, F + 0.11, F + 0.114, L.plain, rgb('#efeee8')); }
   // kleine Büsche im Vorgarten
-  for (const [s, d, r] of [[1.4, 2.2, 0.45], [2.9, 1.5, 0.55], [4.7, 2.6, 0.4], [W - 1.5, 1.7, 0.5], [W - 3.2, 2.6, 0.42], [W - 4.8, 1.6, 0.5]]) { const p = P(s, 0, d); bush(g, p, r); col.cyl(p[0], p[2], r * 0.7, 0, r * 1.5); }
+  for (const [s, d, r] of [[1.4, 2.2, 0.45], [2.9, 1.5, 0.55], [4.7, 2.6, 0.4], [W - 1.5, 1.7, 0.5], [W - 3.2, 2.6, 0.42], [W - 4.8, 1.6, 0.5]]) { const p = P(s, 0, d); if (!(g instanceof Void)) shrubs.push([p[0], p[2], r * 1.7]); }
 }
 export function bush(g: Geo, p: V3, r: number, c: RGB = [1, 1, 1]) {
   const k = g.p.length / 3, nu = 9, nv = 5; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = (i / nu) * 6.2832, e = (j / nv) * 1.5708, w = 1 + 0.14 * Math.sin(i * 2.4 + j * 3) * (i === nu ? 0 : 1) * (i ? 1 : 0), n: V3 = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)]; g.v([p[0] + n[0] * r * w, CURB - 0.05 + n[1] * r * 1.5 * w, p[2] + n[2] * r * w], n, (i / nu) * 3, j / nv, L.hedge, c); }
