@@ -38,11 +38,13 @@ abstract class Nook extends Shell {
 
 /** Prešernova 24: Hausflur, Stiege über drei Geschoße, Dachboden mit offener Dachluke */
 export class House extends Nook {
+  /** schlafende Fledermäuse */ bats: number[][] = [];
   start = { x: OX + 1.1, z: OZ, yaw: Math.PI / 2 }; sill = { x: OX + 1.75, z: OZ, y: 10.05, yaw: Math.PI / 2 };
   constructor(mat: THREE.Material, col: Collision, fx: Fx, toys: Toys, looks: Look[]) {
     super(mat, col, fx, toys, HOUSE, looks); this.dusk = 0.78; col.room = { x0: OX, x1: OX + 14, z0: OZ - 7.4, z1: OZ + 7.4, floor: () => 0 };
     try { this.hall(); this.stairs(); this.attic(); } finally { this.done(); }
     const T = this.toys, put = (k: any, x: number, y: number, z: number, c: string[], h = '') => T.place(k, OX + x, OZ + z, y, c, h); put('yarn', 4.4, 9, 3.2, ['#c8384a', '#3a7ac0']); put('ball', 11.8, 9, -4.6, ['#d8402e', '#f3efe6']); put('ball', 8, 0, 1.9, ['#4a9a4e', '#f3efe6']); put('box', 3.2, 9, -4.9, ['#ffffff']); put('treat', 12.9, 9, 5.9, ['#ffffff'], 'snack'); put('pot', 9.9, 1.92, 2.15, ['#b5623c']); put('pot', 9.9, 4.92, -2.1, ['#4a7ab0']); for (let i = 0; i < 2; i++) put('cup', 5.55 + i * 0.3, 9.9, -5.9, ['#f4f0e8']);
+    this.bats = [[2.3, 4.0], [2.36, 4.13], [2.28, 4.28], [2.5, -4.1], [2.44, -4.24]].map(([x, z], i) => [OX + x, 9.9 + 0.6 * (x - 0.2) - 0.09, OZ + z, 1.57 + (i % 3) * 0.3 - 0.3]);
     this.holes = [[OX + 4.6, OZ - 1.32, 0, true], [OX + 5.12, OZ + 2.0, Math.PI / 2, true]];
   }
   leaving(cat: Cat) { return cat.y < 1 && cat.x < OX + 0.3 && Math.abs(cat.z - OZ) < 0.9 && Math.sin(cat.yaw) < 0.2; }
