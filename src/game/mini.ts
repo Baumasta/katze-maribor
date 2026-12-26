@@ -11,7 +11,7 @@ import type { Stray } from '../life/cats';
 export type Game = 'mice' | 'roof' | 'hide' | /** mit einer anderen Katze, ohne Menüseite */ 'tag' | 'race';
 export const GAMES: Game[] = ['mice', 'roof', 'hide'];
 /** Dachlauf über Lent: Ringmitten x, z (Höhe = Dach) */
-const RINGS = [[-500, 694], [-500, 701], [-507, 694], [-514, 701], [-521, 701], [-521, 694], [-528, 687], [-535, 687], [-542, 694], [-549, 701], [-556, 694], [-563, 701], [-563, 708], [-556, 708], [-549, 715], [-556, 722], [-563, 722]];
+import { RINGS } from '../world/roofs';
 const SPOT = { x: -150, z: 60, yaw: 0.6 }, WAIT = 3.2, $ = (id: string) => document.getElementById(id)!;
 export const fmt = (g: Game, v: number) => (g === 'mice' ? t('nMice').replace('{n}', String(v)) : `${v.toFixed(1).replace('.', lang === 'en' ? '.' : ',')} s`);
 export class MiniGames {

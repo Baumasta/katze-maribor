@@ -5,6 +5,7 @@ import type { Collision, Facet } from '../collision';
 import { relief } from './relief';
 import { GLOW } from './env';
 import { isSchool, schoolEdge } from './school';
+import { dressFlat, dressRoof, stack, Slope } from './roofs';
 import { buildHouse24, dressNeighbours } from './house24';
 
 export interface BData { p: number[][]; e: string; h: number; n: number; s: number; r: number; m?: number; c?: string; g?: 1; col?: string; rc?: string; rv?: number[]; rf?: number[][]; nr?: 1; fr?: number[][] }
@@ -103,12 +104,13 @@ export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, f
     }
     if (m > 0) g.poly(rings, m, L.plaster, b.c === 'izum' ? rgb('#b9b2a0') : mul(tint, 0.75), 3, true);
     if (b.rf && b.rv) {
-      const rv = b.rv, c = b.rc ? rgb(b.rc) : pick(ROOF), V = (k: number): V3 => [rv[k * 3] / 100, H + rv[k * 3 + 2] / 100, rv[k * 3 + 1] / 100];
+      const SL: Slope[] = [], rv = b.rv, c = b.rc ? rgb(b.rc) : pick(ROOF), V = (k: number): V3 => [rv[k * 3] / 100, H + rv[k * 3 + 2] / 100, rv[k * 3 + 1] / 100];
       for (const f of b.rf) { // Traufkante suchen: zwei aufeinanderfolgende Punkte mit Höhe 0
         let e = 0; for (let i = 0; i < f.length; i++) if (rv[f[i] * 3 + 2] === 0 && rv[f[(i + 1) % f.length] * 3 + 2] === 0) { e = i; break; }
         const A = V(f[e]), B = V(f[(e + 1) % f.length]), l = Math.hypot(B[0] - A[0], B[2] - A[2]) || 1, ux = (B[0] - A[0]) / l, uz = (B[2] - A[2]) / l;
         const loc = f.map((k) => { const p = V(k), rx = p[0] - A[0], rz = p[2] - A[2]; return [rx * ux + rz * uz, Math.abs(-rx * uz + rz * ux), p] as [number, number, V3]; });
         const far = loc.reduce((a, q) => (q[1] > a[1] ? q : a)), run = far[1] || 1, rise = far[2][1] - H, sl = Math.hypot(run, rise), k0 = g.p.length / 3; let sgn = -uz * (far[2][0] - A[0]) + ux * (far[2][2] - A[2]) > 0 ? 1 : -1;
+        SL.push({ A, ux, uz, dx: -uz * sgn, dz: ux * sgn, l, run, rise, loc: loc.map((q) => [q[0], q[1]]), pts: loc.map((q) => q[2]) });
         const N: V3 = [(uz * sgn * rise) / sl, run / sl, (-ux * sgn * rise) / sl];
         for (const q of loc) g.v(q[2], N, q[0] / 2.4, (q[1] / run) * sl / 2.4, seed * 7 % 1 < 0.45 ? L.tiles2 : L.tiles, c);
         const cs = loc.map((q) => new THREE.Vector2(q[0], q[1])); const area = THREE.ShapeUtils.area(cs);
@@ -120,8 +122,9 @@ export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, f
         g.quad(q1(Q, -0.14, 0.02), q1(R, -0.14, 0.02), q1(R, 0.02, 0.02), q1(Q, 0.02, 0.02), L.plain, gt);
       }
       let mx = 0, mk = 0; for (let k = 0; k < rv.length / 3; k++) if (rv[k * 3 + 2] > mx) { mx = rv[k * 3 + 2]; mk = k; }
-      const top = V(mk); if (mx > 120) g.box([top[0] + 0.7, top[1] - 0.8, top[2] + 0.4], seed, -0.3, 0.3, 0, 1.7, -0.45, 0.45, L.concrete, rgb('#a87a64'), 1), col.box(top[0] + 0.7, top[2] + 0.4, 0.3, 0.45, seed, top[1] - 0.8, top[1] + 0.9);
-    } else if (!b.g && !b.nr) g.poly(b.fr ? b.fr.map((r) => r.map((v) => v / 100)) : rings, H, L.flat, WHITE, 3);
+      const top = V(mk); if (mx > 120) stack(g, D, col, top[0] + 0.7, top[1] - 0.8, top[2] + 0.4, seed, 0.3, 0.45, 1.7, seed);
+      dressRoof(g, D, col, SL, H, c, seed * 7 % 1 < 0.45 ? L.tiles2 : L.tiles, seed, b.s === 0, !!b.c || H < 3.6 || m > 0);
+    } else if (!b.g && !b.nr) void (g.poly(b.fr ? b.fr.map((r) => r.map((v) => v / 100)) : rings, H, L.flat, WHITE, 3), b.c || b.s === 3 || dressFlat(g, D, col, r0, H, seed, floors > 3));
     if (b.c) dressNeighbours(b.c, g, col, rings[0], m);
     void lerp; g.H = D.H = relief; g.lift = D.lift = 0; col.lift = null;
   }
