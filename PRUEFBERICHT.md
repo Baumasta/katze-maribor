@@ -2,7 +2,7 @@
 
 Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am Spiel selbst ist nichts geändert, dieser Bericht ist die einzige neue Datei.
 
-**In Arbeit:** Der Bericht wird nach jedem Prüfbereich ergänzt. Bisher fertig: Bereich 1 (Fehler, die ein Spieler merkt), Bereich 2 (Bild aus Katzenhöhe), Bereich 3 (Tempo), Bereich 4 (Bedienung), Bereich 5 (Texte und Infotafeln), Bereich 6 (Ton) und Bereich 7 (Code und Aktualisierung).
+**In Arbeit:** Der Bericht wird nach jedem Prüfbereich ergänzt. Bisher fertig: Bereich 1 (Fehler, die ein Spieler merkt), Bereich 2 (Bild aus Katzenhöhe), Bereich 3 (Tempo), Bereich 4 (Bedienung), Bereich 5 (Texte und Infotafeln), Bereich 6 (Ton), Bereich 7 (Code und Aktualisierung) und Bereich 8 (Datenschutz, Lizenzen, Sicherheit). Offen ist nur noch die Schlussdurchsicht.
 
 **So wurde geprüft:** im Browser Chromium mit nachgebildeter Grafikkarte (Software-Rendering), dazu alle vorhandenen Prüfskripte und eigene Tests mit echten Klicks. Ein echtes Handy stand nicht zur Verfügung. Jeder Punkt mit der Art „Fehler“ ist selbst nachgestellt. Vermutungen stehen getrennt weiter unten.
 
@@ -40,29 +40,35 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 | 26 | Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist | Bild | Verbesserung | klein | ja |
 | 27 | Start auf schwachen Handys: lange Rechenzeit ohne sichtbaren Fortschritt | Tempo | Verbesserung | mittel | ja |
 | 28 | „Hinausschauen“ passt nicht auf die Taste | Bedienung | Fehler | klein | ja |
-| 29 | Spiegelung in der Drau mit harten senkrechten Kanten | Bild | Verbesserung | klein | ja |
-| 30 | 14 Prüfskripte übersehen etwas oder melden Falsches | Code | Verbesserung | mittel | ja |
-| 31 | Wettlauf mit Stadtkatzen ist selten zu gewinnen | Spielfehler | Geschmackssache | klein | nein |
-| 32 | Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante | Bild | Verbesserung | mittel | ja |
-| 33 | Tafeln und Schluss der Geschichten schließen mit „Los geht’s“ | Texte | Verbesserung | klein | ja |
-| 34 | Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar | Bild | Verbesserung | klein bis mittel | ja |
-| 35 | Einführung: „Weiter = schneller“ steht direkt über dem Knopf „Weiter“ | Texte | Verbesserung | klein | ja |
-| 36 | Keine Obergrenze bei 60 Bildern je Sekunde | Tempo | Geschmackssache | klein | nein |
-| 37 | Kirchenglocken läuten ein Drittel des Tages, nachts fast ohne Pause | Ton | Geschmackssache | klein | nein |
-| 38 | Kleine Unstimmigkeiten bei Figuren und Aussicht | Bild | Verbesserung | klein | ja |
-| 39 | Beim Verlassen eines Gebäudes schlägt die Kirche zur falschen Zeit | Ton | Fehler | klein | ja |
-| 40 | „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen | Bild | Verbesserung | klein | ja |
-| 41 | Schrift im Trickrad sehr klein | Bedienung | Verbesserung | klein | ja |
-| 42 | „1 Mäuse“ nach der Mäusejagd | Texte | Fehler | klein | ja |
-| 43 | GitHub warnt vor veralteten Bausteinen beim Veröffentlichen | Code | Verbesserung | klein | ja |
-| 44 | Die Alte Rebe heißt im deutschen Spiel zweimal verschieden | Texte | Verbesserung | klein | ja |
-| 45 | iPhone mit Stummschalter: kein Ton und kein Hinweis | Ton | Geschmackssache | klein | nein |
-| 46 | App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen | Tempo | Verbesserung | klein | ja |
-| 47 | „Neue Version … gilt ab dem nächsten Start“ erscheint, obwohl sie schon läuft | Code | Fehler | klein | ja |
-| 48 | Kleine Reste im Code | Code | Verbesserung | klein | ja |
-| 49 | CLAUDE.md ist zur Hälfte Baugeschichte | Code | Geschmackssache | klein | nein |
-| 50 | Autos sind nur so laut wie die eigenen Pfoten | Ton | Geschmackssache | klein | nein |
-| 51 | Englisch: „A tit sits at the blue bird box“ | Texte | Geschmackssache | klein | nein |
+| 29 | Höhendaten: Der vorgeschriebene Hinweis fehlt | Recht | Fehler | klein | ja |
+| 30 | Spiegelung in der Drau mit harten senkrechten Kanten | Bild | Verbesserung | klein | ja |
+| 31 | Lizenztext von three.js fehlt im fertigen Spiel | Recht | Fehler | klein | ja |
+| 32 | 14 Prüfskripte übersehen etwas oder melden Falsches | Code | Verbesserung | mittel | ja |
+| 33 | Wettlauf mit Stadtkatzen ist selten zu gewinnen | Spielfehler | Geschmackssache | klein | nein |
+| 34 | Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante | Bild | Verbesserung | mittel | ja |
+| 35 | Tafeln und Schluss der Geschichten schließen mit „Los geht’s“ | Texte | Verbesserung | klein | ja |
+| 36 | Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar | Bild | Verbesserung | klein bis mittel | ja |
+| 37 | Einführung: „Weiter = schneller“ steht direkt über dem Knopf „Weiter“ | Texte | Verbesserung | klein | ja |
+| 38 | Keine Obergrenze bei 60 Bildern je Sekunde | Tempo | Geschmackssache | klein | nein |
+| 39 | Kirchenglocken läuten ein Drittel des Tages, nachts fast ohne Pause | Ton | Geschmackssache | klein | nein |
+| 40 | Kleine Unstimmigkeiten bei Figuren und Aussicht | Bild | Verbesserung | klein | ja |
+| 41 | Beim Verlassen eines Gebäudes schlägt die Kirche zur falschen Zeit | Ton | Fehler | klein | ja |
+| 42 | „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen | Bild | Verbesserung | klein | ja |
+| 43 | Schrift im Trickrad sehr klein | Bedienung | Verbesserung | klein | ja |
+| 44 | „1 Mäuse“ nach der Mäusejagd | Texte | Fehler | klein | ja |
+| 45 | GitHub warnt vor veralteten Bausteinen beim Veröffentlichen | Code | Verbesserung | klein | ja |
+| 46 | Die Alte Rebe heißt im deutschen Spiel zweimal verschieden | Texte | Verbesserung | klein | ja |
+| 47 | iPhone mit Stummschalter: kein Ton und kein Hinweis | Ton | Geschmackssache | klein | nein |
+| 48 | App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen | Tempo | Verbesserung | klein | ja |
+| 49 | Kein Hinweis, wo es die bearbeiteten Kartendaten gibt | Recht | Verbesserung | klein | nein |
+| 50 | „Neue Version … gilt ab dem nächsten Start“ erscheint, obwohl sie schon läuft | Code | Fehler | klein | ja |
+| 51 | Zusätzlicher Schutz: Inhaltsregel für die Seite | Recht | Verbesserung | klein | ja |
+| 52 | Kleine Reste im Code | Code | Verbesserung | klein | ja |
+| 53 | CLAUDE.md ist zur Hälfte Baugeschichte | Code | Geschmackssache | klein | nein |
+| 54 | Datenschutz: Zweck und Link zu GitHub ergänzen | Recht | Geschmackssache | klein | nein |
+| 55 | Autos sind nur so laut wie die eigenen Pfoten | Ton | Geschmackssache | klein | nein |
+| 56 | Englisch: „A tit sits at the blue bird box“ | Texte | Geschmackssache | klein | nein |
+| 57 | Öffentliches Projekt ohne Lizenzdatei | Recht | Geschmackssache | klein | nein |
 
 ## Funde im Einzelnen
 
@@ -374,7 +380,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** „Aus dem Fenster schauen“ auf drei Zeilen oder kurz „Schauen“. Die Prüfung mit allen echten Beschriftungen füttern.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 29. Spiegelung in der Drau mit harten senkrechten Kanten
+### 29. Höhendaten: Der vorgeschriebene Hinweis fehlt
+
+*Recht · Fehler*
+
+- **Was:** Im Spiel steht nur „Höhendaten: Copernicus DEM (ESA)“. Für bearbeitete Daten schreibt die Lizenz einen genauen Satz vor. Außerdem wurden die Werte über Open-Meteo abgefragt, das ebenfalls genannt werden will.
+- **Wo:** Menü und Seite „Info“, Text `dem` in `src/i18n.ts:126`. Herkunft laut `scripts/relief.mjs:1`: Copernicus DEM GLO-90 über Open-Meteo.
+- **Beleg:** Vorgabe laut [Copernicus Data Space](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM): „produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved“. [Open-Meteo](https://open-meteo.com/en/docs/elevation-api) verlangt die Nennung von Copernicus und Open-Meteo. Suche im Projekt: „Open-Meteo“ steht nur im Kartenskript, DLR und Airbus nirgends.
+- **Auswirkung:** Für Spieler keine. Es ist die einzige Quelle, bei der die Nennung nicht der Vorgabe entspricht.
+- **Vorschlag:** Die kurze Zeile im Menü lassen und auf der Seite „Info“ den vorgeschriebenen Satz samt „Abfrage über Open-Meteo.com“ ergänzen. Die Lizenz verlangt zusätzlich einen Satz, dass die Copernicus-Stellen nicht haften (gelesen bei der 30-m-Fassung, für 90 m vor dem Eintragen vergleichen).
+- **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja, danach Markus zeigen (der Wortlaut der Info-Seite kommt von ihm)
+
+### 30. Spiegelung in der Drau mit harten senkrechten Kanten
 
 *Bild · Verbesserung*
 
@@ -385,7 +402,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Gespiegeltes Ufer ab etwa 250 m in die Dunstfarbe überblenden, wie es das echte Ufer im Bild auch tut.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 30. 14 Prüfskripte übersehen etwas oder melden Falsches
+### 31. Lizenztext von three.js fehlt im fertigen Spiel
+
+*Recht · Fehler*
+
+- **Was:** Die MIT-Lizenz verlangt, dass Urheberhinweis und Lizenztext in jeder Kopie dabei sind. Beim Bauen werden sie entfernt. Auf der Seite „Info“ steht nur „three.js (MIT-Lizenz)“.
+- **Wo:** Gebautes Programm `dist/assets/index-….js`, Einstellung `build` in `vite.config.ts`.
+- **Beleg:** Suche in den gebauten Dateien nach „Three.js Authors“, „@license“ und „Permission is hereby granted“: 0 Treffer, im Original steht der Hinweis in der ersten Zeile. Gegenprobe in einer Kopie: Mit `license: { fileName: 'lizenzen.md' }` legt Vite den vollständigen Text dazu, das Programm bleibt auf das Byte gleich.
+- **Auswirkung:** Für Spieler keine, rechtlich sauber.
+- **Vorschlag:** Diese Einstellung setzen und auf der Seite „Info“ hinter „three.js (MIT-Lizenz)“ auf die Datei verlinken.
+- **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
+
+### 32. 14 Prüfskripte übersehen etwas oder melden Falsches
 
 *Code · Verbesserung*
 
@@ -396,7 +424,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Lücken laut Tabelle schließen, Sollwerte eintragen und bei Abweichung einen Fehlercode liefern.
 - **Aufwand:** mittel · **Risiko:** keines (nur Prüfskripte) · **Ohne Rückfrage:** ja
 
-### 31. Wettlauf mit Stadtkatzen ist selten zu gewinnen
+### 33. Wettlauf mit Stadtkatzen ist selten zu gewinnen
 
 *Spielfehler · Geschmackssache*
 
@@ -407,7 +435,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Tempo der anderen Katze auf 4,8 bis 5,6 m/s senken, dann sollte ein guter Lauf meist reichen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** nein, Geschmackssache
 
-### 32. Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante
+### 34. Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante
 
 *Bild · Verbesserung*
 
@@ -418,7 +446,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Dunstfarbe am Horizont genau auf die Himmelsfarbe derselben Blickrichtung setzen, auch bei Höhe über dem Tal.
 - **Aufwand:** mittel · **Risiko:** mittel (wirkt auf jedes Bild, Vergleich aller Wetterlagen nötig) · **Ohne Rückfrage:** ja
 
-### 33. Tafeln und Schluss der Geschichten schließen mit „Los geht’s“
+### 35. Tafeln und Schluss der Geschichten schließen mit „Los geht’s“
 
 *Texte · Verbesserung*
 
@@ -429,7 +457,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Eigener Text „Schließen“ (Close, Zapri) für Tafeln, Fundstücke und Schlusstexte.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 34. Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar
+### 36. Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar
 
 *Bild · Verbesserung*
 
@@ -440,7 +468,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Farbe und Helligkeit je Stein leicht verschieden rechnen, wie es die Putzwolken und Ziegelreihen schon tun, dazu die dunklen Haken im Foto abschwächen.
 - **Aufwand:** klein bis mittel · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 35. Einführung: „Weiter = schneller“ steht direkt über dem Knopf „Weiter“
+### 37. Einführung: „Weiter = schneller“ steht direkt über dem Knopf „Weiter“
 
 *Texte · Verbesserung*
 
@@ -451,7 +479,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** „… und schieb ihn. Je weiter du schiebst, desto schneller läuft die Katze.“ Ebenso auf der Hilfeseite (`help1`): „weiter schieben“ statt „weiter ausschlagen“, das kennt kein Kind.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 36. Keine Obergrenze bei 60 Bildern je Sekunde
+### 38. Keine Obergrenze bei 60 Bildern je Sekunde
 
 *Tempo · Geschmackssache*
 
@@ -462,7 +490,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Entweder so lassen oder bei 60 deckeln, sobald die Automatik ihre höchste Stufe erreicht hat. Am Pixel eine halbe Stunde mit beidem vergleichen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** nein, Geschmackssache
 
-### 37. Kirchenglocken läuten ein Drittel des Tages, nachts fast ohne Pause
+### 39. Kirchenglocken läuten ein Drittel des Tages, nachts fast ohne Pause
 
 *Ton · Geschmackssache*
 
@@ -473,7 +501,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Höchstens vier Schläge je Stunde und nachts (22 bis 6 Uhr) nur einer. Dass die volle Stunde läutet, bleibt so.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** nein, Geschmackssache (laut `CLAUDE.md` läutet die volle Stunde bewusst immer)
 
-### 38. Kleine Unstimmigkeiten bei Figuren und Aussicht
+### 40. Kleine Unstimmigkeiten bei Figuren und Aussicht
 
 *Bild · Verbesserung*
 
@@ -484,7 +512,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Beine bei `COLD` als dunkle Strümpfe färben, Schuhe dunkel. Fensterbild im Winter weiß und grau einfärben.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 39. Beim Verlassen eines Gebäudes schlägt die Kirche zur falschen Zeit
+### 41. Beim Verlassen eines Gebäudes schlägt die Kirche zur falschen Zeit
 
 *Ton · Fehler*
 
@@ -495,7 +523,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Drinnen `this.hour` mitführen, ohne zu läuten.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 40. „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen
+### 42. „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen
 
 *Bild · Verbesserung*
 
@@ -506,7 +534,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Rasenfläche mit dem vorhandenen Splittkorn in Grün brechen, wie es beim Asphalt schon gelungen ist, Scheinwerfer als grauen Rand mit hellem Kern malen.
 - **Aufwand:** klein · **Risiko:** gering (Bildzeit auf Niedrig nachmessen) · **Ohne Rückfrage:** ja
 
-### 41. Schrift im Trickrad sehr klein
+### 43. Schrift im Trickrad sehr klein
 
 *Bedienung · Verbesserung*
 
@@ -517,7 +545,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Schrift auf 11 bis 12 px, dafür das Bild darüber kleiner; lange Namen in zwei Zeilen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 42. „1 Mäuse“ nach der Mäusejagd
+### 44. „1 Mäuse“ nach der Mäusejagd
 
 *Texte · Fehler*
 
@@ -528,7 +556,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Wie im Slowenischen: „Mäuse: 1“, „Mice: 1“, „Catches: 1“.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 43. GitHub warnt vor veralteten Bausteinen beim Veröffentlichen
+### 45. GitHub warnt vor veralteten Bausteinen beim Veröffentlichen
 
 *Code · Verbesserung*
 
@@ -539,7 +567,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Alle fünf auf die neueste Fassung für Node 24 heben und einmal veröffentlichen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 44. Die Alte Rebe heißt im deutschen Spiel zweimal verschieden
+### 46. Die Alte Rebe heißt im deutschen Spiel zweimal verschieden
 
 *Texte · Verbesserung*
 
@@ -550,7 +578,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** „Alte Rebe“, wie auf der Tafel.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 45. iPhone mit Stummschalter: kein Ton und kein Hinweis
+### 47. iPhone mit Stummschalter: kein Ton und kein Hinweis
 
 *Ton · Geschmackssache*
 
@@ -561,7 +589,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** So lassen und bei „Lautstärke“ einen Halbsatz ergänzen („am iPhone Stummschalter beachten“), oder `audioSession.type = "playback"` setzen, dann spielt der Ton trotzdem.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** nein, Geschmackssache
 
-### 46. App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen
+### 48. App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen
 
 *Tempo · Verbesserung*
 
@@ -572,7 +600,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Wenn der Browser „Datensparen“ meldet (`navigator.connection.saveData`), erst laden, wenn jemand „Als App“ antippt.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 47. „Neue Version … gilt ab dem nächsten Start“ erscheint, obwohl sie schon läuft
+### 49. Kein Hinweis, wo es die bearbeiteten Kartendaten gibt
+
+*Recht · Verbesserung*
+
+- **Was:** Wer OpenStreetMap-Daten bearbeitet und veröffentlicht, muss die bearbeitete Fassung anbieten. Sie liegt offen im GitHub-Projekt, nur sagt das im Spiel niemand.
+- **Wo:** Seite „Info“, Abschnitt „Quellen“ in `index.html:126`.
+- **Beleg:** Die Seite verlinkt nur OpenStreetMap und den Lizenztext. Pflicht laut Abschnitt 4.6 der ODbL, erläutert im [OpenStreetMap-Wiki](https://wiki.openstreetmap.org/wiki/Open_Data_License/Alteration_Files_-_Guideline). Ein Angebot auf Anfrage genügt nach dortiger Lesart.
+- **Auswirkung:** Für Spieler keine.
+- **Vorschlag:** Ein Satz: „Die bearbeiteten Kartendaten liegen im GitHub-Projekt“, mit Link.
+- **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** nein, den Wortlaut der Info-Seite gibt Markus vor
+
+### 50. „Neue Version … gilt ab dem nächsten Start“ erscheint, obwohl sie schon läuft
 
 *Code · Fehler*
 
@@ -583,7 +622,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Nur melden, wenn das laufende Programm nicht das neu gespeicherte ist (Dateinamen vergleichen).
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 48. Kleine Reste im Code
+### 51. Zusätzlicher Schutz: Inhaltsregel für die Seite
+
+*Recht · Verbesserung*
+
+- **Was:** Die Seite sagt dem Browser nicht, dass nur eigene Dateien geladen werden dürfen. Eine solche Regel (Content Security Policy) verhindert, dass je fremder Code mitläuft.
+- **Wo:** `index.html`, nur beim Bau einsetzen (der Entwicklungsserver braucht mehr Freiheiten).
+- **Beleg:** In einer Kopie mit strenger Regel gespielt: Start, Ton, Haus, Foto (953 kB), Quellenliste und Offline-Speicher laufen mit 0 Verstößen. Das zeigt zugleich, dass das Spiel dabei keine fremde Adresse anspricht.
+- **Auswirkung:** Keine sichtbare. Das Risiko ist heute schon klein, weil das Spiel keine fremden Inhalte annimmt.
+- **Vorschlag:** Die getestete Regel in `vite.config.ts` beim Bau einfügen, im privaten Link weglassen.
+- **Aufwand:** klein · **Risiko:** gering (jede neue Art von Datei muss eingetragen werden) · **Ohne Rückfrage:** ja
+
+### 52. Kleine Reste im Code
 
 *Code · Verbesserung*
 
@@ -594,7 +644,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Beim nächsten Durchgang entfernen und die beiden Schalter in `tsconfig.json` dauerhaft einschalten.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 49. CLAUDE.md ist zur Hälfte Baugeschichte
+### 53. CLAUDE.md ist zur Hälfte Baugeschichte
 
 *Code · Geschmackssache*
 
@@ -605,7 +655,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Etappen in eine eigene Datei auslagern, die nur bei Bedarf gelesen wird. In CLAUDE.md bleiben Befehle, Aufbau und Regeln.
 - **Aufwand:** klein · **Risiko:** gering (Wichtiges könnte überlesen werden) · **Ohne Rückfrage:** nein, Entscheidung für Markus
 
-### 50. Autos sind nur so laut wie die eigenen Pfoten
+### 54. Datenschutz: Zweck und Link zu GitHub ergänzen
+
+*Recht · Geschmackssache*
+
+- **Was:** „Das Hosting übernimmt GitHub und protokolliert dabei IP-Adressen.“ stimmt, nennt aber weder den Zweck noch, wo man mehr erfährt.
+- **Wo:** Seite „Info“, Text `iHost` in `src/i18n.ts:102`.
+- **Beleg:** GitHub schreibt selbst, dass die IP-Adresse jedes Besuchers „for security purposes“ gespeichert wird ([GitHub Docs](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)).
+- **Auswirkung:** Klarer für Eltern.
+- **Vorschlag:** Zum Beispiel: „… protokolliert dabei IP-Adressen zur Sicherheit. Mehr dazu in der Datenschutzerklärung von GitHub.“, mit Link.
+- **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** nein, den Wortlaut der Info-Seite gibt Markus vor
+
+### 55. Autos sind nur so laut wie die eigenen Pfoten
 
 *Ton · Geschmackssache*
 
@@ -616,7 +677,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Autos etwa doppelt so laut (+6 dB), nur im Umkreis von 15 m.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** nein, Geschmackssache
 
-### 51. Englisch: „A tit sits at the blue bird box“
+### 56. Englisch: „A tit sits at the blue bird box“
 
 *Texte · Geschmackssache*
 
@@ -626,6 +687,32 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Auswirkung:** Gekicher bei englischen Lesern.
 - **Vorschlag:** „A blue tit sits at the blue bird box.“
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** nein, Geschmackssache
+
+### 57. Öffentliches Projekt ohne Lizenzdatei
+
+*Recht · Geschmackssache*
+
+- **Was:** Der Quelltext ist auf GitHub für alle lesbar, es steht aber nirgends, was andere damit dürfen. Ohne Angabe gilt: ansehen ja, weiterverwenden nein.
+- **Wo:** Hauptordner des Projekts und `README.md`.
+- **Beleg:** GitHub meldet „öffentlich“ und „keine Lizenz“.
+- **Auswirkung:** Keine für Spieler.
+- **Vorschlag:** Entscheiden: So lassen und in der README „Alle Rechte vorbehalten, Kartendaten ODbL“ schreiben, oder eine freie Lizenz wählen.
+- **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** nein, Entscheidung für Markus
+
+## Vermutungen, nicht bestätigt
+
+Diese Dinge sind aufgefallen, ließen sich aber nicht sicher nachstellen oder nicht als Fehler einordnen.
+
+- **Kurz in der Luft hängen geblieben:** In einem Zufallslauf stand die Katze einmal 4,3 s still, obwohl das Spiel „springt“ meldete (Vorplatz der Schule, 26,65 / −58,20). Beim Wiederholen nicht mehr aufgetreten.
+- **Safari und Firefox nach einem Netzausfall:** Diese Browser könnten sich einen misslungenen Ladeversuch merken. Dann bliebe die Stadt leer, bis man neu lädt (siehe Punkt 4). In Chrome ist es nicht so.
+- **Lang offene Seite nach einer Veröffentlichung:** Ist die App noch nicht fertig gespeichert, gibt es die alten Raumdateien am Server nicht mehr. Haus, Kaffeehaus und Schule ließen sich dann nicht betreten (siehe Punkt 20).
+- **Suche nach einer neuen Fassung:** Solange das Spiel offen war, suchte der Testbrowser bis zu 140 s lang nicht danach, sondern erst nach dem Schließen. Wahrscheinlich eine Eigenheit des Testbrowsers. Ein Aufruf von `update()` nach dem Anmelden in `src/ui/app.ts:15` würde es sicherstellen, im Test wirkte er sofort.
+- **Kameraruck:** An der Prešernova bewegt sich die Kamera rund zwölfmal je Minute um mehr als 12 cm in einem Bild (höchstens 28 cm). Meist weicht sie damit einem Hindernis aus. Ob es stört, zeigt nur das Gerät.
+- **Rechenspitzen beim Laufen:** Einzelne Bilder brauchen 11 bis 21 ms Rechenzeit statt rund 5. Ursache nicht gefunden.
+- **Kätzchen trödelt:** In der ersten Geschichte ist es 27 % der Zeit mehr als 6 m hinter der Katze, höchstens 14 m. Kann Absicht sein.
+- **Kamera in der Schule** lag in 1 von 2800 Schritten kurz in einem festen Körper.
+- **Fledermäuse:** Der Test meldete zwei in Wänden, im Bild war nichts zu sehen.
+- **Ton in älterem Safari:** Das Spiel setzt je Klangkanal alle 0,25 s einen neuen Zielwert. Manche Fassungen könnten diese Liste nie kürzen, dann würde der Ton nach langer Spielzeit schwerfällig.
 
 ## Gut, so lassen
 
@@ -662,6 +749,12 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Karte nachbaubar:** Ein neuer Kartenbau ergibt dieselben 248 Dateien, Zeichen für Zeichen.
 - **Schlankes Programm:** nur eine fremde Bibliothek (three.js), 0 bekannte Sicherheitslücken, strenge Typprüfung ohne Fehler, keine vergessenen Testausgaben, keine ungenutzten Dateien.
 - **Einzelne Fehler** in einem Bild halten das Spiel nicht an, es läuft im nächsten weiter.
+- **Datenschutz:** keine Cookies, kein Tracking, keine Werbung, kein fremder Server. Alle Angaben auf der Seite „Info“ stimmen mit dem Code überein, auch der Name der Grafikkarte bleibt am Gerät.
+- **Impressum:** Name und Wohnort sind angegeben. Mehr verlangt [§ 25 Abs. 5 Mediengesetz](https://ris.bka.gv.at/eli/bgbl/1981/314/P25/NOR40134353) für eine kleine private Seite nicht (eigene Einschätzung, keine Rechtsberatung).
+- **Quellenliste:** Alle 76 Dateien in `public/` sind erfasst. Oberflächen ([Poly Haven](https://polyhaven.com/license)) und Klänge sind frei verwendbar (CC0).
+- **OpenStreetMap** ist im Menü, auf der Seite „Info“ und auf jedem Foto genannt, mit Link zur Lizenz.
+- **Sicherheit:** kein Schlüssel und kein Passwort im gesamten Verlauf, keine Stelle, an der fremder Text als Programm laufen könnte, Veröffentlichung nur mit den nötigen Rechten und nur mit Bausteinen von GitHub selbst.
+- **Keine echten Marken:** Schilder nennen nur das Gewerbe oder erfundene Namen.
 
 ## Ohne echtes Gerät nicht prüfbar
 
@@ -669,6 +762,12 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Speichergrenze von Safari** am iPhone: wann das Handy die Seite beendet.
 - **Wischen vom linken Rand** am iPhone in Safari: Der linke Daumen liegt genau dort, wo Safari „eine Seite zurück“ auslöst. Ob das beim Laufen passiert, zeigt nur das Gerät (hängt mit Punkt 11 zusammen).
 - **Gefühl der Steuerung:** Druckpunkt, Trefferquote mit echten Daumen, Lesbarkeit in der Sonne.
+- **Schwarzes Bild beim ersten Betreten** von Haus und Kaffeehaus (Punkt 12): wie lange es am Handy wirklich dauert.
+- **iPhone:** ob der Spielstand nach sieben Tagen Pause noch da ist (Punkt 22), Verhalten mit Stummschalter, App am Startbildschirm.
+- **Lange Spielzeit:** ob nach einer Stunde Tempo, Ton und Speicher gleich bleiben. Hier geprüft sind nur rund 20 Minuten.
+- **Klang** über echte Handylautsprecher und Kopfhörer.
+- **Slowenisch:** Die Texte sind mit Wörterbuch geprüft, ein Muttersprachler hat sie nicht gelesen.
+- **Ähnlichkeit mit dem echten Maribor:** Fassaden, Farben, Höhen und Wahrzeichen kann nur beurteilen, wer die Stadt kennt.
 
 ## Quellen zu den Tafeln
 
@@ -689,7 +788,7 @@ Neun von zehn Tafeln stimmen mit den Quellen überein, beim Gerichtsturm siehe P
 
 ## Prüfskripte mit Lücken
 
-Zu Punkt 30.
+Zu Punkt 32.
 
 | Skript | Was es übersieht | Abhilfe |
 |---|---|---|
@@ -737,3 +836,7 @@ Zu Punkt 30.
 | 7 | `npm run map` in einer Kopie | 71 s, 248 von 248 Dateien gleich wie eingecheckt |
 | 7 | eigene Tests: neue Fassung bei totem und langsamem Netz samt Gegenprobe, Tür ohne Netz, misslungene Schnellreise, Fehler in der Bildschleife, Empfindlichkeit von `wechsel`, tote Teile in Code, Stil und Startseite | siehe Funde |
 | 7 | letzte sechs Veröffentlichungen auf GitHub | alle erfolgreich, eine Warnung |
+| 8 | `public/quellen.csv` mit allen Dateien verglichen, Lizenzen nachgesehen | 76 von 76 erfasst; CC0 bestätigt für Poly Haven und alle vier Klangquellen (bei den Wassergeräuschen laut Eintrag in der Datei selbst) |
+| 8 | Verbindungen nach außen, Zugangsdaten im gesamten Verlauf, gespeicherte Angaben, unsichere Stellen, Rechte der Veröffentlichung | nichts Auffälliges |
+| 8 | Lizenztext im gebauten Programm, Gegenprobe mit geänderter Einstellung, strenge Inhaltsregel in einer Kopie | siehe Funde |
+| 8 | Vorgaben zu Impressum, OpenStreetMap, Copernicus, Open-Meteo, MIT und GitHub mit 11 Suchen nachgelesen | siehe Funde |
