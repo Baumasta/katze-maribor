@@ -52,6 +52,8 @@ export class House extends Nook {
     for (let i = 0; i < 20; i++) for (let j = 0; j < 11; j++) { const x = r.x0 + i * 0.25, z = r.z0 + j * 0.2545, b = j === 0 || j === 10, c = b ? C('#7a3b30') : (i + j) % 2 ? C('#d9cfb8') : C('#5b6a66'); G.quad([OX + x, 0, OZ + z + 0.2545], [OX + x + 0.25, 0, OZ + z + 0.2545], [OX + x + 0.25, 0, OZ + z], [OX + x, 0, OZ + z], L.concrete, sh(c, 0.94 + hash2(i, j) * 0.12), [i * 0.3, j * 0.3, i * 0.3 + 0.25, j * 0.3 + 0.25]); }
     this.floor({ ...r, x0: -0.5, x1: 0, z0: -0.85, z1: 0.85 }, L.concrete, STONE, 1.2); const o = { sock: [1.35, C('#7f9a86')] as [number, RGB] }; this.wall(r, 'w', [{ a: -0.85, b: 0.85, y1: 2.6, k: 'open' }], CREAM, { ...o, re: 0.3 }); this.wall(r, 'n', [], CREAM, o); this.wall(r, 's', [], CREAM, o); this.ceil(r); this.light(2.5, 0, 0.3, 0.3, 2.79); this.wall0(0, 5, -1.4, 1.4, 2.8, 3);
     this.w.quad([OX - 0.3, 0, OZ + 0.85], [OX - 0.3, 0, OZ - 0.85], [OX - 0.3, 2.6, OZ - 0.85], [OX - 0.3, 2.6, OZ + 0.85], 0, WHITE); this.leaf(0.02, -0.86, Math.PI / 2 - 0.12, 0.84, 2.55, C('#4a2c18')); this.leaf(0.02, 0.86, Math.PI / 2 + 0.35, 0.84, 2.55, C('#4a2c18'));
+    // dicke Außenwände bis unter den Dachboden: weder Möbel noch Sprünge bringen die Katze hinaus; Fensternischen bleiben frei
+    for (const s of [-1, 1]) { this.wall0(-1, 5, s * 2.9 - 1.5, s * 2.9 + 1.5, 0, 8.8); this.wall0(4, 13, s * 3.9 - 1.5, s * 3.9 + 1.5, 0, 8.8); this.wall0(10.6, 13, s * 1.6 - 0.85, s * 1.6 + 0.85, 0, 8.8); } this.wall0(2, 5, -3, 3, 2.8, 8.8); this.wall0(10.88, 13, -1, 1, 0, 8.8); for (const [y0, y1] of [[0, 1.95], [3.7, 4.95], [6.7, 8.8]]) this.wall0(10.6, 13, -1, 1, y0, y1);
     this.wall0(-1.1, -0.8, -1.2, 1.2, 0, 3); for (const s of [-1, 1]) this.wall0(-1.1, -0.1, s * 1.05 - 0.15, s * 1.05 + 0.15, 0, 3); // hinter der Tür ist Schluss
     this.b(0.75, 0, 0.6, 1.1, 0, 0.018, L.plain, C('#4f4638'), 0, false); // Fußmatte
     // Postkästen, schwarzes Brett, Schirmständer, Schalter
@@ -105,7 +107,7 @@ export class House extends Nook {
       for (let v = -half + 0.5; v < half; v += 0.98) if (!holes.some((h) => v > h[0] - 0.09 && v < h[1] + 0.09)) this.T(p(v, 0, -0.06), p(v, top(v), -0.06), 0.085, 0.085, 4, L.wood, beam);
       // Hindernis in Stufen, damit die Kamera und die Katze unter der Schräge bleiben
       for (let k = 0; k < 12; k++) { const d = k * 0.5, A = p(-half, d), B = p(half, d + 0.5), h = d + 0.25, y = Y + KN + m * d; void h; this.wall0(Math.min(A[0], B[0]), Math.max(A[0], B[0]), Math.min(A[2], B[2]), Math.max(A[2], B[2]), y + 0.12, Y + 6); }
-      { const A = p(-half, -0.3), B = p(half, 0); this.wall0(Math.min(A[0], B[0]), Math.max(A[0], B[0]), Math.min(A[2], B[2]), Math.max(A[2], B[2]), Y, Y + 6); }
+      { const A = p(-half - 2, -2), B = p(half + 2, 0); this.wall0(Math.min(A[0], B[0]), Math.max(A[0], B[0]), Math.min(A[2], B[2]), Math.max(A[2], B[2]), Y, Y + 6); }
     }
     this.out(2); // Grate, Pfosten, Pfetten, Zangen
     for (const x of [0.2, 13.8]) for (const z of [-7.2, 7.2]) this.T([x, Y + KN - 0.06, z], [7, Y + KN + 6.8 * m - 0.06, Math.sign(z) * 0.4], 0.11, 0.11, 4, L.wood, beam); this.T([7, Y + KN + 6.8 * m - 0.1, -0.5], [7, Y + KN + 6.8 * m - 0.1, 0.5], 0.12, 0.12, 4, L.wood, beam);
