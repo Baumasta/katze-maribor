@@ -22,17 +22,33 @@ export function leafTexture(kind: number) {
 }
 /** Laub zwischen Kamera und Katze gerastert ausblenden: uE[12] = Katze, Stärke */
 const SEE = `{ vec3 wp=eP(), cp=uE[12].xyz-cameraPosition; float t=clamp(dot(wp-cameraPosition,cp)/max(dot(cp,cp),.01),0.,1.), q=distance(wp,cameraPosition+cp*t), hide=max(1.-smoothstep(.35,.95,q)*1.,1.-smoothstep(.5,1.5,distance(wp,cameraPosition)))*uE[12].w; ivec2 b=ivec2(gl_FragCoord.xy)&3; float d=float((b.x*5+b.y*7+((b.x^b.y)&1)*8)&15)/16.+.03; if(hide*.97>d) discard; }`;
-export function leafMat(map: THREE.Texture) {
+/** Jahreszeiten im Laub: KIND 2 = blüht nur im Frühling, 4 = Hecke (bleibt fast grün); Herbstton je Baum, je Büschel leicht verschieden */
+const YEAR = `
+{ float L=dot(diffuseColor.rgb,vec3(.3,.6,.1)); vec4 yr=uE[14];
+ #if KIND == 2
+  diffuseColor.rgb=mix(vec3(.50,.66,.20)*L*(.8+.4*eN(vMapUv*23.)),diffuseColor.rgb,yr.x); L=dot(diffuseColor.rgb,vec3(.3,.6,.1));
+ #else
+  diffuseColor.rgb*=1.+yr.x*vec3(.06,.10,-.12);
+ #endif
+ if(yr.y>.01){ float q=fract(vTone*5.37), n=eN(vMapUv*11.+vTone*40.); vec3 g=vec3(1.75,1.02,.16), o=vec3(2.05,.70,.13), d=vec3(1.75,.38,.14), b=vec3(1.05,1.1,.34), c=q<.42?mix(g,b,.35*smoothstep(.45,.8,n)):q<.72?mix(o,g,.55*n):q<.86?mix(d,o,.6*n):mix(b,g,.8*n);
+ #if KIND == 4
+  c=mix(b,o,.4*n);
+  diffuseColor.rgb=mix(diffuseColor.rgb,c*L,yr.y*.45);
+ #else
+  diffuseColor.rgb=mix(diffuseColor.rgb,c*L*1.12,yr.y*(.80+.2*n));
+ #endif
+ } }`;
+export function leafMat(map: THREE.Texture, kind = 0) {
   const m = new THREE.MeshLambertMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true, emissive: '#5a6a38', emissiveIntensity: 0.22 });
-  const sway = (s: any) => { s.uniforms.uT = wind; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT; varying float vTone;').replace('#include <begin_vertex>', `#include <begin_vertex>
+  m.defines = { KIND: kind }; const sway = (s: any) => { s.uniforms.uT = wind; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT; varying float vTone;').replace('#include <begin_vertex>', `#include <begin_vertex>
     vTone=.5;
     #ifdef USE_INSTANCING
     vTone=fract(instanceMatrix[3].x*.731+instanceMatrix[3].z*.417); float gust=.6+.9*smoothstep(-.2,1.,sin(uT*.33+instanceMatrix[3].x*.045+instanceMatrix[3].z*.03));
     float sw = instanceMatrix[3].x*.7+instanceMatrix[3].z; float a = max(position.y-2.,0.); transformed.x += gust*(sin(uT*1.1+sw+position.y*.5)*.014*a + sin(uT*3.3+position.x*3.+position.z*2.)*.02); transformed.z += gust*cos(uT*.9+sw)*.011*a; transformed.y += gust*sin(uT*2.7+position.x*2.+position.z*3.)*.012;
     #endif`); };
-  m.onBeforeCompile = (s) => { sway(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTone;').replace('#include <alphatest_fragment>', 'if(uE[0].z>.01){ vec3 wq=eP(); diffuseColor.a-=uE[0].z*.75*smoothstep(.42,.6,eN(wq.xz*1.9+wq.y*vec2(1.3,1.7))); } vec2 mx=dFdx(vMapUv*512.),my=dFdy(vMapUv*512.); diffuseColor.a*=1.+.38*max(0.,.5*log2(max(dot(mx,mx),dot(my,my))));\n#include <alphatest_fragment>').replace('#include <map_fragment>', SEE + '\n#include <map_fragment>').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal; { vec2 q=vMapUv*9.; normal=normalize(normal+.55*vec3(eN(q)-.5,eN(q+31.)-.5,0.)); if(uE[0].z>.01){ float l=dot(diffuseColor.rgb,vec3(.3,.6,.1)), f=smoothstep(.3,.62,eN(q*1.7+3.)+.12*vNormal.y)*uE[0].z; diffuseColor.rgb=mix(diffuseColor.rgb,l*vec3(1.25,1.02,.78),uE[0].z*.85); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.88)*(.45+.55*min(1.,vColor.r*1.3)),f*.8); totalEmissiveRadiance*=1.-.75*uE[0].z; } }').replace('#include <opaque_fragment>', `outgoingLight+=diffuseColor.rgb*vec3(1.,1.05,.35)*.05*uE[3].y*(1.-uE[0].x);
+  m.onBeforeCompile = (s) => { sway(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTone;').replace('#include <alphatest_fragment>', 'float bare=max(uE[0].z,max(uE[14].z*(KIND==4?.25:.9),uE[14].y*(KIND==4?0.:.30))); if(bare>.01){ vec3 wq=eP(); diffuseColor.a-=bare*.75*smoothstep(.42,.6,eN(wq.xz*1.9+wq.y*vec2(1.3,1.7))); } vec2 mx=dFdx(vMapUv*512.),my=dFdy(vMapUv*512.); diffuseColor.a*=1.+.38*max(0.,.5*log2(max(dot(mx,mx),dot(my,my))));\n#include <alphatest_fragment>').replace('#include <map_fragment>', SEE + '\n#include <map_fragment>\n' + YEAR).replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal; { vec2 q=vMapUv*9.; normal=normalize(normal+.55*vec3(eN(q)-.5,eN(q+31.)-.5,0.)); float dry=max(uE[0].z,uE[14].z*(KIND==4?.3:.9)); if(dry>.01){ float l=dot(diffuseColor.rgb,vec3(.3,.6,.1)), f=smoothstep(.3,.62,eN(q*1.7+3.)+.12*vNormal.y)*uE[0].z; diffuseColor.rgb=mix(diffuseColor.rgb,l*vec3(1.25,1.02,.78),dry*.85); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.88)*(.45+.55*min(1.,vColor.r*1.3)),f*.8); totalEmissiveRadiance*=1.-.75*dry; } }').replace('#include <opaque_fragment>', `outgoingLight+=diffuseColor.rgb*vec3(1.,1.05,.35)*.05*uE[3].y*(1.-uE[0].x);
       #if NUM_DIR_LIGHTS > 0
-      { float bk=max(dot(normalize(vViewPosition),-directionalLights[0].direction),0.), th=smoothstep(.36,.95,vColor.r); outgoingLight+=diffuseColor.rgb*diffuseColor.rgb*directionalLights[0].color*(diffuseColor.r>diffuseColor.g?vec3(1.,.95,1.05):vec3(1.35,1.5,.42))*th*(.05+.42*bk*bk*bk)*(1.-uE[0].z*.8); if(diffuseColor.r<diffuseColor.g) outgoingLight*=mix(vec3(.93,.97,1.06),vec3(1.1,1.03,.86),vTone); outgoingLight*=(.9+.2*fract(vTone*7.3)); } // Licht scheint durch die Blätter, jeder Baum hat seinen eigenen Ton
+      { float bk=max(dot(normalize(vViewPosition),-directionalLights[0].direction),0.), th=smoothstep(.36,.95,vColor.r); outgoingLight+=diffuseColor.rgb*diffuseColor.rgb*directionalLights[0].color*(uE[14].y>.5?vec3(1.5,1.1,.35):diffuseColor.r>diffuseColor.g?vec3(1.,.95,1.05):vec3(1.35,1.5,.42))*th*(.05+.42*bk*bk*bk)*(1.-max(uE[0].z,uE[14].z*.9)*.8); if(diffuseColor.r<diffuseColor.g) outgoingLight*=mix(vec3(.93,.97,1.06),vec3(1.1,1.03,.86),vTone); outgoingLight*=(.9+.2*fract(vTone*7.3)); } // Licht scheint durch die Blätter, jeder Baum hat seinen eigenen Ton
       #endif
 #include <opaque_fragment>`); };
   const d = new THREE.MeshDepthMaterial({ map, alphaTest: 0.42 }); d.onBeforeCompile = sway;
@@ -72,7 +88,7 @@ export function treeKit(mat: THREE.Material): Kit {
       for (let i = 0; i < 4; i++) { const w = (i / 4) * 6.28 + r() * 0.7; grow(top, new THREE.Vector3(Math.cos(w) * (k === 1 ? 0.45 : 0.8), 1, Math.sin(w) * (k === 1 ? 0.45 : 0.8)).normalize(), s.len, s.r0 * 0.6, s.lv - 1); } grow(top, new THREE.Vector3(0.05, 1, 0).normalize(), s.len * 1.15, s.r0 * 0.65, s.lv - 1);
       }
       let mx = -1e9, mn = 1e9; for (const t of tips) { mx = Math.max(mx, t[1]); mn = Math.min(mn, t[1]); } const cen: V3 = [0, (mx + mn) / 2, 0];
-      const lm = leafMat(leafTexture(k === 0 && variant ? 3 : k)), hi = crown(tips, cen, s.cards, s.size, r), few = tips.filter((_, i) => i % (k ? 3 : 4) === 0), lo = crown(few, cen, 2, s.size * 2.1, r), far = crown(tips.filter((_, i) => i % (k ? 7 : 11) === 0), cen, 1, s.size * 3.3, r), gf = new Geo(); gf.tube([0, -0.1, 0], [0, s.h * (k ? 1.5 : 2.2), 0], s.r0 * 1.2, s.r0 * 0.6, 3, L.bark, bark);
+      const lm = leafMat(leafTexture(k === 0 && variant ? 3 : k), k), hi = crown(tips, cen, s.cards, s.size, r), few = tips.filter((_, i) => i % (k ? 3 : 4) === 0), lo = crown(few, cen, 2, s.size * 2.1, r), far = crown(tips.filter((_, i) => i % (k ? 7 : 11) === 0), cen, 1, s.size * 3.3, r), gf = new Geo(); gf.tube([0, -0.1, 0], [0, s.h * (k ? 1.5 : 2.2), 0], s.r0 * 1.2, s.r0 * 0.6, 3, L.bark, bark);
       fields[k].push(new Field([{ geo: g.build(), mat, max: 48 }, { geo: hi, mat: lm.m, max: 48, depth: lm.d }, { geo: gl.build(), mat, max: 110, cast: false }, { geo: lo, mat: lm.m, max: 110, cast: false }, { geo: gf.build(), mat, max: 340, cast: false }, { geo: far, mat: lm.m, max: 340, cast: false }], 7.5, 5));
     }
   });

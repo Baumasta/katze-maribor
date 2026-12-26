@@ -29,7 +29,7 @@ import { Field, Kit } from './field';
 const files = import.meta.glob('../data/tiles/*.json') as Record<string, () => Promise<{ default: any }>>;
 const LISTS = ['buildings', 'trees', 'cars', 'props', 'walls', 'gates', 'plants', 'bridges', 'stairs', 'pitches', 'pav', 'fountains', 'jets', 'dash', 'shops', 'bits'];
 const NEAR = [250, 310, 360, 420], SLACK = 90, SHOW = [30, 45, 50, 70]; // m je Grafikstufe: laden; erst SLACK weiter weg wieder freigeben
-interface Tile { key: string; i: number; j: number; load: () => Promise<any>; state: 0 | 1 | 2 | 3; job?: Promise<void>; data?: any; gen?: Generator; objs: THREE.Object3D[]; /** Feinnetz: 0 keines, 1 bestellt, 2 fertig */ fineAt?: number; src?: any; fine?: THREE.Object3D; /** Kontaktschatten */ foot?: THREE.Object3D; /** für Spielereien: Tische, Marktstände [x, z, Winkel], geparkte Autos */ near?: { tables: number[][]; stalls: number[][]; cars: number[][] } }
+interface Tile { key: string; i: number; j: number; load: () => Promise<any>; state: 0 | 1 | 2 | 3; job?: Promise<void>; data?: any; gen?: Generator; objs: THREE.Object3D[]; /** Feinnetz: 0 keines, 1 bestellt, 2 fertig */ fineAt?: number; src?: any; fine?: THREE.Object3D; /** Kontaktschatten */ foot?: THREE.Object3D; /** für Spielereien: Tische, Marktstände [x, z, Winkel], geparkte Autos */ near?: { tables: number[][]; stalls: number[][]; cars: number[][]; trees: number[][] } }
 
 /** Stadt aus Kacheln: Laden im Hintergrund, Aufbau in kleinen Häppchen je Bild, Freigabe in der Ferne */
 export class City {
@@ -71,7 +71,7 @@ export class City {
   private fgen?: { t: Tile; g: Generator }; private fq = 2;
   private polish(until: number) { const f = this.fgen!; while (performance.now() < until) if (f.g.next().done) { f.t.fineAt = 2; f.t.src = undefined; this.fgen = undefined; return; } }
   private source(t: Tile) { t.fineAt = 1; return t.load().then((d) => { if (t.fineAt === 1 && t.state === 3) t.src = structuredClone(d.default); }, () => { t.fineAt = 0; }); }
-  private done(t: Tile) { t.state = 3; t.gen = undefined; { const f = (a: any[], re: RegExp) => a.filter((p) => re.test(p[0])).map((p) => [p[1] / 100, p[2] / 100, p[3]]), P = [...t.data.props, ...t.data.bits]; t.near = { tables: f(P, /^cafe/), stalls: f(P, /^stall/), cars: t.data.cars.map((c: number[]) => [c[0] / 100, c[1] / 100, c[2]]) }; } if (!this.keep) t.data = undefined; this.grass.refresh(); }
+  private done(t: Tile) { t.state = 3; t.gen = undefined; { const f = (a: any[], re: RegExp) => a.filter((p) => re.test(p[0])).map((p) => [p[1] / 100, p[2] / 100, p[3]]), P = [...t.data.props, ...t.data.bits]; t.near = { tables: f(P, /^cafe/), stalls: f(P, /^stall/), cars: t.data.cars.map((c: number[]) => [c[0] / 100, c[1] / 100, c[2]]), trees: t.data.trees }; } if (!this.keep) t.data = undefined; this.grass.refresh(); }
   private run(t: Tile, until: number) { this.col.owner = t.key; this.col.flat = true; try { this.work(t, until); } finally { this.col.flat = false; } }
   private work(t: Tile, until: number) { t.gen ??= this.build(t); while (performance.now() < until) { const r = t.gen.next(); if (r.done) { this.done(t); return; } if (r.value === 'bild' && until < Infinity) return; } }
   private fetch(t: Tile) { t.state = 1; this.wait++; return (t.job = t.load().then((d) => { t.data = structuredClone(d.default); t.state = 2; }, () => { t.state = 0; }).finally(() => { this.wait--; })); }

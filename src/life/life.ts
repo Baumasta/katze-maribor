@@ -1,4 +1,6 @@
 import { COLD, Swarm } from './swarm';
+import { season } from '../world/season';
+import { Piles } from './piles';
 import * as THREE from 'three';
 import type { City } from '../world/city';
 import type { Cat } from '../cat/cat';
@@ -19,9 +21,9 @@ const COUNT = [[9, 5, 1, 2, 8], [18, 9, 1, 4, 15], [30, 13, 2, 6, 25], [36, 15, 
 const PETS = [[1, 1], [2, 2], [3, 3], [4, 3]];
 /** Alles, was sich außer der Katze bewegt; simuliert nur in ihrem Umkreis */
 export class Life {
-  fx = new Fx(); mice: Mice; toys: Toys; env: Env = { night: 0, rain: 0, snow: 0 }; group = new THREE.Group(); ponds: PondLife[]; traffic: Traffic; people: People; doves: Doves; pupils: Pupils; hour = 13; uC = COLD; river: RiverLife | null = null; cats: Strays; town: Town; /** Tierlaute und Begrüßung, von main.ts belegt */ sound = (_k: 'meow' | 'chirrup' | 'bark', _x: number, _z: number, _p: number) => {}; hello = (_name: string) => {}; private lx = 0; private lz = 0;
+  fx = new Fx(); piles!: Piles; mice: Mice; toys: Toys; env: Env = { night: 0, rain: 0, snow: 0 }; group = new THREE.Group(); ponds: PondLife[]; traffic: Traffic; people: People; doves: Doves; pupils: Pupils; hour = 13; uC = COLD; river: RiverLife | null = null; cats: Strays; town: Town; /** Tierlaute und Begrüßung, von main.ts belegt */ sound = (_k: 'meow' | 'chirrup' | 'bark', _x: number, _z: number, _p: number) => {}; hello = (_name: string) => {}; private lx = 0; private lz = 0;
   constructor(private city: City, private cam: THREE.PerspectiveCamera) {
-    this.mice = new Mice(city, this.fx); this.toys = new Toys(city, this.fx); this.group.add(this.toys.group, this.mice.group, this.fx.points); this.cats = new Strays(city.col, (k, x, z, p) => this.sound(k, x, z, p), (n) => this.hello(n)); this.ponds = city.col.ponds.map((p) => new PondLife(p, city.spray)); const net = city.base.net; this.traffic = new Traffic(net, city.base.box, city.mat, city.col); this.people = new People(net, city.col); this.doves = new Doves(net, city.col); this.pupils = new Pupils(city.col, this.people); this.group.add(this.pupils.group); this.town = new Town(city, this.people); this.group.add(this.town.group); const rv = city.col.ponds.find((p) => p.y < -5); if (rv) { this.river = new RiverLife(rv, city.col, city.mat); this.group.add(this.river.group); } this.group.add(...this.ponds.map((p) => p.group), this.traffic.group, this.people.group, this.doves.sw.mesh, this.cats.group); this.people.woof = (x, z, s) => this.sound('bark', x, z, s);
+    this.mice = new Mice(city, this.fx); this.toys = new Toys(city, this.fx); this.piles = new Piles(city, this.toys); this.group.add(this.piles.group, this.toys.group, this.mice.group, this.fx.points); this.cats = new Strays(city.col, (k, x, z, p) => this.sound(k, x, z, p), (n) => this.hello(n)); this.ponds = city.col.ponds.map((p) => new PondLife(p, city.spray)); const net = city.base.net; this.traffic = new Traffic(net, city.base.box, city.mat, city.col); this.people = new People(net, city.col); this.doves = new Doves(net, city.col); this.pupils = new Pupils(city.col, this.people); this.group.add(this.pupils.group); this.town = new Town(city, this.people); this.group.add(this.town.group); const rv = city.col.ponds.find((p) => p.y < -5); if (rv) { this.river = new RiverLife(rv, city.col, city.mat); this.group.add(this.river.group); } this.group.add(...this.ponds.map((p) => p.group), this.traffic.group, this.people.group, this.doves.sw.mesh, this.cats.group); this.people.woof = (x, z, s) => this.sound('bark', x, z, s);
   }
   private kidsAt(cat: Cat) { for (const m of this.pupils.kids) if (Math.hypot(m.x - cat.x, m.z - cat.z) < 3) this.city.col.moving(m.x, m.z, 0.12, 0.12, m.yaw, m.y - CURB, m.y + 2, 3); }
   private stroke(dt: number, cat: Cat) { const P = this.people, A = cat.actor; P.calm = cat.v < 0.05 && cat.mode === 'ground' && !cat.aloft && !cat.nest && cat.swim < 0.1 && !cat.sneaking && !this.mice.held && (!A.k || A.k === 'pet' || A.k === 'groom' || A.k === 'tFive' || A.k === 'tPaw') && cat.y < this.city.col.ground(cat.x, cat.z) + 0.1 ? P.calm + dt : 0; const on = !!P.hand && P.calm > 0; if (on && A.k !== 'pet' && !A.lock) cat.act('pet'); if (!on && A.k === 'pet') A.start(null); cat.purr = on; if (on) { this.toys.find('pet'); if ((this.beat -= dt) < 0) { this.beat = 0.38; this.fx.emit('heart', cat.x + (Math.random() - 0.5) * 0.25, cat.vis + 0.34, cat.z + (Math.random() - 0.5) * 0.25, { c: [0.93, 0.25, 0.36], s: 0.075, T: 1.5, v: [(Math.random() - 0.5) * 0.12, 0.24, (Math.random() - 0.5) * 0.12] }); } } }
@@ -33,7 +35,7 @@ export class Life {
   setInside(on: boolean, holes: [number, number, number, boolean][] | null = null, guests: Seat[] | null = null) { this.inside = on; this.guests = on ? guests : null; for (const g of this.group.children) if (g !== this.toys.group && g !== this.mice.group && g !== this.fx.points && (g !== this.pupils.group || guests) && (g !== this.people.group || !guests)) g.visible = !on; if (guests || !on) { this.people.men.length = 0; this.people.seats = []; this.people.warm = true; } this.pupils.setInside(on && !guests); this.mice.clear(); this.mice.fixed = on ? holes : null; this.toys.setInside(on); }
   /** Andrang je nach Tageszeit und Wetter */ crowd = 1;
   update(dt: number, cat: Cat, q: number) {
-    COLD.value = this.guests ? 0 : this.env.snow > 0.12 || [11, 0, 1].includes(new Date().getMonth()) ? 1 : 0; Swarm.eye.x = cat.x; Swarm.eye.z = cat.z; Swarm.eye.r = [19, 26, 32, 36][q];
+    COLD.value = this.guests ? 0 : this.env.snow > 0.12 || season.now === 'winter' ? 1 : 0; Swarm.eye.x = cat.x; Swarm.eye.z = cat.z; Swarm.eye.r = [19, 26, 32, 36][q];
     this.cats.sunny = this.env.night < 0.25 && this.env.rain < 0.1 && this.env.snow < 0.1;
     this.attend(dt, cat);
     if (this.inside) { this.city.col.dyn.length = 0; this.people.hand = null; if (this.guests) { this.people.seats = this.guests; this.people.fine = q > 0; this.people.most = 6; this.people.nah = 12; this.people.update(dt, cat, this.cam, 0, 0, []); for (const m of this.people.men) if (Math.hypot(m.x - cat.x, m.z - cat.z) < 3) this.city.col.moving(m.x, m.z, 0.15, 0.15, m.yaw, m.y - 0.12, m.y + (m.up ? 1.7 : 1.1), 3); } else { this.pupils.update(dt, cat, 10, 0, 0, [5, 7, 9, 10][q]); this.kidsAt(cat); } this.stroke(dt, cat); this.lx = cat.x; this.lz = cat.z; this.mice.update(dt, cat, q); this.fx.update(dt); this.toys.update(dt, cat, q, this.env, 0); return; }
@@ -45,6 +47,6 @@ export class Life {
     for (const d of this.people.dogs.list) if (Math.hypot(d.x - cat.x, d.z - cat.z) < 3) col.moving(d.x, d.z, 0.11 * d.s, 0.3 * d.s, d.yaw, d.y - CURB, d.y + 2, 3);
     for (const m of this.people.men) if (!m.sit && Math.hypot(m.x - cat.x, m.z - cat.z) < 3) col.moving(m.x, m.z, 0.15, 0.15, m.yaw, m.y - CURB, m.y + 2.6, 3);
     this.kidsAt(cat);
-    this.stroke(dt, cat); this.toys.update(dt, cat, q, this.env, 0);
+    this.stroke(dt, cat); this.toys.update(dt, cat, q, this.env, 0); this.piles.update(dt, cat, this.env.snow > 0.4);
   }
 }

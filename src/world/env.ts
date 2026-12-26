@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 /** Gemeinsame Umgebungswerte für ALLE Materialien: E[0] = Nacht, Nässe, Schnee, Regen; E[1] = Himmel oben; E[2] = Himmel am Horizont;
- *  E[3] = Nebeldichte, Helligkeit, Zeit, Zahl der Lampen; E[4..11] = nächste Lampen (Weltlage, Stärke); E[12] = Lage der Katze, Laubdurchblick; E[13] = Richtung zur Sonne, Dämmerung (0..1). Ein flaches Feld, weil three.js Vektoren je Material kopieren würde. */
-export const E = new Float32Array(56); E[12] = 0.0021; E[13] = 1;
+ *  E[3] = Nebeldichte, Helligkeit, Zeit, Zahl der Lampen; E[4..11] = nächste Lampen (Weltlage, Stärke); E[12] = Lage der Katze, Laubdurchblick; E[13] = Richtung zur Sonne, Dämmerung (0..1); E[14] = Frühling, Herbst, Winter (season.ts). Ein flaches Feld, weil three.js Vektoren je Material kopieren würde. */
+export const E = new Float32Array(60); E[12] = 0.0021; E[13] = 1;
 export const setE = (i: number, x: number, y: number, z: number, w: number) => { E[i * 4] = x; E[i * 4 + 1] = y; E[i * 4 + 2] = z; E[i * 4 + 3] = w; };
 export const uE = { value: E };
 export const NLAMP = 8, GLOW = 100; // Texturebene + GLOW = leuchtet bei Nacht
-const S = THREE.ShaderChunk as Record<string, string>, V = 'uniform vec4 uE[14];\n';
+const S = THREE.ShaderChunk as Record<string, string>, V = 'uniform vec4 uE[15];\n';
 S.common = V + S.common;
 // Weltlage und Weltnormale aus den Blickwerten; so braucht kein Material eigene Zusatzdaten
 S.lights_lambert_pars_fragment += `
