@@ -2,7 +2,7 @@
 
 Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am Spiel selbst ist nichts geändert, dieser Bericht ist die einzige neue Datei.
 
-**In Arbeit:** Der Bericht wird nach jedem Prüfbereich ergänzt. Bisher fertig: Bereich 1 (Fehler, die ein Spieler merkt), Bereich 2 (Bild aus Katzenhöhe) und Bereich 3 (Tempo).
+**In Arbeit:** Der Bericht wird nach jedem Prüfbereich ergänzt. Bisher fertig: Bereich 1 (Fehler, die ein Spieler merkt), Bereich 2 (Bild aus Katzenhöhe), Bereich 3 (Tempo) und Bereich 4 (Bedienung).
 
 **So wurde geprüft:** im Browser Chromium mit nachgebildeter Grafikkarte (Software-Rendering), dazu alle vorhandenen Prüfskripte und eigene Tests mit echten Klicks. Ein echtes Handy stand nicht zur Verfügung. Jeder Punkt mit der Art „Fehler“ ist selbst nachgestellt. Vermutungen stehen getrennt weiter unten.
 
@@ -17,25 +17,32 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 | 3 | „Verstecken“ in einem Gebäude gestartet: Spiel verschwindet ohne Meldung | Spielfehler | Fehler | klein | ja |
 | 4 | Kein Internet beim Nachladen: grüne Wiese statt Stadt, kein Hinweis | Spielfehler | Fehler | klein | ja |
 | 5 | Hinterbeine der Katze springen beim Hinsetzen und Schleichen seitlich heraus | Bild | Fehler | klein | ja |
-| 6 | Unnötige Rechenarbeit in jedem Bild, mit einer Zeile behoben | Tempo | Verbesserung | klein | ja |
-| 7 | Geschichtentext schließt nach 14 Sekunden und kommt nie wieder | Spielfehler | Verbesserung | klein | ja |
-| 8 | Sehr langsame Geräte: Automatik schaltet nie herunter | Tempo | Fehler | klein | ja |
-| 9 | Auf „Niedrig“ haben geparkte Autos hinten ein Loch | Bild | Fehler | klein | ja |
-| 10 | Kurze Meldungen überschreiben einander | Spielfehler | Fehler | klein | ja |
-| 11 | Hügel hinter der Drau leuchten nachts mit hellen Flecken | Bild | Fehler | klein | ja |
-| 12 | Winter wirkt nicht wie Winter: grünes Schilf, grüner Teich, cremeweißes Laub | Bild | Verbesserung | klein bis mittel | ja (Farbtöne kurz zeigen) |
-| 13 | Blattbüschel schweben frei neben den Bäumen | Bild | Fehler | klein | ja |
-| 14 | Es regnet unter Dächern und Brücken | Bild | Fehler | klein | ja |
-| 15 | Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist | Bild | Verbesserung | klein | ja |
-| 16 | Start auf schwachen Handys: lange Rechenzeit ohne sichtbaren Fortschritt | Tempo | Verbesserung | mittel | ja |
-| 17 | Spiegelung in der Drau mit harten senkrechten Kanten | Bild | Verbesserung | klein | ja |
-| 18 | Wettlauf mit Stadtkatzen ist selten zu gewinnen | Spielfehler | Geschmackssache | klein | nein |
-| 19 | Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante | Bild | Verbesserung | mittel | ja |
-| 20 | Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar | Bild | Verbesserung | klein bis mittel | ja |
-| 21 | Keine Obergrenze bei 60 Bildern je Sekunde | Tempo | Geschmackssache | klein | nein |
-| 22 | Kleine Unstimmigkeiten bei Figuren und Aussicht | Bild | Verbesserung | klein | ja |
-| 23 | „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen | Bild | Verbesserung | klein | ja |
-| 24 | App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen | Tempo | Verbesserung | klein | ja |
+| 6 | Einführung: Hinweis verdeckt genau den Knopf, den man drücken soll | Bedienung | Fehler | klein | ja |
+| 7 | Unnötige Rechenarbeit in jedem Bild, mit einer Zeile behoben | Tempo | Verbesserung | klein | ja |
+| 8 | Geschichtentext schließt nach 14 Sekunden und kommt nie wieder | Spielfehler | Verbesserung | klein | ja |
+| 9 | Sehr langsame Geräte: Automatik schaltet nie herunter | Tempo | Fehler | klein | ja |
+| 10 | Zurück-Taste verlässt sofort das ganze Spiel | Bedienung | Verbesserung | klein bis mittel | ja |
+| 11 | Erstes Betreten von Nr. 24 und Kaffeehaus: 43 neue Shader hinter schwarzem Bild | Tempo | Verbesserung | klein bis mittel | ja |
+| 12 | Auf „Niedrig“ haben geparkte Autos hinten ein Loch | Bild | Fehler | klein | ja |
+| 13 | Kurze Meldungen überschreiben einander | Spielfehler | Fehler | klein | ja |
+| 14 | Hügel hinter der Drau leuchten nachts mit hellen Flecken | Bild | Fehler | klein | ja |
+| 15 | Winter wirkt nicht wie Winter: grünes Schilf, grüner Teich, cremeweißes Laub | Bild | Verbesserung | klein bis mittel | ja (Farbtöne kurz zeigen) |
+| 16 | Hochformat auf kleineren Handys: grüne Taste verdeckt die Katze | Bedienung | Verbesserung | klein | ja |
+| 17 | Blattbüschel schweben frei neben den Bäumen | Bild | Fehler | klein | ja |
+| 18 | Weiße Schrift auf den Tasten bei Schnee und Sonne schwach lesbar | Bedienung | Verbesserung | klein | nein |
+| 19 | Es regnet unter Dächern und Brücken | Bild | Fehler | klein | ja |
+| 20 | Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist | Bild | Verbesserung | klein | ja |
+| 21 | Start auf schwachen Handys: lange Rechenzeit ohne sichtbaren Fortschritt | Tempo | Verbesserung | mittel | ja |
+| 22 | „Hinausschauen“ passt nicht auf die Taste | Bedienung | Fehler | klein | ja |
+| 23 | Spiegelung in der Drau mit harten senkrechten Kanten | Bild | Verbesserung | klein | ja |
+| 24 | Wettlauf mit Stadtkatzen ist selten zu gewinnen | Spielfehler | Geschmackssache | klein | nein |
+| 25 | Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante | Bild | Verbesserung | mittel | ja |
+| 26 | Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar | Bild | Verbesserung | klein bis mittel | ja |
+| 27 | Keine Obergrenze bei 60 Bildern je Sekunde | Tempo | Geschmackssache | klein | nein |
+| 28 | Kleine Unstimmigkeiten bei Figuren und Aussicht | Bild | Verbesserung | klein | ja |
+| 29 | „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen | Bild | Verbesserung | klein | ja |
+| 30 | Schrift im Trickrad sehr klein | Bedienung | Verbesserung | klein | ja |
+| 31 | App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen | Tempo | Verbesserung | klein | ja |
 
 ## Funde im Einzelnen
 
@@ -94,7 +101,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Die Regel gleitend statt schlagartig wirken lassen (Schwellen weich überblenden, größte Seitenneigung von rund 70° auf etwa 25° senken) und beim Sitzen ganz ausblenden. In `pruef-gang` die Knie mitmessen. Bei der Gelegenheit ansehen: Am Beginn von Kratzen, High Five, Klatschen, Wälzen, Rolle und Rückenlage springt der Ellbogen einmal um 9 bis 14 cm.
 - **Aufwand:** klein · **Risiko:** gering bis mittel (danach Sitzen, Schleichen, Hang, Treppe und Landen ansehen) · **Ohne Rückfrage:** ja
 
-### 6. Unnötige Rechenarbeit in jedem Bild, mit einer Zeile behoben
+### 6. Einführung: Hinweis verdeckt genau den Knopf, den man drücken soll
+
+*Bedienung · Fehler*
+
+- **Was:** Im letzten Schritt steht „Bleib neben einer Katze stehen und tippe auf den grünen Knopf“. Auf kleineren Handys im Querformat liegt der Hinweis über diesem Knopf.
+- **Wo:** `#tip` in `src/style.css` (430 px breit, mittig oben, Ebene über den Tasten) gegen `#ui #bAct`. Schritt 5 der Einführung in `src/ui/intro.ts`.
+- **Beleg:** Bild und Messung: Der Knopf ist verdeckt zu 100 % bei 640 × 360, 97 % am iPhone SE, 83 % bei 720 × 360, 63 % am iPhone 14 in Safari mit Leiste (750 × 340), 43 % am Galaxy S24, 30 % bei 800 × 360. Am Pixel 10 Pro ist alles frei, darum fällt es dort nicht auf.
+- **Auswirkung:** Ein neuer Spieler sucht einen Knopf, den er nicht sieht, und tippt auf „Los geht’s“. Das Begrüßen der Katzen, mit dem alle Geschichten beginnen, lernt er so nicht.
+- **Vorschlag:** Bei niedrigen Displays den Hinweis nach links rücken und schmäler machen, sodass rechts 222 px frei bleiben. Das gilt auch für Geschichten und Tafeln, dort ist es weniger schlimm, weil man nur liest. Den Fall in `oberflaeche` prüfen.
+- **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
+
+### 7. Unnötige Rechenarbeit in jedem Bild, mit einer Zeile behoben
 
 *Tempo · Verbesserung*
 
@@ -105,7 +123,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Dem Weltmaterial (und Laub, Fell, Ferngelände) je einen kurzen, eindeutigen `customProgramCacheKey` geben. Als zweiter Schritt die größten Speicherverbraucher entschärfen: `Math.hypot` in Verkehr, Menschen und Kollision durch eine einfache Wurzel ersetzen (rund 200 KB je Bild), Zwischenlisten in `traffic.ts` wiederverwenden (rund 190 bis 250 KB je Bild).
 - **Aufwand:** klein · **Risiko:** gering (Schlüssel müssen je Materialart verschieden sein, sonst greift der falsche Shader) · **Ohne Rückfrage:** ja
 
-### 7. Geschichtentext schließt nach 14 Sekunden und kommt nie wieder
+### 8. Geschichtentext schließt nach 14 Sekunden und kommt nie wieder
 
 *Spielfehler · Verbesserung*
 
@@ -116,7 +134,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Text stehen lassen, bis man ihn schließt oder weiter als 14 m weggeht (diese Regel gibt es schon). Zusätzlich auf der Seite „Geschichte“ statt nur des Ziels auch den letzten Text zeigen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 8. Sehr langsame Geräte: Automatik schaltet nie herunter
+### 9. Sehr langsame Geräte: Automatik schaltet nie herunter
 
 *Tempo · Fehler*
 
@@ -127,7 +145,29 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Lange Bilder nur verwerfen, wenn sie einzeln auftreten. Kommen vier hintereinander, sofort zwei Stufen hinunter. Ohne Speicherangabe am Handy auf „Mittel“ beginnen. Den Fall in `pruef-automatik` aufnehmen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 9. Auf „Niedrig“ haben geparkte Autos hinten ein Loch
+### 10. Zurück-Taste verlässt sofort das ganze Spiel
+
+*Bedienung · Verbesserung*
+
+- **Was:** Wer am Android-Handy im Sammelbuch, in den Einstellungen oder im Fotomodus „Zurück“ drückt oder vom Rand wischt, landet nicht im Menü, sondern ist aus dem Spiel draußen.
+- **Wo:** Überall. Im Code gibt es keine Behandlung (`popstate`, `pushState` kommen nicht vor), die Seiten wechseln nur über `data-page` in `src/main.ts`.
+- **Beleg:** Im Browser nachgestellt: Sammelbuch offen, „Zurück“ → vorige Internetseite. Der Standort bleibt gespeichert, das Spiel muss aber neu geladen werden (siehe Startzeit).
+- **Auswirkung:** „Zurück“ ist am Android-Handy die gewohnte Bewegung, gerade in Untermenüs. Kinder fallen so ständig aus dem Spiel.
+- **Vorschlag:** Beim Öffnen einer Menüseite oder des Fotomodus einen Schritt im Verlauf anlegen; „Zurück“ schließt dann die Seite, im Spiel öffnet es das Menü, im Menü verlässt es wie bisher das Spiel. Im privaten Link (Rahmen) abschalten.
+- **Aufwand:** klein bis mittel · **Risiko:** gering bis mittel (am Pixel als App und im Browser ausprobieren) · **Ohne Rückfrage:** ja
+
+### 11. Erstes Betreten von Nr. 24 und Kaffeehaus: 43 neue Shader hinter schwarzem Bild
+
+*Tempo · Verbesserung*
+
+- **Was:** Beim ersten Hineingehen fotografiert das Spiel die Stadt für den Blick aus den Fenstern. Dafür werden fast alle Shader ein zweites Mal übersetzt, obwohl sich am Bild nichts ändert.
+- **Wo:** `peek()` in `src/world/doors.ts`: Es zeichnet in einen eigenen Bildspeicher. three.js rechnet dort Farbraum und Tonwerte anders und braucht für jedes Material eine zweite Fassung. Haustür Prešernova 24, Kaffeehaus am Hauptplatz.
+- **Beleg:** Gezählt: Haus 43 neue Shader (2,6 Mio. Zeichen Text), Kaffeehaus 33, auf „Niedrig“ 37. Beim zweiten Mal nur 2. Vorhang im Test 7,6 s, beim zweiten Mal 2,7 s. Gegenprobe mit gleicher Farbeinstellung wie am Bildschirm: nur noch 3 neue Shader.
+- **Auswirkung:** Das Bild bleibt beim ersten Mal spürbar länger schwarz. Wie lange am Handy, ist eine Vermutung: Shader sind dort meist der langsamste Teil.
+- **Vorschlag:** Die Aufnahmen mit denselben Farbeinstellungen wie am Bildschirm machen (der ist gerade ohnehin schwarz) und als Textur übernehmen. Oder die zweite Fassung im Hintergrund vorbereiten, wenn die Katze näher als 32 m kommt; dort wird schon jetzt vorgeladen.
+- **Aufwand:** klein bis mittel · **Risiko:** gering bis mittel (Helligkeit der Fensterbilder danach vergleichen) · **Ohne Rückfrage:** ja
+
+### 12. Auf „Niedrig“ haben geparkte Autos hinten ein Loch
 
 *Bild · Fehler*
 
@@ -138,7 +178,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Heckplatte mit denselben Eckpunkten wie der erste Querschnitt schließen. Kostet keine Rechenzeit.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 10. Kurze Meldungen überschreiben einander
+### 13. Kurze Meldungen überschreiben einander
 
 *Spielfehler · Fehler*
 
@@ -149,7 +189,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Meldungen nacheinander zeigen: kleine Warteschlange, höchstens drei, je rund 2 s.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 11. Hügel hinter der Drau leuchten nachts mit hellen Flecken
+### 14. Hügel hinter der Drau leuchten nachts mit hellen Flecken
 
 *Bild · Fehler*
 
@@ -160,7 +200,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Wiesenton mit der Materialfarbe malnehmen (ein Wort im Shader) und den Dunst der Hügel nachts und abends an die Himmelsfarbe hinter ihnen angleichen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 12. Winter wirkt nicht wie Winter: grünes Schilf, grüner Teich, cremeweißes Laub
+### 15. Winter wirkt nicht wie Winter: grünes Schilf, grüner Teich, cremeweißes Laub
 
 *Bild · Verbesserung*
 
@@ -171,7 +211,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Schilf im Winter strohfarben und nur an den Spitzen verschneit, Wasser im Winter dunkelgrau und mit heller Uferspiegelung bei Schnee, Laub im Winter noch weiter ausdünnen und bräunlicher.
 - **Aufwand:** klein bis mittel · **Risiko:** gering · **Ohne Rückfrage:** ja (Farbtöne kurz zeigen)
 
-### 13. Blattbüschel schweben frei neben den Bäumen
+### 16. Hochformat auf kleineren Handys: grüne Taste verdeckt die Katze
+
+*Bedienung · Verbesserung*
+
+- **Was:** Sobald die Katze steht, erscheint die grüne Taste („Putzen“ usw.) genau vor ihr.
+- **Wo:** `#ui #bAct` in `src/style.css` (206 px vom unteren Rand), überall im Hochformat.
+- **Beleg:** Gemessen: 47 % der Katze verdeckt bei 360 × 640, 32 % am iPhone SE, 28 % am iPhone 14 in Safari, 18 % bei 360 × 740. Am Pixel 10 Pro 0 %.
+- **Auswirkung:** Putzen, Wälzen und Begrüßen sieht man kaum, obwohl genau das die netten Momente sind.
+- **Vorschlag:** Bei Höhen unter 760 px im Hochformat die Taste an den rechten Rand über „Miau“ setzen und den Stern nach links rücken.
+- **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
+
+### 17. Blattbüschel schweben frei neben den Bäumen
 
 *Bild · Fehler*
 
@@ -182,7 +233,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Beim Bauen des Modells Karten weglassen oder zum nächsten Zweig rücken, die weder Ast noch Nachbarkarte berühren. Geschieht einmal beim Laden, spart sogar Dreiecke.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 14. Es regnet unter Dächern und Brücken
+### 18. Weiße Schrift auf den Tasten bei Schnee und Sonne schwach lesbar
+
+*Bedienung · Verbesserung*
+
+- **Was:** Die Tasten sind zu 58 % durchsichtig, die Schrift ist mit 12 px klein. Vor Schnee und hellen Mauern verschwimmt sie.
+- **Wo:** `#ui button` in `src/style.css` (Hintergrund `rgba(45,38,30,.42)`).
+- **Beleg:** Im fertigen Bild gemessen: „Kamera“, „Schleichen“ und „Springen“ bei Schnee 3,8 bis 4,3 zu 1, Menütaste in der Sonne 3,4 bis 3,7 zu 1, stellenweise 2,9. Üblich sind mindestens 4,5 zu 1. Gegenprobe mit Deckkraft 0,62: überall mindestens 4,9 zu 1.
+- **Auswirkung:** Draußen in der Sonne und für ältere Augen mühsam.
+- **Vorschlag:** Deckkraft von 0,42 auf 0,6 erhöhen oder der Schrift einen weichen dunklen Schatten geben.
+- **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** nein, Geschmackssache (Tasten fallen etwas mehr auf)
+
+### 19. Es regnet unter Dächern und Brücken
 
 *Bild · Fehler*
 
@@ -193,7 +255,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Einmal je halbe Sekunde prüfen, ob über der Katze etwas ist (`col.above` gibt es schon). Dann Regen nahe der Kamera ausblenden, Nässe nicht steigen lassen und das Fell trocknen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 15. Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist
+### 20. Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist
 
 *Bild · Verbesserung*
 
@@ -204,7 +266,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Körper unter Wasser mit der Tiefe in die Wasserfarbe abdunkeln, ab etwa 15 cm Tiefe kaum noch sichtbar.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 16. Start auf schwachen Handys: lange Rechenzeit ohne sichtbaren Fortschritt
+### 21. Start auf schwachen Handys: lange Rechenzeit ohne sichtbaren Fortschritt
 
 *Tempo · Verbesserung*
 
@@ -215,7 +277,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Fertig gerechnete Katze und Oberflächen nach dem ersten Start im Gerät ablegen und wiederverwenden (mit Kennung der Version). Dazu den vorhandenen Text mit einer Prozentzahl versehen.
 - **Aufwand:** mittel · **Risiko:** mittel (Ablage muss bei jeder neuen Version verfallen) · **Ohne Rückfrage:** ja
 
-### 17. Spiegelung in der Drau mit harten senkrechten Kanten
+### 22. „Hinausschauen“ passt nicht auf die Taste
+
+*Bedienung · Fehler*
+
+- **Was:** Das Wort ist breiter als die runde Taste und steht rechts darüber hinaus.
+- **Wo:** Fensterbank in der Wohnung Nr. 24, Text `hWatch` in `src/i18n.ts`, nur Deutsch.
+- **Beleg:** Bild und Messung: Schrift 90 px, Taste 76 px. `texte` übersieht es, weil die Taste dort leer geprüft wird. Alle anderen 13 Beschriftungen passen in allen drei Sprachen.
+- **Auswirkung:** Sieht nach Fehler aus.
+- **Vorschlag:** „Aus dem Fenster schauen“ auf drei Zeilen oder kurz „Schauen“. Die Prüfung mit allen echten Beschriftungen füttern.
+- **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
+
+### 23. Spiegelung in der Drau mit harten senkrechten Kanten
 
 *Bild · Verbesserung*
 
@@ -226,7 +299,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Gespiegeltes Ufer ab etwa 250 m in die Dunstfarbe überblenden, wie es das echte Ufer im Bild auch tut.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 18. Wettlauf mit Stadtkatzen ist selten zu gewinnen
+### 24. Wettlauf mit Stadtkatzen ist selten zu gewinnen
 
 *Spielfehler · Geschmackssache*
 
@@ -237,7 +310,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Tempo der anderen Katze auf 4,8 bis 5,6 m/s senken, dann sollte ein guter Lauf meist reichen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** nein, Geschmackssache
 
-### 19. Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante
+### 25. Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante
 
 *Bild · Verbesserung*
 
@@ -248,7 +321,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Dunstfarbe am Horizont genau auf die Himmelsfarbe derselben Blickrichtung setzen, auch bei Höhe über dem Tal.
 - **Aufwand:** mittel · **Risiko:** mittel (wirkt auf jedes Bild, Vergleich aller Wetterlagen nötig) · **Ohne Rückfrage:** ja
 
-### 20. Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar
+### 26. Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar
 
 *Bild · Verbesserung*
 
@@ -259,7 +332,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Farbe und Helligkeit je Stein leicht verschieden rechnen, wie es die Putzwolken und Ziegelreihen schon tun, dazu die dunklen Haken im Foto abschwächen.
 - **Aufwand:** klein bis mittel · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 21. Keine Obergrenze bei 60 Bildern je Sekunde
+### 27. Keine Obergrenze bei 60 Bildern je Sekunde
 
 *Tempo · Geschmackssache*
 
@@ -270,7 +343,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Entweder so lassen oder bei 60 deckeln, sobald die Automatik ihre höchste Stufe erreicht hat. Am Pixel eine halbe Stunde mit beidem vergleichen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** nein, Geschmackssache
 
-### 22. Kleine Unstimmigkeiten bei Figuren und Aussicht
+### 28. Kleine Unstimmigkeiten bei Figuren und Aussicht
 
 *Bild · Verbesserung*
 
@@ -281,7 +354,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Beine bei `COLD` als dunkle Strümpfe färben, Schuhe dunkel. Fensterbild im Winter weiß und grau einfärben.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 23. „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen
+### 29. „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen
 
 *Bild · Verbesserung*
 
@@ -292,7 +365,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Rasenfläche mit dem vorhandenen Splittkorn in Grün brechen, wie es beim Asphalt schon gelungen ist, Scheinwerfer als grauen Rand mit hellem Kern malen.
 - **Aufwand:** klein · **Risiko:** gering (Bildzeit auf Niedrig nachmessen) · **Ohne Rückfrage:** ja
 
-### 24. App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen
+### 30. Schrift im Trickrad sehr klein
+
+*Bedienung · Verbesserung*
+
+- **Was:** Die Namen der Tricks sind höchstens 10 px groß, auf kleinen Handys 8 bis 9 px.
+- **Wo:** `#ui #tricks button` in `src/style.css`: `font-size:min(10px,2.55vmin)`.
+- **Beleg:** Bei 360 px Höhe 9,2 px, bei 320 px 8,2 px. „Superzoomies“ und „Buckelhopser“ stehen bis an den Rand.
+- **Auswirkung:** Für Kinder und ältere Spieler kaum lesbar.
+- **Vorschlag:** Schrift auf 11 bis 12 px, dafür das Bild darüber kleiner; lange Namen in zwei Zeilen.
+- **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
+
+### 31. App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen
 
 *Tempo · Verbesserung*
 
@@ -320,16 +404,22 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Innenräume und Adventmarkt:** Stiegenhaus, Dachboden, Wohnung, Café, Schule und Hütten sind liebevoll und sauber eingerichtet.
 - **Fassaden und Dächer:** Fenster mit Räumen und Vorhängen, Rauchfänge, Gauben und Schaufenster halten auch aus der Nähe stand.
 - **Start über das Netz:** Bis zum Startknopf wird nur 1 MB geladen (4,3 s bei 10 Mbit/s, 6,3 s bei 3 Mbit/s), der Rest kommt unauffällig nach.
-- **Keine Ruckler durch neue Shader:** 78 werden vor dem Start übersetzt, im Spiel kam über alle Wetterlagen, Jahreszeiten und Orte nur ein kleiner dazu.
-- **Kein Speicherleck:** Arbeitsspeicher nach neun Runden durch die Stadt gleich hoch (rund 40 MB), ebenso nach neun Besuchen in Haus, Café und Schule. Kein Netz bleibt im Grafikspeicher liegen.
+- **Keine Ruckler durch neue Shader im Freien:** 78 werden vor dem Start übersetzt. Über alle Wetterlagen, Jahreszeiten, Orte und Minispiele kamen nur zwei kleine dazu (Räume: siehe Punkt 11).
+- **Kein Speicherleck:** Arbeitsspeicher nach neun Runden durch die Stadt gleich hoch, nach je neun Besuchen in Haus, Kaffeehaus und Schule höchstens 1,6 MB mehr bei rund 36 MB. Kein Netz bleibt im Grafikspeicher liegen.
 - **Nachladen beim Laufen:** 3 ms Zeitbudget je Bild werden eingehalten, Mitte 4,9 ms Rechenzeit.
 - **Akku:** 15 Bilder je Sekunde im Menü, 30 in Ruhe, sofort 60 beim Antippen (nachgemessen).
 - **Grafikspeicher bleibt maßvoll:** rund 170, 250, 340 und 380 MB auf den vier Stufen (gerechnet, Handygröße).
+- **Reichweite der Daumen:** Alle Tasten rechts liegen höchstens 56 mm von der Ecke entfernt, alle sind mindestens 48 px groß, nichts ragt hinaus (acht Displaygrößen).
+- **Menüseiten:** große Flächen, klare Beschriftung, bleiben auch bei 320 px Breite sauber lesbar. `texte` und `oberflaeche` ohne Fehler.
+- **Zurücksetzen** fragt nach und braucht zwei Tipper.
+- **Fotomodus** passt auch auf 640 × 360 vollständig auf den Bildschirm.
 
 ## Ohne echtes Gerät nicht prüfbar
 
 - **Bilder je Sekunde, Wärme, Akku** am Pixel 10 Pro, an einem einfachen Android-Handy, am iPhone und am Laptop. Hier lief alles in Software, Zeiten taugen nur zum Vergleichen.
 - **Speichergrenze von Safari** am iPhone: wann das Handy die Seite beendet.
+- **Wischen vom linken Rand** am iPhone in Safari: Der linke Daumen liegt genau dort, wo Safari „eine Seite zurück“ auslöst. Ob das beim Laufen passiert, zeigt nur das Gerät (hängt mit Punkt 10 zusammen).
+- **Gefühl der Steuerung:** Druckpunkt, Trefferquote mit echten Daumen, Lesbarkeit in der Sonne.
 
 ## Durchgeführte Prüfungen
 
@@ -348,3 +438,5 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 | 2 | eigene Messungen: Gelenksprünge bei 34 Handlungen und 8 Bewegungen, Löcher in Autos, freie Blattbüschel, Farben von Himmel und Hügeln, Regen unter Dächern | siehe Funde |
 | 3 | `leistung` (4 Stufen), `iphone`, `akku`, `dauer`, `ruckler` (2 Stufen), `stufenwechsel`, `wechsel`, `pruef-automatik` | in den bekannten Grenzen: höchstens 296 Zeichenaufrufe und 1,8 Mio. Dreiecke auf „Sehr hoch“ |
 | 3 | eigene Messungen: Rechenzeit und Speicher je Funktion, Shader im Spiel, Lecksuche (Stadt, Räume, Foto, Netze), Grafikspeicher, Startzeit bei 3 und 10 Mbit/s, Startzeit mit gebremstem Rechenkern, Automatik mit sehr langsamen Geräten, erste Berührung und Klänge | siehe Funde |
+| 4 | `oberflaeche` (auch `reise`), `texte` (132 Ansichten), `sprachen` | keine Auffälligkeit |
+| 4 | eigene Messungen: Lage und Größe aller Tasten auf 8 Displays, Verdeckung auf 12 Displays, Kontrast an 7 Orten, Breite aller Beschriftungen in 3 Sprachen, Zurück-Taste, Bilder von Einführung, Tafel, Tricks, Minispiel, Foto bei 640 × 360 und 360 × 640 | siehe Funde |
