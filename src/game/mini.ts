@@ -82,5 +82,3 @@ export class MiniGames {
   reset = () => {};
   private ringAt() { for (let k = 0; k < 2; k++) { const i = this.step + k, r = this.rings[k], q = this.base[i]; r.visible = !!q && this.step + k > 0; if (!q) continue; const p = this.base[i - 1]; r.position.set(q[0], q[1] + 0.5, q[2]); r.rotation.set(0, Math.atan2(q[0] - p[0], q[2] - p[2]), 0); } }
 }
-/** Kurze Anleitung beim ersten Start: höchstens drei Tipps, jederzeit überspringbar */
-export function tips(done: () => void) { const T: Key[] = matchMedia('(pointer:coarse)').matches ? ['tip1', 'tip2', 'tip3'] : ['tipPc', 'tip2', 'tip3']; let i = 0; const show = () => { $('tText').textContent = t(T[i]); $('tNo').textContent = `${i + 1}/${T.length}`; $('tNext').textContent = t(i < T.length - 1 ? 'next' : 'gotIt'); $('tSkip').hidden = i === T.length - 1; }, end = () => { $('tip').hidden = true; done(); }; $('tip').hidden = false; $('tNext').onclick = () => { if (++i >= T.length) end(); else show(); }; $('tSkip').onclick = end; show(); return end; }

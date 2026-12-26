@@ -46,6 +46,7 @@ export class Story {
   /** ganz abbrechen: wieder am Anfang */
   drop() { this.s.on = false; this.s.step = 0; this.bye = false; this.close(); this.life.cats.cast = null; this.kit?.off(); this.clear(); this.keep(); }
   draw() { const s = this.s, run = s.on || s.step > 0; $('sState').textContent = run ? t('sAt').replace('{n}', String(Math.min(this.N, s.step + 1))).replace('{m}', String(this.N)) : this.won ? t('sDone') : ''; $('sGoal').textContent = run ? this.goal() : t(this.T.intro); $('sGo').textContent = t(s.on || s.step ? 'sCont' : 'start'); $('sNew').hidden = !run; [...$('sPick').children].forEach((b, i) => { b.textContent = (((i ? s.fish : s.done) > 0) ? '✓ ' : '') + t(TALES[i].title); b.setAttribute('aria-pressed', String(i === s.tale)); (b as HTMLButtonElement).disabled = run && i !== s.tale; }); }
+  /** Ziel für die kleine Karte */ aim: { x: number; z: number } | null = null;
   private goal() { return t(`${this.T.g}${this.s.step}` as Key); }
   /** freie Stelle nahe der gewünschten; erst wenn die Kachel steht */
   spot(i: number) { return (this.spots[i] ??= this.city.ringAt(this.S[i].x, this.S[i].z) ? this.life.cats.near(this.S[i].x, this.S[i].z) : null) ?? this.S[i]; }
@@ -92,13 +93,13 @@ export class Story {
       // Kätzchen: Versteck an der letzten Station, danach immer bei der Katze
       const need = !s.tale && s.on && i >= N - 1; if (need && !this.kit && near(N - 1, 90) || (s.on && i === N && !this.kit && !s.tale)) { this.kit = new Kitten(this.city.col, (x, z) => this.life.cats.near(x, z)); this.group.add(this.kit.group); } const k = this.kit; if (k && !this.bye) { if (!need) k.off(); else if (i === N - 1 && k.st !== 'hide' && this.city.ringAt(S[N - 1].x, S[N - 1].z)) { const p = this.spot(N - 1); k.dress(false); k.put(p.x, p.z, 1, 'hide'); } else if (i === N && k.st === 'off') { k.dress(true); k.beside(c); } } }
     const k = this.kit, walk = c.mode === 'ground' && !c.aloft && c.swim < 0.1 && c.y < this.city.col.ground(c.x, c.z) + 0.35; if (k && k.st !== 'off') { if (k.st === 'follow' && Math.hypot(c.x - this.lx, c.z - this.lz) > 20) k.beside(c); k.update(dt, c, walk, this.cam, q); } this.lx = c.x; this.lz = c.z;
-    if (!live) { if (!hud.hidden) hud.hidden = true; return; }
+    this.aim = null; if (!live) { if (!hud.hidden) hud.hidden = true; return; }
     const home = i === N, p = home ? this.spot(0) : this.spot(i), d = Math.hypot(p.x - c.x, p.z - c.z), kind = home ? '' : S[i].k;
     if (this.propOf === i && (this.spark -= dt) < 0) { this.spark = 0.45; this.life.fx.emit('star', p.x + (Math.random() - 0.5) * 0.3, this.city.col.ground(p.x, p.z) + 0.06, p.z + (Math.random() - 0.5) * 0.3, { c: [1, 0.85, 0.4], s: 0.05, T: 1.4, v: [0, 0.28, 0] }); }
     if ((this.call -= dt) < 0) { this.call = 3 + Math.random() * 2; if (kind === 'kitten' && d < 45) { this.life.sound('meow', p.x, p.z, 1.75); k?.rig.meow(); } else if (home && k && Math.random() < 0.25) { this.life.sound('meow', k.x, k.z, 1.75); k.rig.meow(); } else if (kind && !THING[kind] && d < 16 && d > 2) this.life.sound('meow', p.x, p.z, 1.05); }
     if (home && d < 3.2 && (s.tale ? this.life.cats.cast?.name === 'Felix' && d < 2 : k && Math.hypot(k.x - c.x, k.z - c.z) < 3)) { this.end(); return; }
     // Anzeige oben: Ziel, Richtung, Entfernung
-    if (!s.on) { if (!hud.hidden) hud.hidden = true; return; } if (hud.hidden) { hud.hidden = false; this.hud = ''; } const listen = kind === 'kitten' && d < 24, a = $('sArrow'); if (a.hidden !== listen) a.hidden = listen; if (!listen) a.style.transform = `rotate(${wrapPi(this.camYaw() - Math.atan2(p.x - c.x, p.z - c.z))}rad)`;
+    if (!s.on) { if (!hud.hidden) hud.hidden = true; return; } this.aim = p; if (hud.hidden) { hud.hidden = false; this.hud = ''; } const listen = kind === 'kitten' && d < 24, a = $('sArrow'); if (a.hidden !== listen) a.hidden = listen; if (!listen) a.style.transform = `rotate(${wrapPi(this.camYaw() - Math.atan2(p.x - c.x, p.z - c.z))}rad)`;
     const line = listen ? '♪' : `${d > 100 ? Math.round(d / 10) * 10 : Math.round(d)} m`, txt = line + i; if (txt !== this.hud) { this.hud = txt; $('sDist').textContent = line; $('sHint').textContent = listen ? t('sHear') : this.goal(); }
   }
 }
