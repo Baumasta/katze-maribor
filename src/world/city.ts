@@ -34,7 +34,7 @@ interface Tile { key: string; i: number; j: number; load: () => Promise<any>; st
 /** Stadt aus Kacheln: Laden im Hintergrund, Aufbau in kleinen Häppchen je Bild, Freigabe in der Ferne */
 export class City {
   group = new THREE.Group(); col = new Collision(base.tile); fields: Field[] = []; sky = buildSky(); hills = buildHills(); grass: Grass; park: PolyIndex; streets: { name: string; p: number[] }[]; base: any = base;
-  far = new Far(base); spray = new Spray(); tiles: Tile[] = []; private kits: Kit[]; mat: THREE.Material; private mark: THREE.Material; private keep = false; private wait = 0; private st = ''; private rails: THREE.Object3D[] = [];
+  far = new Far(base); spray = new Spray(); tiles: Tile[] = []; private kits: Kit[]; mat: THREE.Material; private mark: THREE.Material; private keep = false; private wait = 0; private st = ''; private rails: THREE.Object3D[] = []; private marks: THREE.Object3D[] = [];
   /** Textur sofort auf die Grafikkarte bringen (setzt main.ts) */ up: (t: THREE.Texture) => void = () => {};
   private tex!: THREE.DataArrayTexture; private aniso = 1; private since = 0;
   /** Oberflächen je Grafikstufe: Niedrig bleibt beim gezeichneten Material; sonst Fotos nach dem Start nachladen und einblenden */
@@ -48,7 +48,7 @@ export class City {
     this.kits = [treeKit(mat), carKit(mat), propKit(mat), bitKit(mat, mm), fenceKit(mat), gateKit(mat), plantKit(mat)]; this.fields = this.kits.flatMap((k) => k.fields); for (const f of this.fields) this.group.add(...f.meshes);
     this.grass = new Grass(this.col, this.park); this.group.add(this.sky, this.hills, this.grass.mesh, this.grass.flowers);
     const decks = buildDecks(base.decks, base.rails, this.col, mat); this.rails = decks.filter((o) => o.userData.deck);
-    this.group.add(...buildPonds(base.ponds, base.pondY, base.box, this.col, mat), this.spray.points, ...decks, ...buildLandmarks(base.lands as any, this.col, mat), this.far.group);
+    const lm = buildLandmarks(base.lands as any, this.col, mat); this.marks = lm.filter((o) => o.userData.near); this.group.add(...buildPonds(base.ponds, base.pondY, base.box, this.col, mat), this.spray.points, ...decks, ...lm, this.far.group);
     for (const [f, load] of Object.entries(files)) { const key = f.match(/([-\d]+_[-\d]+)\.json/)![1], [i, j] = key.split('_').map(Number); this.tiles.push({ key, i, j, load, state: 0, objs: [] }); }
   }
   private *mesh(g: Geo, mat: THREE.Material, cast: boolean, to: THREE.Object3D[]) { if (!g.i.length) return; const o = new THREE.Mesh(yield* g.steps(), mat); o.castShadow = cast; o.receiveShadow = true; o.matrixAutoUpdate = false; to.push(o); }
@@ -82,6 +82,7 @@ export class City {
     const near = NEAR[this.level], drop = near + SLACK;
     const until = performance.now() + ms; if (this.fq !== this.level) { if (!this.fq !== !this.level) for (const t of this.tiles) this.strip(t); this.fq = this.level; } let fine: Tile | undefined, fd = 1e9, gap = 1e9, next: Tile | undefined, nd = 1e9, job: Tile | undefined, jd = 1e9;
     for (const t of this.tiles) { const d = this.dist(t, x, z); if (t.fine) t.fine.visible = d < SHOW[this.level]; if (t.state === 3) { if (!t.fineAt && d < SHOW[this.level] + 55) void this.source(t); else if (t.fineAt && d > SHOW[this.level] + 115) this.strip(t); if (t.src && t.fineAt === 1 && this.fgen?.t !== t && d < fd) { fd = d; fine = t; } } if (t.foot) t.foot.visible = d < FADE.value; if (t.state !== 3) gap = Math.min(gap, d); if (t.state === 0 && d < near && d < nd) { nd = d; next = t; } if (t.state === 2 && (t.gen ? -1 : d) < jd) { jd = t.gen ? -1 : d; job = t; } if (t.state === 3 && d > drop && !this.keep) this.drop(t); }
+    for (const o of this.marks) { const q = o.userData.near; o.visible = Math.hypot(q.x - x, q.z - z) < q.r + [35, 70, 100, 130][this.level]; }
     for (const o of this.rails) { const d = o.userData.deck, e = Math.max(0, Math.min(d.len, (x - d.d.a[0]) * d.dx + (z - d.d.a[1]) * d.dz)), p = d.pos(e, 0); o.visible = Math.hypot(p[0] - x, p[1] - z) < 160; }
     this.far.hide(x, z, gap); if (next && this.wait < 3) this.fetch(next); if (this.fgen) this.polish(until); else if (job && !(fine && fd < SHOW[this.level] && jd > fd)) this.run(job, until); else if (fine) { this.fgen = { t: fine, g: this.detail(fine) }; this.polish(until); }
   }

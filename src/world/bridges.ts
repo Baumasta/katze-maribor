@@ -3,6 +3,7 @@ import { Geo, L, rgb, RGB, V3, WHITE } from './geo';
 import { Collision, CURB } from '../collision';
 import { smooth } from '../util';
 import { relief } from './relief';
+import { bridgeLamps } from './landfine';
 export interface DeckData { k: string; a: number[]; b: number[]; half: number; road: number; /** Fahrbahnhöhe bei a und b */ y: number; y2: number }
 /** Gerade Brückenplatte: s längs ab a, o quer (rechts in Laufrichtung a->b positiv) */
 export class Deck {
@@ -30,6 +31,7 @@ export function buildDecks(list: DeckData[], rails: number[][], col: Collision, 
     const rail = (o: number) => { const e = d.road ? CURB : 0, c = d.k === 'stari' ? rgb('#4f5b52') : STEEL; for (const [y, w] of [[1.02, 0.05], [0.14, 0.025]]) for (let i = 0; i < n; i++) { const a = (D.len * i) / n, b = (D.len * (i + 1)) / n; g.tube(P(a, o, D.top(a) + e + y), P(b, o, D.top(b) + e + y), w, w, 5, L.plain, c); } for (let s = 0; s <= D.len; s += 0.45) { const p = Math.round(s / 0.45) % 5 === 0, y = D.top(s) + e, r = p ? 0.03 : 0.011; fine.tube(P(s, o, y), P(s, o, y + 1.02), r, r, 3, L.plain, c); } };
     if (d.k !== 'zelez') { rail(-H + 0.12); rail(H - 0.12); } else { // Stahlfachwerk der Eisenbahnbrücke
       const h = 6.5, m = 7.2, k = Math.floor(D.len / m); for (const o of [-H + 0.2, H - 0.2]) { for (const y of [0.3, h]) g.tube(P(0, o, D.top(0) + y), P(D.len, o, D.top(D.len) + y), 0.22, 0.22, 4, L.plain, STEEL); for (let i = 0; i <= k; i++) { const A = D.top(i * m), B = D.top((i + 1) * m); g.tube(P(i * m, o, A + 0.2), P(i * m, o, A + h), 0.12, 0.12, 4, L.plain, STEEL); if (i < k) { const u = i % 2; g.tube(P(i * m, o, A + (u ? 0.3 : h)), P((i + 1) * m, o, B + (u ? h : 0.3)), 0.13, 0.13, 4, L.plain, STEEL); } } } for (let i = 0; i <= k; i++) g.tube(P(i * m, -H + 0.2, D.top(i * m) + h), P(i * m, H - 0.2, D.top(i * m) + h), 0.1, 0.1, 4, L.plain, STEEL); }
+    if (d.k === 'stari') bridgeLamps(g, P, (s) => D.top(s), D.len, H);
     // Pfeiler und Tragwerk
     const piers = d.k === 'brv' ? [0.33, 0.67] : d.k === 'stari' ? [0.27, 0.49, 0.71] : d.k === 'titov' ? [0.24, 0.5, 0.76] : [0.32, 0.68], bed = RV - 1.5;
     for (const q of piers) { const s = D.len * q, w = d.k === 'brv' ? 0.45 : d.k === 'titov' ? 1.6 : 2.2, W2 = d.k === 'brv' ? 0.45 : H * 0.8, o: V3 = P(s, 0, 0), t = D.top(s) - T, c = d.k === 'titov' || d.k === 'brv' ? CON : STONE; g.box(o, D.ang, -W2, W2, bed, t, -w, w, L.concrete, c, 2.5); col.box(o[0], o[2], W2, w, D.ang, bed, t); if (d.k === 'stari' || d.k === 'zelez') { g.box(o, D.ang, -W2 - 0.9, W2 + 0.9, bed, RV + 3.6, -w - 0.7, w + 0.7, L.concrete, STONE, 2.5); col.box(o[0], o[2], W2 + 0.9, w + 0.7, D.ang, bed, RV + 3.6); } }
