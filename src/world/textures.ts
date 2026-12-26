@@ -1,15 +1,16 @@
 import * as THREE from 'three';
 import { rng, clamp } from '../util';
 import { NP, photo } from './photo';
+import { FANCY, ware } from './display';
 
 // Alle Oberflächen der Stadt liegen in EINER Array-Textur, dadurch reicht ein Material (wenige Draw Calls).
 // Alpha-Kanal: 1 = mit Vertexfarbe einfärben, 0.5 = Eigenfarbe, 0 = Glas (spiegelt Himmel).
 export const L = {
   plaster: 0, histWin: 1, histWin2: 2, histGF: 3, histDoor: 4, rustic: 5, modWin: 6, modWin2: 7, modDoor: 8, modEntry: 9, strip: 10, glassGF: 11,
   garage: 12, shop: 13, rough: 14, histPair: 15, tiles: 16, flat: 17, rubble: 18, wood: 19, plain: 20, concrete: 21, cellar: 22,
-  asphalt: 23, pavers: 24, redAsphalt: 25, grass: 26, gravel: 27, granite: 28, soil: 29, hedge: 30, glass: 31, bark: 32, rust: 33, paint: 34, shutter: 35, names: 36, icons: 37, brick: 38, cobble: 39, histShut: 40, histShut2: 41, school: 42, /** gerade Pflastersteine, alter Dachziegel, Haustein */ sett: 43, tiles2: 44, stone: 45,
+  asphalt: 23, pavers: 24, redAsphalt: 25, grass: 26, gravel: 27, granite: 28, soil: 29, hedge: 30, glass: 31, bark: 32, rust: 33, paint: 34, shutter: 35, names: 36, icons: 37, brick: 38, cobble: 39, histShut: 40, histShut2: 41, school: 42, /** gerade Pflastersteine, alter Dachziegel, Haustein */ sett: 43, tiles2: 44, stone: 45, /** Auslagen (2 x 8 Felder), erfundene Ladennamen (16 Zeilen), Ausleger (4 x 4) */ wares: 46, names2: 47, board: 48,
 } as const;
-const N = 46, SZ = 512;
+const N = 49, SZ = 512;
 const TINT = 255, OWN = 128, GLASS = 0;
 
 export function buildTextures(maxAniso: number) {
@@ -103,6 +104,11 @@ export function buildTextures(maxAniso: number) {
     at(8, () => { all('#4c4b49'); disc(58, '#5d5b58'); disc(52, '#3c3b3a'); disc(49, '#55534f'); C.save(); C.beginPath(); C.arc(0, 0, 48, 0, 7); C.clip(); for (let y = -48; y < 48; y += 12) for (let x = -48; x < 48; x += 12) { const o = (y / 12) & 1; C.fillStyle = 'rgba(25,25,25,.55)'; C.fillRect(x + (o ? 6 : 0), y, 7, 4); } C.restore(); C.fillStyle = '#22211f'; C.fillRect(-26, -3, 8, 6); C.fillRect(18, -3, 8, 6); }); at(9, () => { all('#4a4946'); C.fillStyle = '#171716'; for (let i = -4; i < 5; i++) C.fillRect(i * 12 - 3, -48, 7, 96); C.fillStyle = '#4a4946'; C.fillRect(-60, -4, 120, 8); });
     done(L.icons, (x, y) => (y >= 256 ? 0.85 + tiny(x, y) * 0.3 : 1)); }
 
+  // ---- Auslagen: je Art eine Reihe Ware auf durchsichtigem Grund (Alpha 0), Ladennamen, Ausleger ----
+  R(0, 0, SZ, SZ, '#6a5038', 0); for (let k = 0; k < 16; k++) { const X = (k % 2) * 256, Y = Math.floor(k / 2) * 64; C.save(); C.beginPath(); C.rect(X, Y, 256, 64); C.clip(); for (let i = 0; i < 7; i++) { C.save(); C.translate(X + 20 + i * 36, Y + 61); ware(C, k, (i * 2 + k) % 3); C.restore(); } C.restore(); } { const a = C.getImageData(0, 0, SZ, SZ), m = M.getImageData(0, 0, SZ, SZ); for (let i = 0; i < a.data.length; i += 4) { const on = Math.abs(a.data[i] - 0x6a) + Math.abs(a.data[i + 1] - 0x50) + Math.abs(a.data[i + 2] - 0x38) > 9; m.data[i] = m.data[i + 1] = m.data[i + 2] = on ? 128 : 0; } M.putImageData(m, 0, 0); } done(L.wares, () => 1);
+  FANCY.forEach(([t, b, f], i) => { R(0, i * 32, SZ, 32, b); C.fillStyle = f; C.font = 'italic bold 25px Georgia, "Times New Roman", serif'; C.textAlign = 'center'; C.textBaseline = 'middle'; C.save(); C.translate(256, i * 32 + 17); C.scale(1.2, 1); C.fillText(t, 0, 0); C.restore(); C.globalAlpha = 0.7; C.fillRect(8, i * 32 + 3, 496, 1.5); C.fillRect(8, i * 32 + 28, 496, 1.5); C.globalAlpha = 1; }); done(L.names2, () => 1);
+  FANCY.forEach(([, b, f], k) => { const X = (k % 4) * 128, Y = Math.floor(k / 4) * 128; R(X, Y, 128, 128, f); C.fillStyle = b; C.fillRect(X + 7, Y + 7, 114, 114); C.save(); C.translate(X + 64, Y + 106); C.scale(1.75, 1.75); ware(C, k, k === 4 || k === 12 ? 0 : k === 3 ? 1 : k % 3 === 1 ? 0 : k === 0 ? 2 : k % 3); C.restore(); }); done(L.board, () => 1);
+
   // ---- Schule: Schriften, Fahnen, Kinderzeichnungen, Buchstaben- und Zahlenleiste, Tafeln (Felder: ATLAS in school.ts) ----
   { const box = (x: number, y: number, w: number, h: number, c: string) => R(x, y, w, h, c), txt = (s: string, x: number, y: number, px: number, c: string, f = 'Arial, sans-serif') => { C.fillStyle = c; C.font = `bold ${px}px ${f}`; C.textAlign = 'center'; C.textBaseline = 'middle'; C.fillText(s, x, y); }, q = rng(77), COL = ['#d8463a', '#e9a52c', '#3a7ac0', '#4a9a4e', '#8a4fa0', '#e86aa0'];
     box(0, 0, 512, 64, '#f4f4f0'); txt('OSNOVNA ŠOLA', 256, 34, 50, '#1f55a8'); box(0, 64, 512, 64, '#efe7d3'); txt('OSNOVNA  ŠOLA', 256, 98, 44, '#3a2a1e', 'Georgia, "Times New Roman", serif');
@@ -132,7 +138,7 @@ const RECT: [number, number[]][] = [[L.histWin, [166, 120, 180, 300]], [L.histWi
 export function worldMaterial(tex: THREE.DataArrayTexture) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true }), R = new Float32Array(N * 4).fill(-9); for (const [l, [x, y, w, h]] of RECT) R.set([x / SZ, 1 - (y + h) / SZ, (x + w) / SZ, 1 - y / SZ], l * 4); m.defines = { DETAIL: 2 };
   m.onBeforeCompile = (s) => {
-    s.uniforms.uTex = { value: tex }; s.uniforms.uNz = nz; s.uniforms.uM = photo.uM; Object.assign(s.uniforms, { uC: photo.uC, uNR: photo.uN, uG: photo.uG, uS: photo.uS, uPh: photo.uPh, uOld: photo.uOld, uGr: photo.uGr, uR: { value: R } }); const num = (t: string) => t.replace(/GRASI/g, String(L.grass)).replace(/GRASSL/g, L.grass.toFixed(1)).replace(/HEDGEL/g, L.hedge.toFixed(1)).replace(/ROOFA/g, String(L.tiles)).replace(/ROOFB/g, String(L.tiles2)).replace(/KIES/g, String(L.gravel)).replace(/ASPH/g, String(L.asphalt)).replace(/REDA/g, String(L.redAsphalt)).replace(/GRASSI/g, String(L.grass)).replace(/GRANITE/g, String(L.granite)).replace(/PAINTL/g, String(L.paint)).replace(/COBBLE/g, String(L.cobble)).replace(/SETTL/g, String(L.sett)).replace(/NPH/g, String(NP)).replace(/NL/g, String(N));
+    s.uniforms.uTex = { value: tex }; s.uniforms.uNz = nz; s.uniforms.uM = photo.uM; Object.assign(s.uniforms, { uC: photo.uC, uNR: photo.uN, uG: photo.uG, uS: photo.uS, uPh: photo.uPh, uOld: photo.uOld, uGr: photo.uGr, uR: { value: R } }); const num = (t: string) => t.replace(/WARES/g, String(L.wares)).replace(/GRASI/g, String(L.grass)).replace(/GRASSL/g, L.grass.toFixed(1)).replace(/HEDGEL/g, L.hedge.toFixed(1)).replace(/ROOFA/g, String(L.tiles)).replace(/ROOFB/g, String(L.tiles2)).replace(/KIES/g, String(L.gravel)).replace(/ASPH/g, String(L.asphalt)).replace(/REDA/g, String(L.redAsphalt)).replace(/GRASSI/g, String(L.grass)).replace(/GRANITE/g, String(L.granite)).replace(/PAINTL/g, String(L.paint)).replace(/COBBLE/g, String(L.cobble)).replace(/SETTL/g, String(L.sett)).replace(/NPH/g, String(NP)).replace(/NL/g, String(N));
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 uvl; varying vec3 vUvl; varying vec3 vWp; varying vec3 vWn;')
       .replace('#include <project_vertex>', `#include <project_vertex>
       vUvl = uvl; vec4 wpp = vec4(transformed,1.); vec3 wnn = objectNormal;
@@ -172,6 +178,14 @@ vec2 rot(vec2 p){ return vec2(p.x*.79-p.y*.61,p.x*.61+p.y*.79); }
       if(uR[li].x>-5.) gWin=(gWin-uR[li].xy)/(uR[li].zw-uR[li].xy);
       #endif
       vec4 tx = textureGrad(uTex, vec3(tuv, float(li)), dFdx(vUvl.xy), dFdy(vUvl.xy)); if(rev) tx = vec4(.86,.84,.80,1.);
+      vec3 shop = vec3(-1.);
+      if(li==WARES){ // Schaufenster: Raum von 1,05 m Tiefe mit zwei Reihen Ware, Podest und Regal an der Rückwand (Blickstrahl)
+        float k=floor(vUvl.x)-1.; vec2 f=vec2(fract(vUvl.x),vUvl.y), WH=vec2(2.23,1.9); vec3 nt=normalize(vec3(N0.z,0.,-N0.x)), d=vec3(dot(eye,nt),eye.y,max(.12,-dot(eye,N0))); d.xy=mix(vec2(-1.),vec2(1.),step(0.,d.xy))*max(abs(d.xy),vec2(1e-3)); vec2 o=f*WH, gx=vec2(dFdx(vUvl.x)*.37,dFdx(vUvl.y)*.32), gy=vec2(dFdy(vUvl.x)*.37,dFdy(vUvl.y)*.32); if(abs(gx.x)>.2||abs(gy.x)>.2) gx=gy=vec2(0.);
+        #define ROW(Z,Y,HH,OF) { vec2 h=o+d.xy/d.z*Z, q=vec2(h.x/WH.x,(h.y-Y)/HH); if(q.x>.01&&q.x<.99&&q.y>.02&&q.y<.93){ vec4 w=textureGrad(uTex,vec3((mod(k,2.)+clamp(fract(q.x*.74+OF),.012,.988))*.5,(7.-floor(k*.5+.01)+q.y)*.125,46.),gx,gy); c=mix(c,w.rgb*(.72+.4*q.y),smoothstep(.12,.34,w.a)); } }
+        vec3 rs=vec3(WH,1.05), t3=vec3((d.x>0.?rs.x-o.x:-o.x)/d.x,(d.y>0.?rs.y-o.y:-o.y)/d.y,rs.z/d.z); float t=min(min(t3.x,t3.y),t3.z); vec3 h=vec3(o,0.)+d*t; vec3 bk=mix(vec3(.80,.74,.62),mix(vec3(.62,.70,.66),vec3(.74,.62,.54),step(.5,fract(k*.37))),step(.4,fract(k*.61)));
+        vec3 c = t==t3.y ? (d.y<0.?vec3(.46,.31,.19)*(.85+.3*step(.5,fract(h.x*5.))):vec3(.80,.78,.72)) : bk*(t==t3.x?.72:1.); if(t==t3.z){ c*=1.-.35*smoothstep(.03,.0,abs(h.y-1.12)); ROW(1.03,1.14,.66,.37) } c*=mix(1.,.62,h.z/rs.z)*(.7+.5*smoothstep(.2,1.9,h.y));
+        { vec2 p=o+d.xy/d.z*.5; if(p.x>0.&&p.x<WH.x&&p.y<.36&&p.y>0.) c=bk*.62; } ROW(.64,.36,.75,.55) ROW(.24,.02,.75,0.)
+        c*=mix(.72,1.,smoothstep(0.,.05,min(f.x,1.-f.x)))*mix(.7,1.,smoothstep(1.,.93,f.y)); shop=c; tx=vec4(.2,.22,.24,0.); }
       float tint = smoothstep(.55,.95,tx.a); gGlow = step(50.,vUvl.z); gGlass = 1.-smoothstep(.05,.45,tx.a);
       #if DETAIL > 0
       if(G.w>-.5 && uPh>0.){ // Foto-Oberfläche in richtiger Größe
@@ -239,8 +253,9 @@ vec2 rot(vec2 p){ return vec2(p.x*.79-p.y*.61,p.x*.61+p.y*.79); }
         { vec2 cl=rn.xz/(abs(rn.y)+.22); sky=mix(sky,uE[2].rgb*1.12+.05*uE[3].y,smoothstep(.45,.75,eT(cl*2.1)*.65+eT(cl*6.3)*.35)*.7*smoothstep(.0,.2,rn.y)); }
         #endif
         sky = mix(vec3(.20,.20,.17)*uE[3].y, sky, smoothstep(-.02,.16,rn.y));
+        if(shop.x>=0.){ outgoingLight=shop*(.62*uE[3].y+vec3(1.05,.86,.62)*uE[0].x*step(.25,fract(floor(vUvl.x)*.377+floor(vWp.x*.1)*.71))); fr*=.55; }
         #if DETAIL > 0
-        if(vUvl.x>=1. && abs(vWn.y)<.3 && gD<48.){ // angedeuteter Raum hinter der Scheibe, dazu Häuserzeile in der Spiegelung
+        if(vUvl.x>=1. && li!=WARES && abs(vWn.y)<.3 && gD<48.){ // angedeuteter Raum hinter der Scheibe, dazu Häuserzeile in der Spiegelung
           vec3 rs = vec3(3.1,2.9,3.6), o = vec3(fract(dot(vWp,gT)/rs.x),fract(vWp.y/rs.y),0.)*rs, dr = vec3(dot(vd,gT),vd.y,-dot(vd,N0)); dr = sign(dr)*max(abs(dr),vec3(1e-3)); vec3 t3 = vec3((dr.x>0.?rs.x-o.x:-o.x)/dr.x,(dr.y>0.?rs.y-o.y:-o.y)/dr.y,rs.z/dr.z); float t = min(min(t3.x,t3.y),t3.z); vec3 h = o+dr*t; float id = fract(sin(dot(floor(vec2(dot(vWp,gT)/rs.x,vWp.y/rs.y)),vec2(12.9,78.2)))*437.5);
           vec3 wc = mix(vec3(.62,.55,.44),mix(vec3(.45,.55,.56),vec3(.66,.62,.58),fract(id*7.)),fract(id*13.)); vec3 c = t==t3.y ? (dr.y<0.?vec3(.30,.20,.12):vec3(.70,.69,.66)) : wc; if(t==t3.z){ vec2 w = h.xy; float cab = step(abs(w.x-1.1-id),.55)*step(w.y,1.9*fract(id*31.)+.4); c = mix(c,vec3(.25,.16,.10)*(1.+.3*step(.5,fract(w.y*2.5))),cab); float pic = step(abs(w.x-2.3+id*.5),.3)*step(abs(w.y-1.6),.22); c = mix(c,vec3(.5+.4*id,.45,.35),pic); }
           c *= (.40-.30*clamp(h.z/rs.z,0.,1.))*uE[3].y; // Vorhänge knapp hinter der Scheibe: seitliche Schals, halbhohe Spitze, Lamellen, Topfpflanze
@@ -252,7 +267,7 @@ vec2 rot(vec2 p){ return vec2(p.x*.79-p.y*.61,p.x*.61+p.y*.79); }
           fr = .20+.80*pow(1.-abs(dot(vd,N0)),2.6); }
         #endif
         outgoingLight = mix(outgoingLight, sky, fr*gGlass*.85);
-        if(uE[0].x>.02 && vUvl.x>=1. && abs(vWn.y)<.3){ float id=fract(sin(floor(vUvl.x)*12.99+floor(vUvl.y)*78.23)*437.58); if(id<.46){ float w=smoothstep(.0,.15,uE[0].x-id*.8); vec3 wc=mix(vec3(1.,.62,.27),vec3(1.,.84,.60),fract(id*37.)); outgoingLight=mix(outgoingLight, wc*(.55+.75*tx.g)*(.75+.5*fract(id*91.))*gLit, gGlass*w*.93); } } }
+        if(uE[0].x>.02 && vUvl.x>=1. && li!=WARES && abs(vWn.y)<.3){ float id=fract(sin(floor(vUvl.x)*12.99+floor(vUvl.y)*78.23)*437.58); if(id<.46){ float w=smoothstep(.0,.15,uE[0].x-id*.8); vec3 wc=mix(vec3(1.,.62,.27),vec3(1.,.84,.60),fract(id*37.)); outgoingLight=mix(outgoingLight, wc*(.55+.75*tx.g)*(.75+.5*fract(id*91.))*gLit, gGlass*w*.93); } } }
       if(gPud>.01){ vec3 vd=eye; vec2 q=vWp.xz*7.; vec2 g=vec2(eT(q+uE[3].z*3.),eT(q.yx-uE[3].z*2.6))-.5; g*=(.015+.11*uE[0].w)/(1.+gD*.06); vec3 rn=reflect(vd,normalize(vec3(g.x,1.,g.y))); rn.y=abs(rn.y); float fr=.05+.75*pow(1.-max(-vd.y,0.),4.); vec3 sky=mix(uE[2].rgb,uE[1].rgb*1.2,smoothstep(0.,.7,rn.y))*.9; { float az=atan(rn.x,rn.z)*6.5+vWp.x*.05, id=fract(sin(floor(az)*91.7)*437.5), bh=.10+.26*id; float hs=smoothstep(.05+.10*uE[0].w,-.03,rn.y-bh); vec3 wall=mix(vec3(.42,.36,.27),vec3(.30,.33,.28),fract(id*7.))*uE[3].y; vec2 wq=abs(fract(vec2(az*4.,rn.y*17.))-.5); wall*=.8; wall+=vec3(1.,.62,.25)*uE[0].x*step(max(wq.x,wq.y),.24)*step(.55,fract(sin(floor(az*4.)*12.9+floor(rn.y*17.)*78.2)*437.)); sky=mix(sky,wall,hs*.75); } fr=max(fr,.16);
         if(uE[0].x>.01) for(int i=0;i<int(uE[3].w);i++){ vec3 d=uE[4+i].xyz-vWp; sky+=vec3(3.4,2.3,1.2)*uE[0].x*max(0.,uE[4+i].w-.45)*pow(max(dot(rn,normalize(d)),0.),220.); }
         outgoingLight=mix(outgoingLight,sky,fr*gPud); }

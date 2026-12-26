@@ -31,6 +31,6 @@ export function propKit(mat: THREE.Material): Kit {
   return { fields: Object.values(F), place(map, col: Collision, key) {
   const by: Record<string, Item[]> = {}, up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
   for (const [k, x, z, a] of map.props) { const X = x / 100, Z = z / 100; (by[k] ??= []).push({ m: new THREE.Matrix4().compose(new THREE.Vector3(X, col.ground(X, Z), Z), new THREE.Quaternion().setFromAxisAngle(up, a), one) }); defs[k].c(col, X, Z, a); }
-  lamps.set(key, map.props.filter((p: any[]) => p[0] === 'lamp').map(([, x, z, a]: number[]) => { const X = x / 100, Z = z / 100; return [X + Math.sin(a) * 0.88, relief.h(X, Z) + CURB + 4.55, Z + Math.cos(a) * 0.88]; }));
+  lamps.set(key, map.props.filter((p: any[]) => p[0] === 'lamp' || p[0] === 'lampo').map(([k, x, z, a]: any[]) => { const X = x / 100, Z = z / 100, o = k === 'lampo' ? 0 : 0.88; return [X + Math.sin(a) * o, relief.h(X, Z) + CURB + (o ? 4.55 : 3.6), Z + Math.cos(a) * o]; }));
   for (const k in by) F[k].add(key, by[k]); } };
 }

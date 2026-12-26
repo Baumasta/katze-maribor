@@ -13,6 +13,7 @@ import { carKit } from './cars';
 import { propKit } from './props';
 import { buildYard } from './school';
 import { bitKit, buildShops } from './details';
+import { StreetSigns } from './streets';
 import { fenceKit, gateKit } from './fences';
 import { buildPark, plantKit } from './park';
 import { buildHills, buildSky } from './sky';
@@ -44,12 +45,13 @@ export class City {
     if (on && !this.since) this.since = performance.now(); if (this.since && performance.now() - this.since > 1500) { const big = q > 1 && device.big; void loadPhotos(this.tex, big ? 1024 : 512, this.aniso, this.up); } if (photo.ready && photo.uPh.value < 1) photo.uPh.value = Math.min(1, photo.uPh.value + 0.03);
   }
   /** Grafikkontext war weg: gezeichnete Oberflächen neu rechnen (nach dem Laden der Fotos freigegeben), Kacheln neu bauen */
-  async revive(x: number, z: number) { this.fgen = undefined; for (const t of this.tiles) { if (t.state === 3 || t.gen) this.drop(t); } if (!(this.tex.image.data as unknown as Uint8Array | null)?.length) { const n = buildTextures(this.aniso); (this.tex.image as any).data = n.image.data; this.tex.needsUpdate = true; } this.since = 0; await this.ready(x, z, 90); }
+  plates = new StreetSigns();
+  async revive(x: number, z: number) { this.plates.reset(); this.fgen = undefined; for (const t of this.tiles) { if (t.state === 3 || t.gen) this.drop(t); } if (!(this.tex.image.data as unknown as Uint8Array | null)?.length) { const n = buildTextures(this.aniso); (this.tex.image as any).data = n.image.data; this.tex.needsUpdate = true; } this.since = 0; await this.ready(x, z, 90); }
   constructor(aniso: number) {
     const mat = (this.mat = worldMaterial((this.tex = buildTextures((this.aniso = aniso))))), mm = (this.mark = mat.clone()); mm.onBeforeCompile = mat.onBeforeCompile; mm.defines = { ...mat.defines }; mm.polygonOffset = true; mm.polygonOffsetFactor = -2; mm.polygonOffsetUnits = -4;
     this.park = new PolyIndex(base.park.map((p) => p.map((r) => r.map((v) => v / 100)))); this.streets = base.streets.map((s: any[]) => ({ name: s[0], p: s.slice(1) }));
     this.kits = [treeKit(mat), carKit(mat), propKit(mat), bitKit(mat, mm), fenceKit(mat), gateKit(mat), plantKit(mat)]; this.fields = this.kits.flatMap((k) => k.fields); for (const f of this.fields) this.group.add(...f.meshes);
-    this.grass = new Grass(this.col, this.park); this.group.add(this.sky, this.hills, this.grass.mesh, this.grass.flowers);
+    this.grass = new Grass(this.col, this.park); this.group.add(this.plates.mesh, this.sky, this.hills, this.grass.mesh, this.grass.flowers);
     const decks = buildDecks(base.decks, base.rails, this.col, mat); this.rails = decks.filter((o) => o.userData.deck);
     const lm = buildLandmarks(base.lands as any, this.col, mat); this.marks = lm.filter((o) => o.userData.near); this.group.add(...buildPonds(base.ponds, base.pondY, base.box, this.col, mat), this.spray.points, ...decks, ...lm, this.far.group);
     for (const [f, load] of Object.entries(files)) { const key = f.match(/([-\d]+_[-\d]+)\.json/)![1], [i, j] = key.split('_').map(Number); this.tiles.push({ key, i, j, load, state: 0, objs: [] }); }
@@ -81,7 +83,7 @@ export class City {
   private drop(t: Tile) { for (const o of t.objs) { this.group.remove(o); (o as THREE.Mesh).geometry?.dispose(); } t.objs = []; OPEN.delete(t.key); this.strip(t); t.foot = undefined; for (const f of this.fields) f.remove(t.key); this.col.drop(t.key); lamps.delete(t.key); t.state = 0; t.data = t.near = undefined; }
   /** je Bild: nächste Kachel holen und höchstens ms Millisekunden weiterbauen */
   /** Grafikstufe: bestimmt den Laderadius */ level = 2;
-  update(x: number, z: number, ms = 3) {
+  update(x: number, z: number, ms = 3) { this.plates.update(x, z);
     const near = NEAR[this.level], drop = near + SLACK;
     const until = performance.now() + ms; if (this.fq !== this.level) { if (!this.fq !== !this.level) for (const t of this.tiles) this.strip(t); this.fq = this.level; } let fine: Tile | undefined, fd = 1e9, gap = 1e9, next: Tile | undefined, nd = 1e9, job: Tile | undefined, jd = 1e9;
     for (const t of this.tiles) { const d = this.dist(t, x, z); if (t.fine) t.fine.visible = d < SHOW[this.level]; if (t.state === 3) { if (!t.fineAt && d < SHOW[this.level] + 55) void this.source(t); else if (t.fineAt && d > SHOW[this.level] + 115) this.strip(t); if (t.src && t.fineAt === 1 && this.fgen?.t !== t && d < fd) { fd = d; fine = t; } } if (t.foot) t.foot.visible = d < FADE.value; if (t.state !== 3) gap = Math.min(gap, d); if (t.state === 0 && d < near && d < nd) { nd = d; next = t; } if (t.state === 2 && (t.gen ? -1 : d) < jd) { jd = t.gen ? -1 : d; job = t; } if (t.state === 3 && d > drop && !this.keep) this.drop(t); }
