@@ -11,7 +11,7 @@ import { TRICKS } from './tricks';
 /** Sammelbuch: entdeckte Orte, Katzen, Tiere, Tricks; Belohnungen zum Anziehen */
 export const BEASTS = [...MICE, 'fish', 'dove', 'duck', 'swan', 'dog', 'heron'] as const; export type Beast = (typeof BEASTS)[number];
 /** Orte über die acht aus den Aufgaben hinaus */
-export const EXTRA = ['school', 'band'] as const; export type Extra = (typeof EXTRA)[number];
+export const EXTRA = ['school', 'band', 'attic', 'cafe'] as const; export type Extra = (typeof EXTRA)[number];
 type Sum = { place: number; cat: number; beast: number; trick: number; paw: number; tales: number; all: number };
 interface Gift { /** c = Halsband, f = Fell */ k: 'c' | 'f'; id: string; of: keyof Sum; n: number }
 export const GIFTS: Gift[] = [{ k: 'c', id: 'bell', of: 'place', n: 5 }, { k: 'c', id: 'bow', of: 'cat', n: 5 }, { k: 'c', id: 'scarf', of: 'trick', n: 8 }, { k: 'c', id: 'fish', of: 'tales', n: 1 }, { k: 'c', id: 'gold', of: 'paw', n: 24 }, { k: 'f', id: 'silver', of: 'beast', n: 5 }, { k: 'f', id: 'siam', of: 'cat', n: 10 }, { k: 'f', id: 'leo', of: 'beast', n: 9 }, { k: 'f', id: 'star', of: 'all', n: 9 }];
