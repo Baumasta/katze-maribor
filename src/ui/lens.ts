@@ -22,7 +22,7 @@ export class Lens {
     r.copyFramebufferToTexture(this.col, this.zero); this.hid.length = 0; scene.traverseVisible((o) => { const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined; if ((o as THREE.Points).isPoints || (o as THREE.Line).isLine || o.renderOrder >= 1000 || (m && [m].flat().every((q) => q.transparent || !q.depthWrite || !q.colorWrite))) this.hid.push(o); });
     // nur das Netz selbst ausblenden, nicht seine Kinder
     const old = this.hid.map((o) => o.layers.mask); for (const o of this.hid) o.layers.set(31); const sky = scene.background, info = r.autoClear; scene.background = null; scene.overrideMaterial = this.flat; try { r.setRenderTarget(this.rt); r.clear(); r.render(scene, cam); } finally { r.setRenderTarget(null); scene.overrideMaterial = null; scene.background = sky; this.hid.forEach((o, i) => (o.layers.mask = old[i])); r.autoClear = info; }
-    const U = this.U; U.c.value = this.col; U.d.value = this.rt!.depthTexture; U.px.value.set(1 / w, 1 / h); U.z.value.set(cam.near, cam.far, focus, this.power * Math.min(w, h) * 0.034); U.n.value = fine ? 130 : 44; r.render(this.scene, this.cam);
+    const U = this.U; U.c.value = this.col; U.d.value = this.rt!.depthTexture; U.px.value.set(1 / w, 1 / h); U.z.value.set(cam.near, cam.far, focus, this.power * Math.min(w, h) * 0.034); U.n.value = fine ? 96 : 44; r.render(this.scene, this.cam);
   }
   free() { this.col?.dispose(); this.rt?.depthTexture?.dispose(); this.rt?.dispose(); this.col = this.rt = null; }
 }
