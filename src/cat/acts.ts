@@ -61,16 +61,28 @@ export const ACTS = {
   tMoon: { T: 4, free: true, f: (t, P) => { const k = smooth(0, 0.4, t) * smooth(4, 3.6, t); P.hP = (0.15 + 0.1 * S(t * 8)) * k; P.tail = 0.9 * k; P.lowH = 0.01 * k; P.hR = 0.1 * S(t * 4) * k; } },
   /** Tanz: 120 Schläge je Minute, 8 s */
   tDance: { T: 8, lock: true, f: (t, P) => { const b = t * Math.PI * 2, k = smooth(0, 0.25, t) * smooth(8, 7.6, t), hop = Math.abs(S(b)), A = Math.max(smooth(2, 1.85, t), smooth(5, 5.15, t) * smooth(6.5, 6.35, t)), Q = smooth(1.85, 2.1, t) * smooth(4, 3.8, t), Z = smooth(6.4, 6.7, t) * smooth(8, 7.6, t); P.wig = S(b) * A * k; P.hR = 0.22 * S(b) * k; P.hP = 0.1 * hop * k; P.tail = 0.8 * k + 0.25 * S(b) * k; P.up = 0.018 * hop * k * (1 - Q); P.lowF = 0.02 * (1 - hop) * k * A; const r = Math.max(Q, Z); P.rear = r; if (r > 0.02) { const a = S(b) * 0.05; P.loose[1] = P.loose[3] = r; P.paw[1] = [0.045, (Z > Q ? 0.38 : 0.29) + a, 0.12]; P.paw[3] = [-0.045, (Z > Q ? 0.38 : 0.29) - a * (Z > Q ? -1 : 1), 0.12]; } P.spin = (TAU * (ease(4, 4.5, t) + ease(4.5, 5, t))) % TAU; } },
+  // ---------- Haltungen für den Fotomodus (bleiben stehen) ----------
+  pStand: { T: 0, f: (_t, P) => { P.tail = 0.35; } },
+  pSit: { T: 0, f: (t, P) => { P.sit = smooth(0, 0.6, t); P.tail = -0.1; } },
+  pPaw: { T: 0, f: (t, P) => { const k = smooth(0.2, 0.8, t); P.sit = smooth(0, 0.5, t); P.loose[1] = k; P.paw[1] = [0.03, 0.21, 0.19]; P.hR = 0.14 * k; } },
+  pBeg: { T: 0, f: (t, P) => { const k = smooth(0, 0.5, t); P.rear = k; P.hP = 0.12 * k; P.tail = -0.1 * k; P.loose[1] = P.loose[3] = k; P.paw[1] = [0.03, 0.262, 0.112]; P.paw[3] = [-0.03, 0.262, 0.112]; } },
+  pStretch: { T: 0, f: (t, P) => { const k = smooth(0.1, 0.8, t); P.lowF = 0.058 * k; P.lowH = -0.012 * k; P.hP = 0.3 * k; P.tail = 0.6 * k; P.loose[1] = P.loose[3] = k; P.paw[1] = [0.042, 0.008, 0.128 + 0.075 * k]; P.paw[3] = [-0.042, 0.008, 0.128 + 0.075 * k]; } },
+  pLoaf: { T: 0, f: (t, P) => { const k = smooth(0, 0.6, t); P.lowF = 0.082 * k; P.lowH = 0.088 * k; P.tail = -0.35 * k; P.hP = 0.1 * k; P.shut = 0.3 * k; P.loose.fill(k); P.paw[0] = [0.046, 0.014, -0.06]; P.paw[2] = [-0.046, 0.014, -0.06]; P.paw[1] = [0.03, 0.02, 0.1]; P.paw[3] = [-0.03, 0.02, 0.1]; } },
+  pBack: { T: 0, f: (t, P) => { const k = smooth(0, 0.7, t); tuck(P, smooth(0.05, 0.4, t)); P.lowF = P.lowH = 0.05 * smooth(0, 0.25, t); lie(P, 2.75 * k); P.hP = 0.3 * k; P.hY = -0.25 * k; P.tail = 0.2; } },
+  pHunch: { T: 0, f: (t, P) => { const k = smooth(0, 0.35, t); P.arch = 0.062 * k; P.lowF = P.lowH = -0.018 * k; P.tail = 1.35 * k; P.puff = k; P.hP = -0.3 * k; P.loose.fill(k); for (let i = 0; i < 4; i++) { const f = i % 2; P.paw[i] = [(i < 2 ? 1 : -1) * (f ? 0.032 : 0.036), 0.004, f ? 0.095 : -0.1]; } } },
 } satisfies Record<string, Act>;
 export type ActName = keyof typeof ACTS;
 /** laufende Haltung einer Katze mit weichen Übergängen */
+/** Haltungen im Fotomodus, in Reihenfolge der Auswahl */
+export const POSES = ['pStand', 'pSit', 'pPaw', 'pBeg', 'pStretch', 'pLoaf', 'nap', 'pBack', 'lurk', 'pHunch'] as const;
 export class Actor {
+  /** Fotomodus: Kopf zur Kamera drehen (Winkel im Körpersystem) */ face: { y: number; p: number } | null = null;
   k: ActName | null = null; t = 0; P = noPose(); private Q = noPose(); /** Neigung am schrägen Geländer (+ = Nase hoch) */ tilt = 0; /** ist noch etwas zu sehen? */ on = false;
   start(k: ActName | null) { if (k === this.k && k && !ACTS[k].T) return; this.k = k; this.t = 0; this.tilt = 0; if (k) this.on = true; }
   get free() { return !!this.k && !!(ACTS[this.k] as Act).free; }
   get lock() { return !!this.k && !!(ACTS[this.k] as Act).lock; }
   update(dt: number) {
-    if (!this.on) return null; const Q = (this.Q = noPose()); if (this.k) { this.t += dt; const a = ACTS[this.k] as Act; if (a.T && this.t >= a.T) this.k = null; else a.f(this.t, Q, 1); }
+    if (!this.on) return null; const Q = (this.Q = noPose()); if (this.k) { this.t += dt; const a = ACTS[this.k] as Act; if (a.T && this.t >= a.T) this.k = null; else a.f(this.t, Q, 1); } if (this.face && this.k !== 'nap' && this.k !== 'pBack') { Q.hY = this.face.y; Q.hP += this.face.p; }
     const P = this.P, e = 1 - Math.exp(-14 * dt); let sum = 0; for (const n of SOFT) { P[n] += (Q[n] - P[n]) * (n === 'wig' ? 1 : e); sum += Math.abs(P[n]); }
     // große Drehungen laufen genau nach Vorgabe, klingen nach einem Abbruch aber weich aus
     for (const n of ['roll', 'flip', 'spin', 'up'] as const) { P[n] = this.k ? Q[n] + (n === 'flip' ? this.tilt : 0) : damp(P[n], 0, 11, dt); sum += Math.abs(P[n]); }
