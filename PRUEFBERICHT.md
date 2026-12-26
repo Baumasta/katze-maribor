@@ -2,7 +2,7 @@
 
 Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am Spiel selbst ist nichts geändert, dieser Bericht ist die einzige neue Datei.
 
-**In Arbeit:** Der Bericht wird nach jedem Prüfbereich ergänzt. Bisher fertig: Bereich 1 (Fehler, die ein Spieler merkt).
+**In Arbeit:** Der Bericht wird nach jedem Prüfbereich ergänzt. Bisher fertig: Bereich 1 (Fehler, die ein Spieler merkt) und Bereich 2 (Bild aus Katzenhöhe).
 
 **So wurde geprüft:** im Browser Chromium mit nachgebildeter Grafikkarte (Software-Rendering), dazu alle vorhandenen Prüfskripte und eigene Tests mit echten Klicks. Ein echtes Handy stand nicht zur Verfügung. Jeder Punkt mit der Art „Fehler“ ist selbst nachgestellt. Vermutungen stehen getrennt weiter unten.
 
@@ -16,9 +16,21 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 | 2 | Einführung aus einem Gebäude heraus gestartet: Katze steht am Kartenrand | Spielfehler | Fehler | klein | ja |
 | 3 | „Verstecken“ in einem Gebäude gestartet: Spiel verschwindet ohne Meldung | Spielfehler | Fehler | klein | ja |
 | 4 | Kein Internet beim Nachladen: grüne Wiese statt Stadt, kein Hinweis | Spielfehler | Fehler | klein | ja |
-| 5 | Geschichtentext schließt nach 14 Sekunden und kommt nie wieder | Spielfehler | Verbesserung | klein | ja |
-| 6 | Kurze Meldungen überschreiben einander | Spielfehler | Fehler | klein | ja |
-| 7 | Wettlauf mit Stadtkatzen ist selten zu gewinnen | Spielfehler | Geschmackssache | klein | nein |
+| 5 | Hinterbeine der Katze springen beim Hinsetzen und Schleichen seitlich heraus | Bild | Fehler | klein | ja |
+| 6 | Geschichtentext schließt nach 14 Sekunden und kommt nie wieder | Spielfehler | Verbesserung | klein | ja |
+| 7 | Auf „Niedrig“ haben geparkte Autos hinten ein Loch | Bild | Fehler | klein | ja |
+| 8 | Kurze Meldungen überschreiben einander | Spielfehler | Fehler | klein | ja |
+| 9 | Hügel hinter der Drau leuchten nachts mit hellen Flecken | Bild | Fehler | klein | ja |
+| 10 | Winter wirkt nicht wie Winter: grünes Schilf, grüner Teich, cremeweißes Laub | Bild | Verbesserung | klein bis mittel | ja (Farbtöne kurz zeigen) |
+| 11 | Blattbüschel schweben frei neben den Bäumen | Bild | Fehler | klein | ja |
+| 12 | Es regnet unter Dächern und Brücken | Bild | Fehler | klein | ja |
+| 13 | Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist | Bild | Verbesserung | klein | ja |
+| 14 | Spiegelung in der Drau mit harten senkrechten Kanten | Bild | Verbesserung | klein | ja |
+| 15 | Wettlauf mit Stadtkatzen ist selten zu gewinnen | Spielfehler | Geschmackssache | klein | nein |
+| 16 | Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante | Bild | Verbesserung | mittel | ja |
+| 17 | Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar | Bild | Verbesserung | klein bis mittel | ja |
+| 18 | Kleine Unstimmigkeiten bei Figuren und Aussicht | Bild | Verbesserung | klein | ja |
+| 19 | „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen | Bild | Verbesserung | klein | ja |
 
 ## Funde im Einzelnen
 
@@ -66,7 +78,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Nach einem Fehlversuch mit wachsender Pause neu versuchen (1, 2, 4 … höchstens 15 s) und die vorhandene kurze Meldung nutzen: „Keine Verbindung, Stadt lädt weiter, sobald das Netz da ist.“ (drei Sprachen).
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 5. Geschichtentext schließt nach 14 Sekunden und kommt nie wieder
+### 5. Hinterbeine der Katze springen beim Hinsetzen und Schleichen seitlich heraus
+
+*Bild · Fehler*
+
+- **Was:** Setzt sich die Katze hin, spreizt sie knapp eine halbe Sekunde lang die Hinterbeine wie ein Frosch, dann schnappen sie ruckartig in die richtige Haltung. Beim Schleichen stehen die Hinterknie bei jedem Schritt wie kleine Flügel seitlich ab.
+- **Wo:** `src/cat/rig.ts:199`, Regel „Knie tritt nicht über den Rücken“ in der Beinberechnung. Im Spiel überall und auf allen Grafikstufen, genau aus der üblichen Kamera von hinten.
+- **Beleg:** Gelenke Bild für Bild gemessen: Beim Hinsetzen springt das Knie zweimal um 99 und 98 mm in einem einzigen Bild, beim Schleichen bis 110 mm, beim Aufstehen 124 mm. Ein ruhiger Übergang liegt bei 10 bis 20 mm. Beim Schleichen ist in 71 % der Bilder ein Knie mehr als 9 cm von der Mitte entfernt, sonst sind es 5 bis 6 cm. Gegenprobe: Regel nur im Test-Browser abgeschaltet, dann ist das Hinsetzen glatt und beim Schleichen steht in 0 % der Bilder ein Knie ab. `pruef-gang` merkt es nicht, weil es nur Becken, Brust und Kopf misst.
+- **Auswirkung:** Trifft die Hauptfigur in zwei der häufigsten Bewegungen. Wer die Katze ansieht, sieht es jedes Mal.
+- **Vorschlag:** Die Regel gleitend statt schlagartig wirken lassen (Schwellen weich überblenden, größte Seitenneigung von rund 70° auf etwa 25° senken) und beim Sitzen ganz ausblenden. In `pruef-gang` die Knie mitmessen. Bei der Gelegenheit ansehen: Am Beginn von Kratzen, High Five, Klatschen, Wälzen, Rolle und Rückenlage springt der Ellbogen einmal um 9 bis 14 cm.
+- **Aufwand:** klein · **Risiko:** gering bis mittel (danach Sitzen, Schleichen, Hang, Treppe und Landen ansehen) · **Ohne Rückfrage:** ja
+
+### 6. Geschichtentext schließt nach 14 Sekunden und kommt nie wieder
 
 *Spielfehler · Verbesserung*
 
@@ -77,7 +100,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Text stehen lassen, bis man ihn schließt oder weiter als 14 m weggeht (diese Regel gibt es schon). Zusätzlich auf der Seite „Geschichte“ statt nur des Ziels auch den letzten Text zeigen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 6. Kurze Meldungen überschreiben einander
+### 7. Auf „Niedrig“ haben geparkte Autos hinten ein Loch
+
+*Bild · Fehler*
+
+- **Was:** Von hinten aus Katzenhöhe sieht man zwischen Heckblech und Stoßfänger durch das ganze Auto auf die Häuser dahinter.
+- **Wo:** `src/world/cars.ts:27–30` (`build`): Die ebene Heckplatte schließt nicht an den gerundeten ersten Karosserieabschnitt an. Im Spiel jedes geparkte Auto auf „Niedrig“; auf „Hoch“ und „Sehr hoch“ ist das feine Modell in der Nähe geschlossen.
+- **Beleg:** Zu sehen an der Kreuzung Prešernova und an vier weiteren Autos. Strahlentest von hinten in 60 cm Höhe: 4 von 17 Strahlen gehen ganz durch das Auto, 4 weitere treffen erst weit innen. Von vorne geht keiner durch. Geprüft an zwei der drei Automodelle.
+- **Auswirkung:** Auf schwachen Handys an jeder Straße sichtbar, wirkt kaputt.
+- **Vorschlag:** Heckplatte mit denselben Eckpunkten wie der erste Querschnitt schließen. Kostet keine Rechenzeit.
+- **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
+
+### 8. Kurze Meldungen überschreiben einander
 
 *Spielfehler · Fehler*
 
@@ -88,7 +122,73 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Meldungen nacheinander zeigen: kleine Warteschlange, höchstens drei, je rund 2 s.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 7. Wettlauf mit Stadtkatzen ist selten zu gewinnen
+### 9. Hügel hinter der Drau leuchten nachts mit hellen Flecken
+
+*Bild · Fehler*
+
+- **Was:** Von Lent und den Brücken aus ist der Hügelzug (Pohorje) nachts deutlich heller als der Himmel und voller blasser Flecken, am Abend steht er cremeweiß vor dem roten Himmel.
+- **Wo:** `src/world/sky.ts:34` (`buildHills`): Der Wiesenton wird als feste Farbe eingemischt, ohne die Tageshelligkeit, die `weather.ts` für die Hügel setzt (nachts 0,13).
+- **Beleg:** Gemessen nachts: Himmel 5/20/54, Hügel 48/55/62, Flecken 74/80/79. Abends: Himmel 196/156/145, Hügel 202/190/165. Gegenprobe im Test-Browser: Wiesenton mit der Tageshelligkeit malgenommen, dann sind die Flecken weg.
+- **Auswirkung:** Stört das sonst sehr schöne Nacht- und Abendbild an der Drau, auf allen Stufen.
+- **Vorschlag:** Wiesenton mit der Materialfarbe malnehmen (ein Wort im Shader) und den Dunst der Hügel nachts und abends an die Himmelsfarbe hinter ihnen angleichen.
+- **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
+
+### 10. Winter wirkt nicht wie Winter: grünes Schilf, grüner Teich, cremeweißes Laub
+
+*Bild · Verbesserung*
+
+- **Was:** Ohne Schnee ist im Winter das Schilf sommerlich hellgrün, die Bäume tragen noch viel cremefarbenes Laub, das wie Blüte aussieht. Mit Schnee stehen die Schilfhalme als rein weiße Papierstreifen da und der Teich bleibt grasgrün.
+- **Wo:** Schilf: `src/world/park.ts:69` (keine Jahreszeitenfarbe, volle Schneedecke auch auf senkrechten Halmen). Wasser: `src/world/water.ts:45–46` (feste grüne Uferspiegelung und Wasserfarbe). Laub: `YEAR` und Ausdünnung in `src/world/trees.ts:44` und `:67`. Im Spiel vor allem Drei Teiche und Stadtpark.
+- **Beleg:** Bilder Drei Teiche und Stadtpark im Winter mit und ohne Schnee, auf drei Stufen. Weil die Jahreszeit dem Datum folgt, sehen Spieler das von Dezember bis Februar, also gerade jetzt.
+- **Auswirkung:** Die beiden schönsten Naturplätze wirken in dieser Zeit am unechtesten.
+- **Vorschlag:** Schilf im Winter strohfarben und nur an den Spitzen verschneit, Wasser im Winter dunkelgrau und mit heller Uferspiegelung bei Schnee, Laub im Winter noch weiter ausdünnen und bräunlicher.
+- **Aufwand:** klein bis mittel · **Risiko:** gering · **Ohne Rückfrage:** ja (Farbtöne kurz zeigen)
+
+### 11. Blattbüschel schweben frei neben den Bäumen
+
+*Bild · Fehler*
+
+- **Was:** An vielen Bäumen hängen einzelne Blattbüschel ohne Ast in der Luft, vom Himmel dahinter klar abgesetzt.
+- **Wo:** `src/world/trees.ts:88–101` (`canopy`): Die Streuung um die Zweigenden und die absichtlichen Lücken lassen Karten übrig, die an nichts mehr hängen. Bei der Linde kommen 46 gerechnete Hüllpunkte dazu, unter denen gar kein Zweig liegt.
+- **Beleg:** Modelle ausgezählt (mehr als 15 cm Abstand zu jedem Ast und zu jeder anderen Karte): Linde 15 Gruppen, Birke 4, Kirsche 3, Ahorn 1; bei der Birke auch in der mittleren und fernen Stufe 2 bis 3. Zu sehen zum Beispiel an der Birke neben der Pestsäule und an den Bäumen auf der Piramida.
+- **Auswirkung:** Fällt gegen den Himmel auf und wirkt unsauber. Betrifft einen Großteil der 5826 Bäume.
+- **Vorschlag:** Beim Bauen des Modells Karten weglassen oder zum nächsten Zweig rücken, die weder Ast noch Nachbarkarte berühren. Geschieht einmal beim Laden, spart sogar Dreiecke.
+- **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
+
+### 12. Es regnet unter Dächern und Brücken
+
+*Bild · Fehler*
+
+- **Was:** Im Portal der Schule und unter den Brücken fallen Regentropfen durch das Dach, am Boden stehen Pfützen und die Katze wird gleich schnell nass wie im Freien.
+- **Wo:** `src/world/weather.ts` (Regen im Vertexshader rund um die Kamera, Nässe der Katze in `src/cat/cat.ts:128`).
+- **Beleg:** Schulportal, Dach 3,5 m über der Katze: Regenstreifen im Bild, Nässe nach 24 Sekunden 0,50, im Freien ebenso 0,50. Unter der Alten Brücke, 18 m Abstand, derselbe Wert.
+- **Auswirkung:** Klein, aber eine Katze sucht bei Regen genau solche Plätze, und nichts ändert sich.
+- **Vorschlag:** Einmal je halbe Sekunde prüfen, ob über der Katze etwas ist (`col.above` gibt es schon). Dann Regen nahe der Kamera ausblenden, Nässe nicht steigen lassen und das Fell trocknen.
+- **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
+
+### 13. Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist
+
+*Bild · Verbesserung*
+
+- **Was:** Unter der Wasserlinie sieht man den Körper als hellblaue, durchsichtige Glasfigur statt dunkel und verschwommen.
+- **Wo:** `src/world/water.ts:46` (Durchsicht `T` und Wasserfarbe), sichtbar in Drau und Teichen auf allen Stufen, am stärksten mit der Kamera dicht hinter der Katze.
+- **Beleg:** Sechs Bilder in Drau und Teich, besonders deutlich von schräg oben unter der Alten Brücke.
+- **Auswirkung:** Schwimmen gehört zu den Aufgaben (Fische fangen), man sieht es also oft und lang.
+- **Vorschlag:** Körper unter Wasser mit der Tiefe in die Wasserfarbe abdunkeln, ab etwa 15 cm Tiefe kaum noch sichtbar.
+- **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
+
+### 14. Spiegelung in der Drau mit harten senkrechten Kanten
+
+*Bild · Verbesserung*
+
+- **Was:** Flussauf und flussab geschaut springt die Spiegelung schlagartig von dunkelgrünem Ufer auf hellen Himmel. Nahe der Katze entstehen große dunkelgrüne Flächen mit scharfem Rand. In Regenpfützen gibt es ähnliche senkrechte Streifen.
+- **Wo:** `src/world/water.ts:43` und `:45`: Das gespiegelte Ufer wird bei 900 m Entfernung hart abgeschnitten (`step(tt, 899.)`) und nicht im Dunst aufgelöst.
+- **Beleg:** Bilder von beiden Ufern und von der Brücke, bei Tag, Abend und Nacht, dazu die Stelle im Shader.
+- **Auswirkung:** Der Blick entlang der Drau ist einer der schönsten, die Kante lenkt ab.
+- **Vorschlag:** Gespiegeltes Ufer ab etwa 250 m in die Dunstfarbe überblenden, wie es das echte Ufer im Bild auch tut.
+- **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
+
+### 15. Wettlauf mit Stadtkatzen ist selten zu gewinnen
 
 *Spielfehler · Geschmackssache*
 
@@ -98,6 +198,50 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Auswirkung:** Für Kinder eher frustrierend. Es gibt aber auch bei einer Niederlage 10 Punkte.
 - **Vorschlag:** Tempo der anderen Katze auf 4,8 bis 5,6 m/s senken, dann sollte ein guter Lauf meist reichen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** nein, Geschmackssache
+
+### 16. Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante
+
+*Bild · Verbesserung*
+
+- **Was:** Beim Blick vom Gipfel und vom Weinberg nach Osten und Süden ist das ferne Land weißlicher als der Himmel darüber und endet in einer geraden Linie.
+- **Wo:** Dunst in `src/world/env.ts` und Ferngelände in `src/world/far.ts`.
+- **Beleg:** Gemessen: Himmel über der Kante 191/206/213, Land darunter 214/222/225.
+- **Auswirkung:** Der Aussichtspunkt ist eine eigene Aufgabe, gerade dort schaut man in die Ferne.
+- **Vorschlag:** Dunstfarbe am Horizont genau auf die Himmelsfarbe derselben Blickrichtung setzen, auch bei Höhe über dem Tal.
+- **Aufwand:** mittel · **Risiko:** mittel (wirkt auf jedes Bild, Vergleich aller Wetterlagen nötig) · **Ohne Rückfrage:** ja
+
+### 17. Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar
+
+*Bild · Verbesserung*
+
+- **Was:** Am Wasserturm kehrt derselbe dunkle Haken auf jedem zweiten Stein wieder, an den Pfeilern der Alten Brücke sieht man ein gleichmäßiges Fleckenraster.
+- **Wo:** Steinfoto (`sandstone_blocks_08`) in `src/world/photo.ts`, verwendet in `landmarks.ts` und `bridges.ts`.
+- **Beleg:** Bilder am Wasserturm, von der Drau aus und auf der Alten Brücke, auf allen Stufen.
+- **Auswirkung:** Große Flächen direkt am schönsten Weg der Stadt wirken wie Tapete.
+- **Vorschlag:** Farbe und Helligkeit je Stein leicht verschieden rechnen, wie es die Putzwolken und Ziegelreihen schon tun, dazu die dunklen Haken im Foto abschwächen.
+- **Aufwand:** klein bis mittel · **Risiko:** gering · **Ohne Rückfrage:** ja
+
+### 18. Kleine Unstimmigkeiten bei Figuren und Aussicht
+
+*Bild · Verbesserung*
+
+- **Was:** Frauen im Rock gehen mit nackten Beinen und leichten Schuhen durch den Schnee. Die Fenster der Klassenzimmer zeigen auch im Winter eine grüne Sommerlandschaft (nachts wird sie richtig dunkel).
+- **Wo:** Kleidung: `src/life/people.ts` und `man.ts` (Winterkleidung über `COLD` gibt es bereits). Fenster: `view()` in `src/world/shell.ts:37`.
+- **Beleg:** Bilder der Figuren im Winter, Klassenzimmer an Sommertag, Winternacht und Wintertag.
+- **Auswirkung:** Klein, fällt aber auf, wenn es draußen schneit.
+- **Vorschlag:** Beine bei `COLD` als dunkle Strümpfe färben, Schuhe dunkel. Fensterbild im Winter weiß und grau einfärben.
+- **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
+
+### 19. „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen
+
+*Bild · Verbesserung*
+
+- **Was:** Auf der niedrigsten Stufe wirken Wiesen neben Straßen wie verwischte Farbe mit wenigen sehr großen Halmen. Scheinwerfer fahrender Autos sind weiße Kästchen.
+- **Wo:** `src/world/grass.ts`, Rasenebene in `textures.ts`, einfache Autos in `cars.ts`.
+- **Beleg:** Bilder an der Kreuzung, vor der Schule und Figurenbogen, Stufe Niedrig.
+- **Auswirkung:** Nur auf schwachen Geräten. Die Stufe sieht sonst erstaunlich gut aus.
+- **Vorschlag:** Rasenfläche mit dem vorhandenen Splittkorn in Grün brechen, wie es beim Asphalt schon gelungen ist, Scheinwerfer als grauen Rand mit hellem Kern malen.
+- **Aufwand:** klein · **Risiko:** gering (Bildzeit auf Niedrig nachmessen) · **Ohne Rückfrage:** ja
 
 ## Gut, so lassen
 
@@ -109,6 +253,12 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Verkehr:** kein einziger Treffer der Katze, keine Fahrzeuge ineinander, keine Staus.
 - **Speichern:** übersteht App-Wechsel, defekte Spielstände und den Verlust des Grafikkontexts.
 - **Fotomodus und Teilen:** alle Werkzeuge, Rahmen, Speichern, Teilen und die Ersatzwege funktionieren.
+- **Katze aus der Nähe:** Fell, Gesicht, Gang und Blick sind das Beste am Spiel (bis auf die Hinterknie, Punkt 5).
+- **Menschen, Tiere, Fahrzeuge:** Gesichter, Kleidung, Hocken beim Streicheln, Bus, Rad, Tauben, Schwäne und Mäuse überzeugen, Menschen sogar auf „Niedrig“.
+- **Boden:** Kopfsteinpflaster und Asphalt sind auf allen Stufen glaubwürdig, auch nass.
+- **Stimmungen:** Abendhimmel, Herbst, Frühling im Park und Nebel im Tal.
+- **Innenräume und Adventmarkt:** Stiegenhaus, Dachboden, Wohnung, Café, Schule und Hütten sind liebevoll und sauber eingerichtet.
+- **Fassaden und Dächer:** Fenster mit Räumen und Vorhängen, Rauchfänge, Gauben und Schaufenster halten auch aus der Nähe stand.
 
 ## Durchgeführte Prüfungen
 
@@ -121,3 +271,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 | 1 | `pruef-verkehr`, `pruef-bus`, `pruef-wetter`, `pruef-winter`, `pruef-jahr`, `pruef-gang`, `kameraruck`, `wasser raus` | in Ordnung |
 | 1 | `speicher.mjs`, `pruef-foto` (quer, hoch, klein, posen), `pruef-teilen` (seite, rahmen, ohne), `pruef-einstieg` | in Ordnung |
 | 1 | eigene Tests: Sprünge oben und unten, Zäune, Einführung und Verstecken in Gebäuden, Netzausfall, Fische, Brücken zu Fuß, Wettlauf, Kratzbaum, Text der Geschichten | siehe Funde |
+| 1 | neun Zufallsläufe mit echten Klicks (Menü, Knöpfe, Laufen, Foto), zusammen 717 Handlungen | 0 Auffälligkeiten, 0 Fehlermeldungen |
+| 2 | 52 Stellen auf Niedrig, Hoch und Sehr hoch (156 Bilder), davon 49 brauchbar: Prešernova, Schule, Stadtpark, Drei Teiche, Piramida, Weinberg, Dom, Burg, Rathaus, Hauptplatz, Lent, Brücken, Südufer, Osten, Höfe, Gassen, Dach, Wald, Fluss; bei Tag, Abend, Nacht, Regen, Schnee, Nebel, Herbst und Frühling | siehe Funde |
+| 2 | Nahbilder von Katze, Menschen, Tieren, Fahrzeugen, Innenräumen, Schule und Adventmarkt | siehe Funde |
+| 2 | eigene Messungen: Gelenksprünge bei 34 Handlungen und 8 Bewegungen, Löcher in Autos, freie Blattbüschel, Farben von Himmel und Hügeln, Regen unter Dächern | siehe Funde |
