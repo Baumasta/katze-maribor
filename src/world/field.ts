@@ -7,7 +7,7 @@ export const GHOST = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite
 export const SHADE = { all: false };
 /** Im Schattenlauf nur die vorderen near() Exemplare zeichnen (nahe stehen vorne): ferne werfen ohnehin keinen sichtbaren Schatten */
 export function nearShade(o: THREE.InstancedMesh, near: () => number) { let all = 0; o.onBeforeShadow = () => { all = o.count; if (!SHADE.all) o.count = Math.min(all, near()); const n = o.geometry.userData.shade; if (n) o.geometry.setDrawRange(0, n); }; o.onAfterShadow = () => { o.count = all; if (o.geometry.userData.shade) o.geometry.setDrawRange(0, Infinity); }; }
-export interface Lod { geo: THREE.BufferGeometry; mat: THREE.Material; max: number; tint?: boolean; cast?: boolean; depth?: THREE.Material; /** nur ab Stufe Mittel */ fine?: boolean }
+export interface Lod { geo: THREE.BufferGeometry; mat: THREE.Material; max: number; tint?: boolean; cast?: boolean; depth?: THREE.Material; /** nur ab Stufe Mittel */ fine?: boolean; /** Laub: Wechsel gerastert */ leaf?: boolean }
 export type Item = { m: THREE.Matrix4; c?: THREE.Color };
 /** Baustein einer Objektart: Geometrie einmal, Exemplare je Kachel */
 export interface Kit { fields: Field[]; place(m: any, col: Collision, key: string): void }
@@ -19,6 +19,7 @@ export class Field {
   drape = 0;
   private seat(it: Item) { const e = it.m.elements, x = e[12], z = e[14], h = relief.h(x, z), d = this.drape; if (d) for (const k of d < 0 ? [0] : [0, 8]) { const l = Math.hypot(e[k], e[k + 2]) || 1, a = Math.abs(d) * (d < 0 ? l : 1), ux = (e[k] / l) * a, uz = (e[k + 2] / l) * a, g = d < 0 ? (relief.h(x + ux, z + uz) - h) / a : (relief.h(x + ux, z + uz) - relief.h(x - ux, z - uz)) / (2 * a); e[k + 1] += g * l; if (d < 0) { let gap = 0; for (const t of [0.25, 0.5, 0.75]) gap = Math.max(gap, g * a * t - relief.h(x + ux * t, z + uz * t) + h); e[13] -= gap; } /* Zaunfeld über einer Mulde tiefer setzen */ } e[13] += h; }
   constructor(public lods: Lod[], public radius: number, public cy = 1, public castR = 34) {
+    for (const l of lods) l.leaf ??= !!l.mat.defines && 'KIND' in l.mat.defines;
     this.far = Math.max(...lods.map((l) => l.max)); this.tint = lods.some((l) => l.tint);
     for (const l of lods) { const o = new THREE.InstancedMesh(l.geo, l.mat, this.cap); o.count = 0; o.visible = false; o.frustumCulled = false; o.castShadow = l.cast ?? true; o.receiveShadow = true; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (l.tint) o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 3), 3); if (l.depth) o.customDepthMaterial = l.depth; o.matrixAutoUpdate = false; const k = this.meshes.push(o) - 1; nearShade(o, () => this.near[k]); }
   }
@@ -30,13 +31,15 @@ export class Field {
   }
   remove(tile: string) { for (const c of this.parts.get(tile) ?? []) this.n -= c.n; this.parts.delete(tile); }
   update(fr: THREE.Frustum, cam: THREE.Vector3, scale: number) {
-    const cnt = this.meshes.map(() => 0), nr = (this.near = this.meshes.map(() => 0)), L = this.lods, castR = this.castR * (scale < 0.6 ? 0.62 : 1); // Niedrig: Schatten reichen nur 16 m
+    const G = [...new Set(this.lods.filter((l) => !l.fine || scale >= 0.6).map((l) => l.max))].sort((a, b) => a - b), V = G.map((m) => m * scale), wide = (b: number) => Math.min(5, Math.max(0.8, b * 0.09)), cnt = this.meshes.map(() => 0), nr = (this.near = this.meshes.map(() => 0)), L = this.lods, castR = this.castR * (scale < 0.6 ? 0.62 : 1); // Niedrig: Schatten reichen nur 16 m
     for (const cells of this.parts.values()) for (const c of cells) {
       const dc = Math.hypot(c.x - cam.x, c.z - cam.z); if (dc - c.r > this.far * scale) continue; if (dc - c.r > castR) { sph.center.set(c.x, c.y, c.z); sph.radius = c.r + this.radius * 1.5; if (!fr.intersectsSphere(sph)) continue; }
       for (let i = 0; i < c.n; i++) {
         const x = c.pos[i * 3], y = c.pos[i * 3 + 1], z = c.pos[i * 3 + 2], d = Math.hypot(x - cam.x, z - cam.z); if (d > castR) { sph.center.set(x, y, z); sph.radius = this.radius; if (!fr.intersectsSphere(sph)) continue; }
-        let lo = 0, level = -1; for (let k = 0; k < L.length; k++) { const l = L[k]; if (l.fine && scale < 0.6) continue; if (d >= lo * scale && d < l.max * scale) { level = l.max; break; } if (k + 1 < L.length && L[k + 1].max !== l.max) lo = l.max; } if (level < 0) continue;
-        for (let k = 0; k < L.length; k++) if (L[k].max === level) { const o = this.meshes[k], b0 = o.instanceColor && c.cols ? (o.instanceColor.array as Float32Array) : null, a = o.instanceMatrix.array as Float32Array; let q = cnt[k]++; if (d < castR + this.radius) { const f = nr[k]++; if (f < q) { a.copyWithin(q * 16, f * 16, f * 16 + 16); b0?.copyWithin(q * 3, f * 3, f * 3 + 3); q = f; } } for (let j = 0; j < 16; j++) a[q * 16 + j] = c.mats[i * 16 + j]; if (b0 && c.cols) { const b = b0; b[q * 3] = c.cols[i * 3]; b[q * 3 + 1] = c.cols[i * 3 + 1]; b[q * 3 + 2] = c.cols[i * 3 + 2]; } }
+        let v = 0; while (v < V.length && d >= V[v]) v++; if (v >= V.length) continue; /* weicher Wechsel: rund um die Grenze sind beide Stufen da, die eine sinkt nach hinten weg, die andere kommt nach vorne (Laub: gerastert) */ let u = -1, t = 0; const w0 = v ? wide(V[v - 1]) : 0, w1 = v + 1 < V.length ? wide(V[v]) : 0; if (w0 && d < V[v - 1] + w0) { u = v - 1; t = 0.5 + (d - V[v - 1]) / (2 * w0); } else if (w1 && d > V[v] - w1) { u = v + 1; t = 0.5 + (d - V[v]) / (2 * w1); }
+        const far = V[V.length - 1], z0 = far * 0.86, sc = d > z0 ? Math.max(0.02, 1 - (d - z0) / (far - z0)) : 1; /* am Ende der Sichtweite schrumpfen statt verschwinden */
+        for (let pass = 0; pass < (u < 0 ? 1 : 2); pass++) { const vi = pass ? u : v, level = G[vi], out = u < 0 ? 0 : vi === Math.min(u, v) ? t : 1 - t, first = vi === Math.min(u, v);
+          for (let k = 0; k < L.length; k++) if (L[k].max === level) { const o = this.meshes[k], b0 = o.instanceColor && c.cols ? (o.instanceColor.array as Float32Array) : null, a = o.instanceMatrix.array as Float32Array; let q = cnt[k]++; if (d < castR + this.radius) { const f = nr[k]++; if (f < q) { a.copyWithin(q * 16, f * 16, f * 16 + 16); b0?.copyWithin(q * 3, f * 3, f * 3 + 3); q = f; } } const h = q * 16; for (let j = 0; j < 16; j++) a[h + j] = c.mats[i * 16 + j]; if (sc < 1) for (let j = 0; j < 11; j++) a[h + j] *= sc; a[h + 3] = u < 0 ? 0 : L[k].leaf ? (first ? 1 : -1) * Math.max(0.01, Math.min(0.99, t)) : out * 0.45; if (b0 && c.cols) { const b = b0; b[q * 3] = c.cols[i * 3]; b[q * 3 + 1] = c.cols[i * 3 + 1]; b[q * 3 + 2] = c.cols[i * 3 + 2]; } } }
       } }
     this.meshes.forEach((o, k) => { o.count = cnt[k]; o.visible = cnt[k] > 0; if (!cnt[k]) return; o.instanceMatrix.clearUpdateRanges(); o.instanceMatrix.addUpdateRange(0, cnt[k] * 16); o.instanceMatrix.needsUpdate = true; if (o.instanceColor) { o.instanceColor.clearUpdateRanges(); o.instanceColor.addUpdateRange(0, cnt[k] * 3); o.instanceColor.needsUpdate = true; } });
   }

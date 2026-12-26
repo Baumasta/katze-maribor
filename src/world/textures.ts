@@ -134,16 +134,22 @@ export function buildTextures(maxAniso: number) {
 const nz = { value: (() => { const S = 256, d = new Uint8Array(S * S), r = rng(5), c = Array.from({ length: 4096 }, () => r()); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / 4, v = y / 4, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, a = f * f * (3 - 2 * f), b = g * g * (3 - 2 * g), q = (p: number, w: number) => c[((j + w) & 63) * 64 + ((i + p) & 63)]; d[y * S + x] = 255 * ((q(0, 0) * (1 - a) + q(1, 0) * a) * (1 - b) + (q(0, 1) * (1 - a) + q(1, 1) * a) * b); } const t = new THREE.DataTexture(d, S, S, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; })() };
 /** Lage der Fenster in den Fassadenebenen (u0, v0, u1, v1, Leibungstiefe in m), für die Tiefenwirkung im Shader */
 const RECT: [number, number[]][] = [[L.histWin, [166, 120, 180, 300]], [L.histWin2, [166, 120, 180, 300]], [L.histGF, [172, 118, 168, 296]], [L.histDoor, [150, 76, 212, 440]], [L.modWin, [120, 130, 272, 252]], [L.modWin2, [120, 130, 272, 252]], [L.modDoor, [90, 110, 180, 404]], [L.modEntry, [110, 60, 292, 456]], [L.histPair, [110, 120, 292, 300]], [L.histShut, [170, 122, 172, 296]], [L.histShut2, [170, 122, 172, 296]], [L.shop, [36, 110, 440, 370]], [L.strip, [-512, 134, 1536, 228]], [L.garage, [46, 70, 420, 446]]];
+/** Weltmaterial für Feinteile: ab 70 % der Sichtweite sinken sie in die Wand zurück, statt aufzutauchen (gleiche Stelle im Bild, nur tiefer) */
+export function sinkMaterial(mat: THREE.MeshLambertMaterial, show: { value: number }) { const m = mat.clone(); m.defines = { ...mat.defines, SINK: '' }; m.onBeforeCompile = (s, r) => { mat.onBeforeCompile(s, r); s.uniforms.uShow = show; }; return m; }
 /** Gemeinsames Material der Stadt: Array-Textur + Vertexfarbe + Himmelsspiegelung im Glas. DETAIL 0 = nur gezeichnete Oberflächen (Stufe Niedrig), 1 = Fotos, Leibungen, Abnutzung (Mittel), 2 = dazu Relief, Glanz, zweite Fotolage, Innenräume (Hoch), 3 = dasselbe weiter hinaus (Sehr hoch) */
 export function worldMaterial(tex: THREE.DataArrayTexture) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true }), R = new Float32Array(N * 4).fill(-9); for (const [l, [x, y, w, h]] of RECT) R.set([x / SZ, 1 - (y + h) / SZ, (x + w) / SZ, 1 - y / SZ], l * 4); m.defines = { DETAIL: 2 };
   m.onBeforeCompile = (s) => {
     s.uniforms.uTex = { value: tex }; s.uniforms.uNz = nz; s.uniforms.uM = photo.uM; Object.assign(s.uniforms, { uC: photo.uC, uNR: photo.uN, uG: photo.uG, uS: photo.uS, uPh: photo.uPh, uOld: photo.uOld, uGr: photo.uGr, uKo: photo.uKo, uR: { value: R } }); const num = (t: string) => t.replace(/STONEW/g, String(L.rubble)).replace(/WARES/g, String(L.wares)).replace(/GRASI/g, String(L.grass)).replace(/GRASSL/g, L.grass.toFixed(1)).replace(/HEDGEL/g, L.hedge.toFixed(1)).replace(/ROOFA/g, String(L.tiles)).replace(/ROOFB/g, String(L.tiles2)).replace(/KIES/g, String(L.gravel)).replace(/ASPH/g, String(L.asphalt)).replace(/REDA/g, String(L.redAsphalt)).replace(/GRASSI/g, String(L.grass)).replace(/GRANITE/g, String(L.granite)).replace(/PAINTL/g, String(L.paint)).replace(/COBBLE/g, String(L.cobble)).replace(/SETTL/g, String(L.sett)).replace(/NPH/g, String(NP)).replace(/NL/g, String(N));
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 uvl; varying vec3 vUvl; varying vec3 vWp; varying vec3 vWn;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 uvl; varying vec3 vUvl; varying vec3 vWp; varying vec3 vWn;\n#ifdef SINK\nuniform float uShow;\n#endif')
       .replace('#include <project_vertex>', `#include <project_vertex>
-      vUvl = uvl; vec4 wpp = vec4(transformed,1.); vec3 wnn = objectNormal;
+      vUvl = uvl; 
+      #ifdef SINK
+      { float l=length(mvPosition.xyz), k=smoothstep(uShow*.8,uShow,l); if(k>0.) { mvPosition.xyz*=1.+k*.7/l; gl_Position=projectionMatrix*mvPosition; } }
+      #endif
+      vec4 wpp = vec4(transformed,1.); vec3 wnn = objectNormal;
       #ifdef USE_INSTANCING
-      wpp = instanceMatrix*wpp; wnn = mat3(instanceMatrix)*wnn;
+      wpp = instanceMatrix*wpp; wpp.w = 1.; wnn = mat3(instanceMatrix)*wnn;
       #endif
       vWp = (modelMatrix*wpp).xyz; vWn = mat3(modelMatrix)*wnn;`);
     s.fragmentShader = num(s.fragmentShader.replace('#include <common>', `#include <common>
