@@ -1,4 +1,4 @@
-import { Swarm } from './swarm';
+import { COLD, Swarm } from './swarm';
 import * as THREE from 'three';
 import type { City } from '../world/city';
 import type { Cat } from '../cat/cat';
@@ -31,7 +31,7 @@ export class Life {
   setInside(on: boolean, holes: [number, number, number, boolean][] | null = null) { this.inside = on; for (const g of this.group.children) if (g !== this.toys.group && g !== this.mice.group && g !== this.fx.points && g !== this.pupils.group) g.visible = !on; this.pupils.setInside(on); this.mice.clear(); this.mice.fixed = on ? holes : null; this.toys.setInside(on); }
   /** Andrang je nach Tageszeit und Wetter */ crowd = 1;
   update(dt: number, cat: Cat, q: number) {
-    Swarm.eye.x = cat.x; Swarm.eye.z = cat.z; Swarm.eye.r = [19, 26, 32, 36][q];
+    COLD.value = this.env.snow > 0.12 || [11, 0, 1].includes(new Date().getMonth()) ? 1 : 0; Swarm.eye.x = cat.x; Swarm.eye.z = cat.z; Swarm.eye.r = [19, 26, 32, 36][q];
     this.cats.sunny = this.env.night < 0.25 && this.env.rain < 0.1 && this.env.snow < 0.1;
     this.attend(dt, cat);
     if (this.inside) { this.city.col.dyn.length = 0; this.people.hand = null; this.pupils.update(dt, cat, 10, 0, 0, [5, 7, 9, 10][q]); this.kidsAt(cat); this.stroke(dt, cat); this.lx = cat.x; this.lz = cat.z; this.mice.update(dt, cat, q); this.fx.update(dt); this.toys.update(dt, cat, q, this.env, 0); return; }

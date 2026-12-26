@@ -4,7 +4,7 @@ import { clamp, damp, smooth, wrapPi } from '../util';
 import type { Collision } from '../collision';
 import { Body, Swarm } from './swarm';
 import { fineMan } from './man';
-import { BOT, HAIR, SKIN, TOP, manGeo, type People } from './people';
+import { gear, BOT, HAIR, SKIN, TOP, manGeo, type People } from './people';
 /** Schulkinder auf dem Vorplatz: frei erfunden. Unterricht und Pause wechseln (Glocke), nach 17 Uhr und nachts leer. */
 type Do = 'go' | 'run' | 'talk' | 'hop' | 'sit' | 'home' | 'leave';
 interface Kid { kind: number; s: number; x: number; z: number; y: number; yaw: number; v: number; vmax: number; path: number[][]; do: Do; t: number; ph: number; amp: number; sit: number; /** gleitend */ seat: number; low: number; pet: number; shy: number; cols: Float32Array; bag: Float32Array; bagOn: boolean; gone: boolean; face: number; stuck: number }
@@ -34,7 +34,7 @@ export class Pupils {
   private graph() { return (this.seen ??= N.map((a, i) => N.map((_, j) => j).filter((j) => j !== i && this.line(a[0], a[1], N[j][0], N[j][1])))); }
   /** kürzester Weg über die Knoten */
   private route(x: number, z: number, to: number): number[][] | null { const G = this.graph(), D = N.map(() => 1e9), P = N.map(() => -1), open = new Set<number>(); N.forEach((n, i) => { const d = Math.hypot(n[0] - x, n[1] - z); if (d < 16 && (d < 0.4 || this.line(x, z, n[0], n[1], 3))) { D[i] = d; open.add(i); } }); while (open.size) { let u = -1; for (const i of open) if (u < 0 || D[i] < D[u]) u = i; open.delete(u); if (u === to) break; for (const j of G[u]) { const d = D[u] + Math.hypot(N[u][0] - N[j][0], N[u][1] - N[j][1]); if (d < D[j]) { D[j] = d; P[j] = u; open.add(j); } } } if (D[to] > 1e8) return null; const r: number[][] = []; for (let u = to; u >= 0; u = P[u]) r.unshift(N[u]); return r; }
-  private make(at: number): Kid { const R = Math.random, cols = new Float32Array(12); [pick(TOP), pick(BOT), pick(HAIR), pick(SKIN)].map(rgb).forEach((c: RGB, k) => cols.set(c, k * 3)); const bag = new Float32Array(12).fill(1); bag.set(pick(BAG), 0); bag.set([0.95, 0.95, 0.9], 3); const x = N[at][0] + (R() - 0.5) * 0.5, z = N[at][1]; return { kind: R() < 0.5 ? 1 : 0, s: 0.66 + R() * 0.2, x, z, y: this.col.ground(x, z), yaw: at ? -1.57 : 1.57, v: 0, vmax: 1.1 + R() * 0.5, path: [], do: 'go', t: 0, ph: R() * 6, amp: 0, sit: 0, seat: 0, low: 0, pet: 0, shy: R() * 8, cols, bag, bagOn: R() < 0.55, gone: false, face: 0, stuck: 0 }; }
+  private make(at: number): Kid { const R = Math.random, cols = new Float32Array(13), kind = R() < 0.5 ? 1 : 0; cols[12] = gear(kind, R, true); [pick(TOP), pick(BOT), pick(HAIR), pick(SKIN)].map(rgb).forEach((c: RGB, k) => cols.set(c, k * 3)); const bag = new Float32Array(12).fill(1); bag.set(pick(BAG), 0); bag.set([0.95, 0.95, 0.9], 3); const x = N[at][0] + (R() - 0.5) * 0.5, z = N[at][1]; return { kind, s: 0.66 + R() * 0.2, x, z, y: this.col.ground(x, z), yaw: at ? -1.57 : 1.57, v: 0, vmax: 1.1 + R() * 0.5, path: [], do: 'go', t: 0, ph: R() * 6, amp: 0, sit: 0, seat: 0, low: 0, pet: 0, shy: R() * 8, cols, bag, bagOn: R() < 0.55, gone: false, face: 0, stuck: 0 }; }
   /** neue Beschäftigung */
   private next(k: Kid) {
     const r = Math.random(); k.sit = 0; k.stuck = 0; if (k.do === 'home' || k.do === 'leave') { k.gone = true; return; }
