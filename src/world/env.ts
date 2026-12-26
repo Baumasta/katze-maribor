@@ -6,6 +6,13 @@ export const setE = (i: number, x: number, y: number, z: number, w: number) => {
 export const uE = { value: E };
 export const NLAMP = 8, GLOW = 100; // Texturebene + GLOW = leuchtet bei Nacht
 const S = THREE.ShaderChunk as Record<string, string>, V = 'uniform vec4 uE[15];\n';
+/* Instanzen: das freie Feld instanceMatrix[0].w schiebt eine Figur um so viele Meter nach hinten, ohne ihre Lage am Bild zu ändern. So gehen Detailstufen ineinander über, ohne discard. Laub (KIND) rastert stattdessen selbst */
+S.project_vertex = S.project_vertex.replace(/mvPosition = instanceMatrix \* mvPosition;/, 'mvPosition = instanceMatrix * mvPosition; mvPosition.w = 1.0;').replace('gl_Position = ', `
+#if defined( USE_INSTANCING ) && !defined( KIND )
+	if ( instanceMatrix[0].w > 0. && projectionMatrix[2][3] < -.5 ) mvPosition.xyz *= 1. + instanceMatrix[0].w / length( mvPosition.xyz );
+#endif
+gl_Position = `); /* Rand der Schattenkarte: Schatten laufen weich aus statt an einer Kante zu enden */ S.shadowmap_pars_fragment = S.shadowmap_pars_fragment.replace('return mix( 1.0, shadow, shadowIntensity );', 'vec2 rim = abs( shadowCoord.xy - .5 ); return mix( 1.0, shadow, shadowIntensity * ( 1. - smoothstep( .4, .49, max( rim.x, rim.y ) ) ) );');
+S.worldpos_vertex = S.worldpos_vertex.replace('worldPosition = instanceMatrix * worldPosition;', 'worldPosition = instanceMatrix * worldPosition; worldPosition.w = 1.0;');
 S.common = V + S.common;
 // Weltlage und Weltnormale aus den Blickwerten; so braucht kein Material eigene Zusatzdaten
 S.lights_lambert_pars_fragment += `

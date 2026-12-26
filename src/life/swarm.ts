@@ -81,12 +81,13 @@ export class Swarm {
     nearShade(this.mesh, () => this.near);
     if (shade) { const s = shade.clone(); s.setAttribute('an', this.an); s.setAttribute('lk', this.lk); const o = (this.ghost = new THREE.InstancedMesh(s, GHOST, 1)); o.instanceMatrix = this.mesh.instanceMatrix; o.customDepthMaterial = mat.d; o.castShadow = true; o.frustumCulled = false; o.count = 0; this.mesh.castShadow = false; this.mesh.add(o); nearShade(o, () => this.near); }
   }
+  /** so viele Meter nach hinten geschoben (weicher Wechsel der Detailstufe, siehe env.ts) */ sink = 0;
   begin() { this.n = this.near = 0; }
   /** Mitte und Weite, in der Figuren Schatten werfen (setzt life.ts) */ static eye = { x: 0, z: 0, r: 36 }; private near = 0; private last = 0;
   /** Figur eintragen; pitch = Nase hoch */
   put(x: number, y: number, z: number, yaw: number, s: number, a0: number, a1 = 0, a2 = 0, a3 = 0, cols?: Float32Array, pitch = 0, roll = 0) {
     let i = this.n; if (i >= this.max) { this.last = -1; return; } this.n++; if (Math.hypot(x - Swarm.eye.x, z - Swarm.eye.z) < Swarm.eye.r) { const f = this.near++; if (f < i) { for (const [a, k] of [[this.mesh.instanceMatrix, 16], [this.an, 4], [this.lk, 4], ...this.cols.map((c) => [c, c.itemSize])] as [THREE.InstancedBufferAttribute, number][]) (a.array as Float32Array).copyWithin(i * k, f * k, f * k + k); i = f; } } this.last = i; const o = i * 16, M = this.M, sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch), sr = Math.sin(roll), cr = Math.cos(roll); // Spalten: rechts, oben, vorne
-    const fx = sy * cp, fy = sp, fz = cy * cp, ux = -sy * sp, uy = cp, uz = -cy * sp, rx = cy, rz = -sy; M[o] = (rx * cr + ux * sr) * s; M[o + 1] = uy * sr * s; M[o + 2] = (rz * cr + uz * sr) * s; M[o + 3] = 0; M[o + 4] = (ux * cr - rx * sr) * s; M[o + 5] = uy * cr * s; M[o + 6] = (uz * cr - rz * sr) * s; M[o + 7] = 0; M[o + 8] = fx * s; M[o + 9] = fy * s; M[o + 10] = fz * s; M[o + 11] = 0; M[o + 12] = x; M[o + 13] = y; M[o + 14] = z; M[o + 15] = 1;
+    const fx = sy * cp, fy = sp, fz = cy * cp, ux = -sy * sp, uy = cp, uz = -cy * sp, rx = cy, rz = -sy; M[o] = (rx * cr + ux * sr) * s; M[o + 1] = uy * sr * s; M[o + 2] = (rz * cr + uz * sr) * s; M[o + 3] = this.sink; M[o + 4] = (ux * cr - rx * sr) * s; M[o + 5] = uy * cr * s; M[o + 6] = (uz * cr - rz * sr) * s; M[o + 7] = 0; M[o + 8] = fx * s; M[o + 9] = fy * s; M[o + 10] = fz * s; M[o + 11] = 0; M[o + 12] = x; M[o + 13] = y; M[o + 14] = z; M[o + 15] = 1;
     const A = this.an.array as Float32Array; A[i * 4] = a0; A[i * 4 + 1] = a1; A[i * 4 + 2] = a2; A[i * 4 + 3] = a3; if (cols) for (let k = 0; k < 4; k++) { const c = this.cols[k], w = c.itemSize, B = c.array as Float32Array; for (let q = 0; q < 3; q++) B[i * w + q] = cols[k * 3 + q]; if (!k) B[i * 4 + 3] = cols[12] ?? 128; }
   }
   /** Kopf, Statur und Alter der zuletzt eingetragenen Figur */
