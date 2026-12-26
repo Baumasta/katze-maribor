@@ -93,6 +93,6 @@ export class Collision {
   thin(x: number, z: number, h: number) { let q = false; this.each(x, z, 0.03, (s) => { if (s.f === 1 && Math.abs(s.t - h) < 0.01 && this.dist(s, x, z, this.o) < 0.03) q = true; }); return q; }
   /** Oberkante eines Zauns oder Geländers an dieser Stelle zwischen lo und hi, sonst null */
   rail(x: number, z: number, lo: number, hi: number) { let h: number | null = null; this.each(x, z, 0.03, (s) => { if (s.f === 1 && s.t >= lo && s.t <= hi && (h === null || s.t > h) && this.dist(s, x, z, this.o) < 0.03) h = s.t; }); return h as number | null; }
-  /** Oberste Kante vor der Katze zwischen lo und hi (für Sprungziele) */
-  ledge(x: number, z: number, lo: number, hi: number) { let h = -1; this.each(x, z, 0.03, (s) => { const t = this.top(s, x, z); if (t > lo && t <= hi && t > h && this.dist(s, x, z, this.o) < 0.0) h = t; }); if (h > 0) this.each(x, z, 0.03, (s) => { if (this.top(s, x, z) > h + 0.05 && s.b < h + 0.3 && this.dist(s, x, z, this.o) < 0.03) h = -1; }); return h; }
+  /** Oberste Kante vor der Katze zwischen lo und hi (für Sprungziele), sonst null (Höhen unter der Prešernova sind negativ!) */
+  ledge(x: number, z: number, lo: number, hi: number) { const NO = -Infinity; let h = NO; this.each(x, z, 0.03, (s) => { const t = this.top(s, x, z); if (t > lo && t <= hi && t > h && this.dist(s, x, z, this.o) < 0.0) h = t; }); if (h > NO) this.each(x, z, 0.03, (s) => { if (this.top(s, x, z) > h + 0.05 && s.b < h + 0.3 && this.dist(s, x, z, this.o) < 0.03) h = NO; }); return h > NO ? h : null; }
 }

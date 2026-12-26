@@ -1,0 +1,13 @@
+// Springen aus dem Stand auf Bank, Auto, Mauer: oben (Prešernova, Park) und unten (Altstadt, Lent, Hauptplatz; Höhen negativ). Brückengeländer: nie hinauf.
+async (g, H) => {
+  const c = g.cat, C = g.city.col, K = { oben: [[0, -20], [-190, -10], [60, 90], [-230, -80]], unten: [[-461, 690], [-560, 780], [-380, 430], [-300, 800], [-205, 338]] }; g.menu(false);
+  const jump = (n) => { for (let i = 0; i < n; i++) g.step(1 / 60, { x: 0, y: 0, lx: 0, ly: 0, jump: i === 0 }); };
+  for (const [k, P] of Object.entries(K)) { let n = 0, ok = 0, neg = 0; const bad = [];
+    for (const [px, pz] of P) { await g.city.ready(px, pz, 70); const S = new Set(); C.each(px, pz, 60, (s) => { if (s.k === 'box' && !s.tree && s.hx * s.hz < 8) S.add(s); }); let m = 0;
+      for (const s of S) { if (m >= 14) break; const T = C.terrain(s.x, s.z), h = s.t - T; if (h < 0.4 || h > 1.3 || (s.f !== 1 && Math.min(s.hx, s.hz) < 0.05) || s.b > T + 0.6 || C.deck(s.x, s.z) !== null) continue; // von der kurzen Seite aus
+        const thinX = s.hx < s.hz; let done = false; for (const q of [1, -1]) { if (done) break; const e = (thinX ? s.hx : s.hz) + 0.55, dx = (thinX ? s.c : s.s) * q, dz = (thinX ? -s.s : s.c) * q; for (const w of [1, -1]) { const ux = dx, uz = dz * w, x = s.x + ux * e, z = s.z + uz * e, y = C.support(x, z, T + 0.3); if (C.solid(x, y + 0.3, z, 0.25) || C.dist(s, x, z, C.o) < 0.3 || C.dist(s, x, z, C.o) > 0.7 || C.shore(x, z) > -1) continue; const yaw = Math.atan2(-ux, -uz); if (C.support(x - ux * 0.62, z - uz * 0.62, y + 1.56) < y + 0.3 || C.support(x - ux * 0.62, z - uz * 0.62, y + 9) > y + 1.56) continue;
+          c.reset(); Object.assign(c, { x, z, yaw, v: 0 }); c.y = c.vis = y; g.cam.yaw = yaw; jump(70); n++; m++; if (y < 0) neg++; if (c.y > y + 0.15) ok++; else bad.push(`${x.toFixed(1)}/${z.toFixed(1)}/${(s.t - y).toFixed(2)}`); done = true; break; } } } }
+    H.out.push(`${k}: ${ok} von ${n} Sprüngen oben gelandet (${neg} unter Höhe 0) ${bad.slice(0, 6).join(' ')}`); }
+  let up = 0, n = 0, wet = 0; for (const d of C.decks) { if (d.d.k === 'zelez') continue; for (let i = 1; i < 12; i++) for (const q of [-1, 1]) { const s = d.len * i / 12, [x, z] = d.pos(s, q * (d.d.half - 0.6)), [x2, z2] = d.pos(s, q * d.d.half), y = d.at(x, z); if (y === null) continue; if (i % 4 === 1) await g.city.ready(x, z, 20); c.reset(); const yaw = Math.atan2(x2 - x, z2 - z); Object.assign(c, { x, z, yaw, v: 0 }); c.y = c.vis = C.support(x, z, y + 0.3); const y0 = c.y; g.cam.yaw = yaw; jump(80); n++; if (c.y > y0 + 0.4) up++; if (c.y < y0 - 1) wet++; } }
+  H.out.push(`Brückengeländer: ${n} Sprünge, oben ${up}, in der Drau ${wet} (Soll 0 und 0)`);
+}
