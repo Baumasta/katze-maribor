@@ -30,7 +30,7 @@ export function loadPhotos(tex: THREE.DataArrayTexture, size: number, aniso: num
     await Promise.all([one(), one(), one()]); if (!means.some(Boolean)) return;
     const D = tex.image.data as Uint8Array, S2 = 512 * 512; means.forEach((m, i) => m && (photo.uM.value[i] = Math.max(0.01, (m[0] + m[1] + m[2]) / 3))); for (const [l, p, m, kind, own, bump, gloss] of USE) { const a = means[p]; if (!a) continue; const b = kind & 4 ? [1, 1, 1] : mean(D, l * S2 * 4, S2), y = (q: number[]) => 0.3 * q[0] + 0.59 * q[1] + 0.11 * q[2], g = a.map((v, i) => (kind & 4 ? 1 / v : (b[i] * (1 - own) + v * (y(b) / y(a)) * own) / v)); if (l === L.grass) { g[0] *= 0.86; g[1] *= 1.04; g[2] *= 0.8; } photo.uG.value.set([g[0], g[1], g[2], p], l * 4); photo.uS.value.set([1 / m, kind, bump, gloss], l * 4); }
     { const w = means[OLD]; if (w) photo.uOld.value.set(1 / w[0], 1 / w[1], 1 / w[2], OLD); }
-    for (const t of [color, relief]) { t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, aniso); if (t === relief && again) continue; for (let k = 0; k < NP; k++) { t.addLayerUpdate(k); t.needsUpdate = true; up(t); await wait(); } (t.image as any).data = null; } // Ebene für Ebene hochladen, dann Arbeitsspeicher frei
+    for (const t of [color, relief]) { t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(t === relief ? 3 : 8, aniso); if (t === relief && again) continue; for (let k = 0; k < NP; k++) { t.addLayerUpdate(k); t.needsUpdate = true; up(t); await wait(); } (t.image as any).data = null; } // Ebene für Ebene hochladen, dann Arbeitsspeicher frei
     const old = photo.uC.value; photo.uC.value = color; photo.uN.value = relief; old.dispose(); photo.ready = true;
   })());
 }

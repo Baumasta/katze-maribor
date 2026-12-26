@@ -148,7 +148,7 @@ vec2 rot(vec2 p){ return vec2(p.x*.79-p.y*.61,p.x*.61+p.y*.79); }
       int li = int(floor(mod(vUvl.z,100.)+.5)); float fr0 = mod(vUvl.z,100.)-float(li), hg = fr0>.0005 ? (.4-fr0)*150. : 60.; vec2 tuv = vUvl.xy; gAO = 1.; gSpec = 0.; gNm = vec3(0.); gRev = 1.; gSun = 1.; gT = vec3(1.,0.,0.); gB = vec3(0.,0.,-1.);
       vec3 N0 = normalize(vWn), eye = vWp-cameraPosition; gD = length(eye); eye /= gD;
       #if DETAIL > 2
-      gD *= .6; // alle Nahbereiche reichen weiter
+      gD *= .8; // alle Nahbereiche reichen weiter
       #endif
       bool rev = false;
       #if DETAIL > 0
@@ -186,14 +186,14 @@ vec2 rot(vec2 p){ return vec2(p.x*.79-p.y*.61,p.x*.61+p.y*.79); }
         #endif
         if(near) nr = textureGrad(uNR, vec3(p,G.w), gx, gy);
         #if DETAIL > 1
-        if((kind&2)==2 && gD<90.){ float w = smoothstep(.35,.65,eT(p*.55)); vec2 p2=rot(p)*.83+3.7; if(w>.02) ph = mix(ph, textureGrad(uC, vec3(p2,G.w), rot(gx)*.83, rot(gy)*.83).rgb, w); }
+        if((kind&2)==2 && gD<36.){ float w = smoothstep(.35,.65,eT(p*.55))*smoothstep(36.,26.,gD); vec2 p2=rot(p)*.83+3.7; if(w>.02) ph = mix(ph, textureGrad(uC, vec3(p2,G.w), vec2(max(length(gx),length(gy)),0.)*.55, vec2(0.,max(length(gx),length(gy)))*.55).rgb, w); }
         #endif
         vec3 q = ph*G.rgb; q *= .90+.2*eT(vWp.xz*.13+vWp.y*.09); if(li==ASPH){ float l = dot(q,vec3(.33)); float me = uM[int(G.w)]*dot(G.rgb,vec3(.33)); q *= max(l,.5*l+.115)/max(l,.01)*mix(1.,pow(max(me,.01)/max(l,.01),.42),step(me,l)); } /* Risse weicher */ if((kind&4)==4) q = tx.rgb*mix(vec3(1.),q,tint); tx.rgb = mix(tx.rgb, q, uPh*((kind&4)==4 ? tint : 1.));
         #if DETAIL > 1
-        if(gD<3. && !mesh && (kind&4)==0){ // Feinkorn aus der Nähe: dieselbe Oberfläche fünffach verkleinert darüber
-          bool as=li==ASPH; float f3=as?5.3:1.7/S.x, w3=as?G.w:5.; vec2 p3=rot(p)*f3+1.7, g3=rot(gx)*f3, g4=rot(gy)*f3; vec3 m1=textureGrad(uC,vec3(p3,w3),g3,g4).rgb; float k=uPh*smoothstep(3.,1.2,gD), a=as?.8:1.; tx.rgb*=mix(1.,clamp(dot(m1,vec3(.33))/uM[int(w3)],as?.74:.45,1.9),k*a); 
+        if(gD<2.6 && !mesh && (kind&4)==0){ // Feinkorn aus der Nähe: dieselbe Oberfläche fünffach verkleinert darüber
+          bool as=li==ASPH; float f3=as?5.3:1.7/S.x, w3=as?G.w:5.; vec2 p3=rot(p)*f3+1.7, g3=vec2(min(length(gx),length(gy))*f3*1.6,0.), g4=g3.yx; /* ohne anisotrope Filterung: gleiches Korn, viel billiger */ vec3 m1=textureGrad(uC,vec3(p3,w3),g3,g4).rgb; float k=uPh*smoothstep(2.6,1.2,gD), a=as?.8:1.; tx.rgb*=mix(1.,clamp(dot(m1,vec3(.33))/uM[int(w3)],as?.74:.45,1.9),k*a); 
         #if DETAIL > 2
-        vec2 n3=textureGrad(uNR,vec3(p3,w3),g3,g4).xy*2.-1.; gNm+=(gT*n3.x+gB*n3.y)*S.z*k*a*.7;
+        if(gD<1.9){ vec2 n3=textureGrad(uNR,vec3(p3,w3),g3,g4).xy*2.-1.; gNm+=(gT*n3.x+gB*n3.y)*S.z*uPh*smoothstep(1.9,1.1,gD)*a*.7; }
         #endif
         }
         #endif

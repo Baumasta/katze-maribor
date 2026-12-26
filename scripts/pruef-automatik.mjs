@@ -1,0 +1,20 @@
+// Automatik ohne Browser prüfen: gedachte Geräte mit fester Rechenzeit je Stufe. Aufruf: node scripts/pruef-automatik.mjs
+import { Pace } from '../src/pace.ts';
+let bad = 0;
+/** cost = ms je Stufe bei voller Auflösung, hz = Anzeige, cap = Mindestbildzeit (Stromsparen), heat(t) = Faktor über die Zeit */
+function run(name, cost, { hz = 60, cap = 0, heat = () => 1, start = 2, min = 10, auto = true } = {}, ok) {
+  const p = new Pace(start, auto); let t = 0, sw = 0, low = 0, n = 0; const log = [[0, start]], v = 1000 / hz; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  while (t < min * 60000) { const c = Math.max(cap, cost[p.q] * (0.45 + 0.55 * p.k * p.k) * heat(t)) * (0.94 + 0.12 * rnd()), d = Math.max(v, hz > 100 ? c : Math.ceil(c / v - 0.08) * v); t += d; n++; if (d > 1000 / 55) low += d; const q = p.q; p.add(d); if (p.q !== q) { sw++; log.push([Math.round(t / 1000), p.q]); } }
+  const r = { q: p.q, k: +p.k.toFixed(2), sw, low: +(low / t * 100).toFixed(1), log }; const good = ok(r); if (!good) bad++; console.log(good ? 'ok  ' : 'FEHL', name, `Stufe ${r.q} Auflösung ${r.k} Wechsel ${sw} unter 55 fps ${r.low} %`, log.map((l) => l.join('s:')).join(' '));
+}
+run('schnell, 120 Hz', [3, 5, 7, 10], { hz: 120 }, (r) => r.q === 3 && r.sw === 1);
+run('schnell, 60 Hz', [3, 5, 7, 10], {}, (r) => r.q === 3 && r.sw === 1);
+run('Sehr hoch knapp zu schwer', [6, 9, 13, 24], {}, (r) => r.q === 2 && r.sw <= 7 && r.low < 6);
+run('nur Mittel geht', [8, 13, 26, 38], {}, (r) => r.q === 1 && r.sw <= 7 && r.low < 6);
+run('Start auf Sehr hoch, zu schwer', [6, 9, 13, 30], { start: 3 }, (r) => r.q === 2 && r.log[1][0] < 10);
+run('wird warm', [6, 8, 12, 16], { heat: (t) => (t > 180000 ? 1.7 : 1), min: 15 }, (r) => r.q <= 2 && r.sw <= 7 && r.low < 8);
+run('kühlt wieder ab', [6, 8, 12, 15], { heat: (t) => (t > 60000 && t < 200000 ? 1.8 : 1), min: 20 }, (r) => r.q === 3);
+run('Stromsparen 30 fps', [6, 9, 13, 16], { cap: 33.4, start: 2 }, (r) => r.q === 2);
+run('schwaches Gerät', [30, 45, 60, 90], {}, (r) => r.q === 0);
+run('Stufe fest gewählt', [6, 9, 13, 30], { start: 3, auto: false }, (r) => r.q === 3 && r.sw === 0);
+console.log(bad ? `${bad} Fehler` : 'Automatik in Ordnung'); process.exit(bad ? 1 : 0);

@@ -1,0 +1,28 @@
+/** Automatik: hält mindestens 55 Bilder je Sekunde. Erst sinkt die Auflösung ein wenig, dann (nur bei „Automatisch“) die Stufe.
+ *  Wieder hinauf geht es erst nach ruhigem Lauf; jeder misslungene Versuch verdoppelt die Wartezeit dieser Stufe, daher kein Pendeln.
+ *  Ohne Browser prüfbar: scripts/pruef-automatik.mjs */
+export const SLOW = 1000 / 55, MAX = 3;
+export class Pace {
+  /** Auflösung im Verhältnis zum Höchstwert der Stufe */ k = 1; private ms: number[] = []; private sum = 0; private skip = 1; private slow = 0; private calm = 0; private since = 0; private wait = [0, 30, 30, 40].map((s) => s * 1000); private kwait = 8000; private kup = false; private rise = false; private last = 0; private dud = 0; private from = -1; private rest = 0; private first = 0; private pause = 120000;
+  q: number; auto: boolean; constructor(q = 2, auto = true) { this.q = q; this.auto = auto; }
+  /** Stufe von außen gewählt oder gewechselt */
+  set(q: number) { this.q = q; this.k = 1; this.clear(); }
+  private clear() { this.ms.length = this.sum = 0; this.skip = 1; this.slow = this.calm = this.since = 0; this.kup = false; }
+  /** Bildzeit melden; liefert true, wenn sich Stufe oder Auflösung geändert hat */
+  add(dt: number): boolean {
+    if (dt > 250) { this.ms.length = this.sum = 0; return false; } this.ms.push(dt); this.sum += dt; const n = this.ms.length; if (n < 45 && (this.sum < 900 || n < 12)) return false;
+    const len = this.sum, f = this.ms.sort((a, b) => a - b)[n >> 1]; this.sum = 0; this.ms.length = 0; if (this.skip > 0) { this.skip--; return false; } this.since += len; if (this.rest > 0) { this.rest -= len; return false; }
+    if (f > SLOW) { this.calm = 0; if (++this.slow < 2) return false; this.slow = 0;
+      // Anzeige gedeckelt (Stromsparen, 30-Hz-Betrieb)? Dann hilft weniger Arbeit nicht: zurück zur Ausgangsstufe und zwei Minuten Ruhe
+      if (this.last && f > this.last * 0.96) { if (++this.dud >= 3) { const q = this.from, same = f > this.first * 0.95; this.dud = 0; if (same) { this.last = 0; this.from = -1; this.k = 1; this.clear(); this.rest = this.pause; this.pause = Math.min(this.pause * 3, 1800000); if (q >= 0) this.q = q; return true; } } } else this.dud = 0;
+      if (!this.last) { this.from = this.q; this.first = f; } this.last = f;
+      if (this.kup) { this.kwait = Math.min(this.kwait * 2, 240000); this.kup = false; }
+      if ((this.k > 0.87 && f < 22) || ((!this.auto || !this.q) && this.k > 0.68)) { this.k = Math.max(0.67, this.k * Math.max(0.86, Math.min(0.94, Math.sqrt(SLOW * 0.92 / f)))); this.skip = 1; return true; }
+      if (this.auto && this.q > 0) { if (this.rise && this.since < 90000) this.wait[this.q] = Math.min(this.wait[this.q] * 6, 900000); this.rise = false; this.q--; this.k = 1; this.clear(); return true; }
+      return false; }
+    this.slow = 0; this.last = this.dud = 0; this.calm += len; const air = f < 12.5 ? 0.4 : 1;
+    if (this.k < 0.995) { if (this.calm < this.kwait * air) return false; this.calm = 0; this.kup = true; this.k = Math.min(1, this.k * 1.06); this.skip = 1; return true; }
+    if (this.auto && this.q < MAX && this.calm > this.wait[this.q + 1] * air) { this.q++; this.k = 1; this.clear(); this.skip = 4; /* Umbau der Stadt abwarten */ this.rise = true; return true; }
+    return false;
+  }
+}

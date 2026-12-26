@@ -1,7 +1,7 @@
 // Was kostet ein Bild auf "Sehr hoch"? Schaltet Teile einzeln ab und misst die Zeit bis zum fertigen Bild (Software-Rechnung: nur Verhältnisse zählen)
 async (g, H) => {
   const v = g.view, r = v.r, gl = r.getContext(), px = new Uint8Array(4), q = +(new URLSearchParams(location.search).get('q') ?? 3); v.auto = false; v.setQuality(q); g.city.level = q;
-  const ratio = (d) => { r.setPixelRatio(d); r.setSize(innerWidth, innerHeight, false); }, dpr = [0.95, 1.3, 1.64, 2.15][q] * 0.35, wait = (ms) => new Promise((f) => setTimeout(f, ms));
+  const ratio = (d) => { r.setPixelRatio(d); r.setSize(innerWidth, innerHeight, false); }, dpr = [0.95, 1.3, 1.64, 1.92][q] * 0.35, wait = (ms) => new Promise((f) => setTimeout(f, ms));
   g.city.look(q, true); g.city.since = 1; g.city.look(q, true); for (let i = 0; i < 200 && !g.surf.ready; i++) await wait(100); g.surf.uPh.value = 1;
   const time = (n = 3) => { const a = []; for (let i = 0; i < n; i++) { g.step(1 / 60, { x: 0, y: 0, lx: 0, ly: 0 }); const t = performance.now(); g.draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); a.push(performance.now() - t); } a.sort((x, y) => x - y); return a[n >> 1]; };
   for (const [n, x, z, a] of [['Start', 7.7, -13.2, 2.25], ['Hauptplatz', -470, 688, -2.96]].slice(+(new URLSearchParams(location.search).get('ort') ?? 0)).slice(0, 1)) {
