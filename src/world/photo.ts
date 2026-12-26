@@ -5,7 +5,7 @@ export const PHOTOS = ['asphalt_02', 'pavement_03', 'cobblestone_floor_08', 'squ
 export const NP = PHOTOS.length, OLD = 14;
 /** Ebene: Foto, Kachelgröße in m, Lage (0 Weltkoordinaten, 1 Koordinaten des Netzes; +2 = zwei Lagen gegen Wiederholung; +4 = nur als Struktur über das gezeichnete Bild), Eigenfarbe des Fotos 0..1, Relief, Glanz */
 const USE: [number, number, number, number, number, number, number][] = [
-  [L.asphalt, 0, 2.6, 2, 0.1, 0.9, 0.25], [L.redAsphalt, 0, 2.6, 2, 0, 0.9, 0.2], [L.pavers, 1, 1.9, 0, 0.35, 0.8, 0.2], [L.cobble, 2, 1.5, 0, 0.55, 1.5, 0.35], [L.sett, 3, 1.5, 0, 0.5, 1.4, 0.35],
+  [L.asphalt, 0, 2.6, 2, 0.1, 0.9, 0.25], [L.redAsphalt, 0, 2.6, 2, 0, 0.9, 0.2], [L.gravel, 5, 2.4, 2, 0, 0.9, 0.05], [L.pavers, 1, 1.9, 0, 0.35, 0.8, 0.2], [L.cobble, 2, 1.5, 0, 0.55, 1.5, 0.35], [L.sett, 3, 1.5, 0, 0.5, 1.4, 0.35],
   [L.plaster, 4, 1.8, 2, 0, 0.8, 0], [L.concrete, 5, 2.4, 2, 0.1, 0.8, 0.05], [L.granite, 5, 1.4, 2, 0.3, 0.5, 0.08], [L.rough, 5, 2, 2, 0.1, 1.3, 0], [L.brick, 6, 1.1, 0, 0.45, 1.3, 0.1], [L.rubble, 7, 1.7, 0, 0.35, 1.7, 0.1],
   [L.bark, 8, 1, 1, 0.55, 1.6, 0], [L.grass, 9, 2.4, 2, 0.12, 1.3, 0], [L.tiles, 10, 3.6, 0, 0.3, 1.3, 0.12], [L.tiles2, 11, 2.2, 0, 0.35, 1.4, 0.1], [L.wood, 12, 1, 1, 0.05, 1, 0.08], [L.stone, 13, 2.4, 0, 0.45, 1, 0.05],
   ...[L.histWin, L.histWin2, L.histGF, L.histDoor, L.rustic, L.modWin, L.modWin2, L.modDoor, L.modEntry, L.strip, L.garage, L.shop, L.histPair, L.histShut, L.histShut2].map((l) => [l, 4, 1.8, 6, 0, 0.8, 0] as [number, number, number, number, number, number, number]),
