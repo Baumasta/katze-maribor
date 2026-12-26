@@ -2,7 +2,7 @@
 
 Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am Spiel selbst ist nichts geändert, dieser Bericht ist die einzige neue Datei.
 
-**In Arbeit:** Der Bericht wird nach jedem Prüfbereich ergänzt. Bisher fertig: Bereich 1 (Fehler, die ein Spieler merkt) und Bereich 2 (Bild aus Katzenhöhe).
+**In Arbeit:** Der Bericht wird nach jedem Prüfbereich ergänzt. Bisher fertig: Bereich 1 (Fehler, die ein Spieler merkt), Bereich 2 (Bild aus Katzenhöhe) und Bereich 3 (Tempo).
 
 **So wurde geprüft:** im Browser Chromium mit nachgebildeter Grafikkarte (Software-Rendering), dazu alle vorhandenen Prüfskripte und eigene Tests mit echten Klicks. Ein echtes Handy stand nicht zur Verfügung. Jeder Punkt mit der Art „Fehler“ ist selbst nachgestellt. Vermutungen stehen getrennt weiter unten.
 
@@ -17,20 +17,25 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 | 3 | „Verstecken“ in einem Gebäude gestartet: Spiel verschwindet ohne Meldung | Spielfehler | Fehler | klein | ja |
 | 4 | Kein Internet beim Nachladen: grüne Wiese statt Stadt, kein Hinweis | Spielfehler | Fehler | klein | ja |
 | 5 | Hinterbeine der Katze springen beim Hinsetzen und Schleichen seitlich heraus | Bild | Fehler | klein | ja |
-| 6 | Geschichtentext schließt nach 14 Sekunden und kommt nie wieder | Spielfehler | Verbesserung | klein | ja |
-| 7 | Auf „Niedrig“ haben geparkte Autos hinten ein Loch | Bild | Fehler | klein | ja |
-| 8 | Kurze Meldungen überschreiben einander | Spielfehler | Fehler | klein | ja |
-| 9 | Hügel hinter der Drau leuchten nachts mit hellen Flecken | Bild | Fehler | klein | ja |
-| 10 | Winter wirkt nicht wie Winter: grünes Schilf, grüner Teich, cremeweißes Laub | Bild | Verbesserung | klein bis mittel | ja (Farbtöne kurz zeigen) |
-| 11 | Blattbüschel schweben frei neben den Bäumen | Bild | Fehler | klein | ja |
-| 12 | Es regnet unter Dächern und Brücken | Bild | Fehler | klein | ja |
-| 13 | Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist | Bild | Verbesserung | klein | ja |
-| 14 | Spiegelung in der Drau mit harten senkrechten Kanten | Bild | Verbesserung | klein | ja |
-| 15 | Wettlauf mit Stadtkatzen ist selten zu gewinnen | Spielfehler | Geschmackssache | klein | nein |
-| 16 | Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante | Bild | Verbesserung | mittel | ja |
-| 17 | Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar | Bild | Verbesserung | klein bis mittel | ja |
-| 18 | Kleine Unstimmigkeiten bei Figuren und Aussicht | Bild | Verbesserung | klein | ja |
-| 19 | „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen | Bild | Verbesserung | klein | ja |
+| 6 | Unnötige Rechenarbeit in jedem Bild, mit einer Zeile behoben | Tempo | Verbesserung | klein | ja |
+| 7 | Geschichtentext schließt nach 14 Sekunden und kommt nie wieder | Spielfehler | Verbesserung | klein | ja |
+| 8 | Sehr langsame Geräte: Automatik schaltet nie herunter | Tempo | Fehler | klein | ja |
+| 9 | Auf „Niedrig“ haben geparkte Autos hinten ein Loch | Bild | Fehler | klein | ja |
+| 10 | Kurze Meldungen überschreiben einander | Spielfehler | Fehler | klein | ja |
+| 11 | Hügel hinter der Drau leuchten nachts mit hellen Flecken | Bild | Fehler | klein | ja |
+| 12 | Winter wirkt nicht wie Winter: grünes Schilf, grüner Teich, cremeweißes Laub | Bild | Verbesserung | klein bis mittel | ja (Farbtöne kurz zeigen) |
+| 13 | Blattbüschel schweben frei neben den Bäumen | Bild | Fehler | klein | ja |
+| 14 | Es regnet unter Dächern und Brücken | Bild | Fehler | klein | ja |
+| 15 | Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist | Bild | Verbesserung | klein | ja |
+| 16 | Start auf schwachen Handys: lange Rechenzeit ohne sichtbaren Fortschritt | Tempo | Verbesserung | mittel | ja |
+| 17 | Spiegelung in der Drau mit harten senkrechten Kanten | Bild | Verbesserung | klein | ja |
+| 18 | Wettlauf mit Stadtkatzen ist selten zu gewinnen | Spielfehler | Geschmackssache | klein | nein |
+| 19 | Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante | Bild | Verbesserung | mittel | ja |
+| 20 | Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar | Bild | Verbesserung | klein bis mittel | ja |
+| 21 | Keine Obergrenze bei 60 Bildern je Sekunde | Tempo | Geschmackssache | klein | nein |
+| 22 | Kleine Unstimmigkeiten bei Figuren und Aussicht | Bild | Verbesserung | klein | ja |
+| 23 | „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen | Bild | Verbesserung | klein | ja |
+| 24 | App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen | Tempo | Verbesserung | klein | ja |
 
 ## Funde im Einzelnen
 
@@ -40,7 +45,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 
 - **Was:** Der Knopf „Springen“ findet in der Altstadt, in Lent, am Hauptplatz und im Osten kein Ziel. Die Katze hüpft vor Bank, Auto, Mauer oder Zaun nur kurz hoch und landet wieder am Boden. Rund um die Prešernova und im Stadtpark klappt es.
 - **Wo:** `src/collision.ts:97` (`ledge`) und `src/cat/cat.ts:54–57` (`launch`). Im Spiel überall, wo die Oberkante eines Gegenstands tiefer liegt als die Prešernova 24 (Höhe 0).
-- **Beleg:** `ledge` liefert die absolute Höhe, „nichts gefunden“ ist aber −1, und `launch` prüft `h > 0`. Unterhalb von Höhe 0 ist jede Kante negativ und gilt als „nichts da“. Eigener Test aus dem Stand: oben 14 von 14 Bänken, 12 von 13 Autos, 14 von 14 Mauern; unten 0 von 14, 0 von 14, 0 von 14. Mit dem echten Springen-Knopf: Parkbank bei −193/−2 → Katze sitzt 0,45 m höher; Bank in Lent bei −551/796 → 0,00 m. Betroffen sind 47 % der Landfläche, 1445 von 1871 geparkten Autos, 103 von 228 Parkbänken, 222 von 244 Ladenbänken und 586 von 2018 Mauern und Zäunen. Der Fehler besteht seit dem Höhenmodell (Etappe 2b, Commit `0b2501a`).
+- **Beleg:** `ledge` liefert die absolute Höhe, „nichts gefunden“ ist aber −1, und `launch` prüft `h > 0`. Unterhalb von Höhe 0 ist jede Kante negativ und gilt als „nichts da“. Eigener Test aus dem Stand: oben 14 von 14 Bänken, 12 von 13 Autos, 14 von 14 Mauern; unten 0 von 14, 0 von 14, 0 von 14. Gegenprobe mit dem Vorschlag unten, nur im Test-Browser eingesetzt: unten 42 von 42 Sprüngen gelungen, oben weiter 42 von 42. Mit dem echten Springen-Knopf: Parkbank bei −193/−2 → Katze sitzt 0,45 m höher; Bank in Lent bei −551/796 → 0,00 m. Betroffen sind 47 % der Landfläche, 1445 von 1871 geparkten Autos, 103 von 228 Parkbänken, 222 von 244 Ladenbänken und 586 von 2018 Mauern und Zäunen. Der Fehler besteht seit dem Höhenmodell (Etappe 2b, Commit `0b2501a`).
 - **Auswirkung:** Sehr deutlich: Wer in die Altstadt reist, erlebt, dass Springen dort „kaputt“ ist. Auch das Laufen über niedrige Zäune fällt dort aus.
 - **Vorschlag:** „Nichts gefunden“ als `null` (oder −∞) zurückgeben und an den drei Stellen in `launch` darauf prüfen statt auf `> 0`. Dazu einen Prüflauf für Sprünge unten in der Stadt, siehe Punkt zu den Prüfskripten.
 - **Aufwand:** klein · **Risiko:** gering (vier Stellen, danach Sprünge oben und unten prüfen) · **Ohne Rückfrage:** ja
@@ -89,7 +94,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Die Regel gleitend statt schlagartig wirken lassen (Schwellen weich überblenden, größte Seitenneigung von rund 70° auf etwa 25° senken) und beim Sitzen ganz ausblenden. In `pruef-gang` die Knie mitmessen. Bei der Gelegenheit ansehen: Am Beginn von Kratzen, High Five, Klatschen, Wälzen, Rolle und Rückenlage springt der Ellbogen einmal um 9 bis 14 cm.
 - **Aufwand:** klein · **Risiko:** gering bis mittel (danach Sitzen, Schleichen, Hang, Treppe und Landen ansehen) · **Ohne Rückfrage:** ja
 
-### 6. Geschichtentext schließt nach 14 Sekunden und kommt nie wieder
+### 6. Unnötige Rechenarbeit in jedem Bild, mit einer Zeile behoben
+
+*Tempo · Verbesserung*
+
+- **Was:** three.js sucht in jedem Bild 19 bis 25 Mal das passende Shader-Programm und baut dafür jedes Mal den kompletten Shadertext der Stadt als Suchschlüssel zusammen (24.000 Zeichen, zusammen rund 400.000 je Bild).
+- **Wo:** `src/world/textures.ts:142` (Weltmaterial ohne eigenen `customProgramCacheKey`). Ausgelöst, weil dasselbe Material abwechselnd für einzelne Netze und für Instanzen gezeichnet wird. Gilt überall im Spiel und auch in der veröffentlichten Fassung (dort nachgezählt).
+- **Beleg:** Gegenprobe mit kurzem Schlüssel, nur im Test eingesetzt, auf einem vierfach gebremsten Rechenkern (etwa ein einfaches Handy): Rechenzeit je Bild auf „Niedrig“ 16,7 → 13,1 ms (−22 %), auf „Hoch“ 20,8 → 17,5 ms (−16 %). Neu angelegter Speicher je Bild 2,1 → 1,5 MB, das sind bei 60 Bildern rund 40 MB weniger je Sekunde. Bei 16,7 ms liegt genau die Grenze für 60 Bilder.
+- **Auswirkung:** Auf schwachen Handys bremst oft der Rechenkern und nicht die Grafik. Mehr Bilder, weniger Wärme, seltener kleine Hänger durch die Speicherbereinigung.
+- **Vorschlag:** Dem Weltmaterial (und Laub, Fell, Ferngelände) je einen kurzen, eindeutigen `customProgramCacheKey` geben. Als zweiter Schritt die größten Speicherverbraucher entschärfen: `Math.hypot` in Verkehr, Menschen und Kollision durch eine einfache Wurzel ersetzen (rund 200 KB je Bild), Zwischenlisten in `traffic.ts` wiederverwenden (rund 190 bis 250 KB je Bild).
+- **Aufwand:** klein · **Risiko:** gering (Schlüssel müssen je Materialart verschieden sein, sonst greift der falsche Shader) · **Ohne Rückfrage:** ja
+
+### 7. Geschichtentext schließt nach 14 Sekunden und kommt nie wieder
 
 *Spielfehler · Verbesserung*
 
@@ -100,7 +116,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Text stehen lassen, bis man ihn schließt oder weiter als 14 m weggeht (diese Regel gibt es schon). Zusätzlich auf der Seite „Geschichte“ statt nur des Ziels auch den letzten Text zeigen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 7. Auf „Niedrig“ haben geparkte Autos hinten ein Loch
+### 8. Sehr langsame Geräte: Automatik schaltet nie herunter
+
+*Tempo · Fehler*
+
+- **Was:** Schafft ein Gerät auf der Startstufe weniger als vier Bilder je Sekunde, misst die Automatik gar nicht. Das Spiel bleibt für immer auf der zu schweren Stufe.
+- **Wo:** `src/pace.ts`, `add()`: Bilder über 250 ms werden als Störung verworfen und die Messung beginnt von vorne. Dazu `src/device.ts`: Nennt der Browser den Arbeitsspeicher nicht (zum Beispiel Firefox), beginnt auch ein schwaches Handy auf „Hoch“.
+- **Beleg:** Rechnung mit der echten Klasse: Gerät mit 300 ms auf „Hoch“ und 60 ms auf „Niedrig“ steht nach 10 Minuten noch auf „Hoch“ (3,3 statt möglicher 16 Bilder je Sekunde). Im echten Spiel nachgestellt: 70 Sekunden mit rund 2 Sekunden je Bild, Stufe unverändert. `pruef-automatik` kennt diesen Fall nicht.
+- **Auswirkung:** Gerade wer ein schwaches Handy hat, sieht eine Diashow und gibt auf, obwohl „Niedrig“ laufen würde.
+- **Vorschlag:** Lange Bilder nur verwerfen, wenn sie einzeln auftreten. Kommen vier hintereinander, sofort zwei Stufen hinunter. Ohne Speicherangabe am Handy auf „Mittel“ beginnen. Den Fall in `pruef-automatik` aufnehmen.
+- **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
+
+### 9. Auf „Niedrig“ haben geparkte Autos hinten ein Loch
 
 *Bild · Fehler*
 
@@ -111,7 +138,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Heckplatte mit denselben Eckpunkten wie der erste Querschnitt schließen. Kostet keine Rechenzeit.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 8. Kurze Meldungen überschreiben einander
+### 10. Kurze Meldungen überschreiben einander
 
 *Spielfehler · Fehler*
 
@@ -122,7 +149,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Meldungen nacheinander zeigen: kleine Warteschlange, höchstens drei, je rund 2 s.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 9. Hügel hinter der Drau leuchten nachts mit hellen Flecken
+### 11. Hügel hinter der Drau leuchten nachts mit hellen Flecken
 
 *Bild · Fehler*
 
@@ -133,7 +160,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Wiesenton mit der Materialfarbe malnehmen (ein Wort im Shader) und den Dunst der Hügel nachts und abends an die Himmelsfarbe hinter ihnen angleichen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 10. Winter wirkt nicht wie Winter: grünes Schilf, grüner Teich, cremeweißes Laub
+### 12. Winter wirkt nicht wie Winter: grünes Schilf, grüner Teich, cremeweißes Laub
 
 *Bild · Verbesserung*
 
@@ -144,7 +171,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Schilf im Winter strohfarben und nur an den Spitzen verschneit, Wasser im Winter dunkelgrau und mit heller Uferspiegelung bei Schnee, Laub im Winter noch weiter ausdünnen und bräunlicher.
 - **Aufwand:** klein bis mittel · **Risiko:** gering · **Ohne Rückfrage:** ja (Farbtöne kurz zeigen)
 
-### 11. Blattbüschel schweben frei neben den Bäumen
+### 13. Blattbüschel schweben frei neben den Bäumen
 
 *Bild · Fehler*
 
@@ -155,7 +182,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Beim Bauen des Modells Karten weglassen oder zum nächsten Zweig rücken, die weder Ast noch Nachbarkarte berühren. Geschieht einmal beim Laden, spart sogar Dreiecke.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 12. Es regnet unter Dächern und Brücken
+### 14. Es regnet unter Dächern und Brücken
 
 *Bild · Fehler*
 
@@ -166,7 +193,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Einmal je halbe Sekunde prüfen, ob über der Katze etwas ist (`col.above` gibt es schon). Dann Regen nahe der Kamera ausblenden, Nässe nicht steigen lassen und das Fell trocknen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 13. Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist
+### 15. Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist
 
 *Bild · Verbesserung*
 
@@ -177,7 +204,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Körper unter Wasser mit der Tiefe in die Wasserfarbe abdunkeln, ab etwa 15 cm Tiefe kaum noch sichtbar.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 14. Spiegelung in der Drau mit harten senkrechten Kanten
+### 16. Start auf schwachen Handys: lange Rechenzeit ohne sichtbaren Fortschritt
+
+*Tempo · Verbesserung*
+
+- **Was:** Beim Öffnen wird jedes Mal alles neu gerechnet, was immer gleich ist: Katzenkörper, Oberflächen, Blätter. In dieser Zeit steht nur „Stadt wird aufgebaut …“ da.
+- **Wo:** `src/main.ts:51` ff., `src/cat/model.ts` (`buildCatGeometry`), `src/world/textures.ts` (`buildTextures`), `src/world/trees.ts` (`sprayTexture`).
+- **Beleg:** Startknopf nach 3,5 s, mit vierfach gebremstem Rechenkern nach 13,2 s. Größte Posten: Oberflächen 20 %, Katze 17 %, Blätter und Bäume 5 %. Mit dem Netz hat es nichts zu tun: Bis zum Startknopf wird nur 1 MB geladen.
+- **Auswirkung:** Auf einem einfachen Handy über zehn Sekunden Warten ohne Lebenszeichen.
+- **Vorschlag:** Fertig gerechnete Katze und Oberflächen nach dem ersten Start im Gerät ablegen und wiederverwenden (mit Kennung der Version). Dazu den vorhandenen Text mit einer Prozentzahl versehen.
+- **Aufwand:** mittel · **Risiko:** mittel (Ablage muss bei jeder neuen Version verfallen) · **Ohne Rückfrage:** ja
+
+### 17. Spiegelung in der Drau mit harten senkrechten Kanten
 
 *Bild · Verbesserung*
 
@@ -188,7 +226,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Gespiegeltes Ufer ab etwa 250 m in die Dunstfarbe überblenden, wie es das echte Ufer im Bild auch tut.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 15. Wettlauf mit Stadtkatzen ist selten zu gewinnen
+### 18. Wettlauf mit Stadtkatzen ist selten zu gewinnen
 
 *Spielfehler · Geschmackssache*
 
@@ -199,7 +237,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Tempo der anderen Katze auf 4,8 bis 5,6 m/s senken, dann sollte ein guter Lauf meist reichen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** nein, Geschmackssache
 
-### 16. Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante
+### 19. Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante
 
 *Bild · Verbesserung*
 
@@ -210,7 +248,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Dunstfarbe am Horizont genau auf die Himmelsfarbe derselben Blickrichtung setzen, auch bei Höhe über dem Tal.
 - **Aufwand:** mittel · **Risiko:** mittel (wirkt auf jedes Bild, Vergleich aller Wetterlagen nötig) · **Ohne Rückfrage:** ja
 
-### 17. Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar
+### 20. Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar
 
 *Bild · Verbesserung*
 
@@ -221,7 +259,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Farbe und Helligkeit je Stein leicht verschieden rechnen, wie es die Putzwolken und Ziegelreihen schon tun, dazu die dunklen Haken im Foto abschwächen.
 - **Aufwand:** klein bis mittel · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 18. Kleine Unstimmigkeiten bei Figuren und Aussicht
+### 21. Keine Obergrenze bei 60 Bildern je Sekunde
+
+*Tempo · Geschmackssache*
+
+- **Was:** Auf Displays mit 90 oder 120 Hz rechnet das Spiel so viele Bilder, wie das Gerät schafft.
+- **Wo:** `frame` in `src/main.ts:130`; gebremst wird nur im Menü (15) und in Ruhe (30).
+- **Beleg:** Im Code nachgelesen. Laut Projektnotiz liefen am Pixel auf „Hoch“ schon 60 bis 90 Bilder. Akku und Wärme lassen sich hier nicht messen.
+- **Auswirkung:** Flüssiger, aber mehr Akku und Wärme. Bei Hitze drosselt das Handy und es wird langsamer als vorher.
+- **Vorschlag:** Entweder so lassen oder bei 60 deckeln, sobald die Automatik ihre höchste Stufe erreicht hat. Am Pixel eine halbe Stunde mit beidem vergleichen.
+- **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** nein, Geschmackssache
+
+### 22. Kleine Unstimmigkeiten bei Figuren und Aussicht
 
 *Bild · Verbesserung*
 
@@ -232,7 +281,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Beine bei `COLD` als dunkle Strümpfe färben, Schuhe dunkel. Fensterbild im Winter weiß und grau einfärben.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 19. „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen
+### 23. „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen
 
 *Bild · Verbesserung*
 
@@ -242,6 +291,17 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Auswirkung:** Nur auf schwachen Geräten. Die Stufe sieht sonst erstaunlich gut aus.
 - **Vorschlag:** Rasenfläche mit dem vorhandenen Splittkorn in Grün brechen, wie es beim Asphalt schon gelungen ist, Scheinwerfer als grauen Rand mit hellem Kern malen.
 - **Aufwand:** klein · **Risiko:** gering (Bildzeit auf Niedrig nachmessen) · **Ohne Rückfrage:** ja
+
+### 24. App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen
+
+*Tempo · Verbesserung*
+
+- **Was:** Neun Sekunden nach dem ersten Öffnen lädt die Seite alle Dateien für das Spielen ohne Internet, auch über Mobilfunk.
+- **Wo:** `src/ui/app.ts:15`, `src/sw.js`.
+- **Beleg:** Größe der gebauten Fassung nachgerechnet: 7,63 MB übertragen (Fotos 4,8, Karte 1,5, Programm 0,7, Klänge 0,5). Bei neuen Fassungen kommen nur geänderte Dateien.
+- **Auswirkung:** Für die meisten egal, bei knappem Datenpaket unerwartet.
+- **Vorschlag:** Wenn der Browser „Datensparen“ meldet (`navigator.connection.saveData`), erst laden, wenn jemand „Als App“ antippt.
+- **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
 ## Gut, so lassen
 
@@ -259,6 +319,17 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Stimmungen:** Abendhimmel, Herbst, Frühling im Park und Nebel im Tal.
 - **Innenräume und Adventmarkt:** Stiegenhaus, Dachboden, Wohnung, Café, Schule und Hütten sind liebevoll und sauber eingerichtet.
 - **Fassaden und Dächer:** Fenster mit Räumen und Vorhängen, Rauchfänge, Gauben und Schaufenster halten auch aus der Nähe stand.
+- **Start über das Netz:** Bis zum Startknopf wird nur 1 MB geladen (4,3 s bei 10 Mbit/s, 6,3 s bei 3 Mbit/s), der Rest kommt unauffällig nach.
+- **Keine Ruckler durch neue Shader:** 78 werden vor dem Start übersetzt, im Spiel kam über alle Wetterlagen, Jahreszeiten und Orte nur ein kleiner dazu.
+- **Kein Speicherleck:** Arbeitsspeicher nach neun Runden durch die Stadt gleich hoch (rund 40 MB), ebenso nach neun Besuchen in Haus, Café und Schule. Kein Netz bleibt im Grafikspeicher liegen.
+- **Nachladen beim Laufen:** 3 ms Zeitbudget je Bild werden eingehalten, Mitte 4,9 ms Rechenzeit.
+- **Akku:** 15 Bilder je Sekunde im Menü, 30 in Ruhe, sofort 60 beim Antippen (nachgemessen).
+- **Grafikspeicher bleibt maßvoll:** rund 170, 250, 340 und 380 MB auf den vier Stufen (gerechnet, Handygröße).
+
+## Ohne echtes Gerät nicht prüfbar
+
+- **Bilder je Sekunde, Wärme, Akku** am Pixel 10 Pro, an einem einfachen Android-Handy, am iPhone und am Laptop. Hier lief alles in Software, Zeiten taugen nur zum Vergleichen.
+- **Speichergrenze von Safari** am iPhone: wann das Handy die Seite beendet.
 
 ## Durchgeführte Prüfungen
 
@@ -275,3 +346,5 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 | 2 | 52 Stellen auf Niedrig, Hoch und Sehr hoch (156 Bilder), davon 49 brauchbar: Prešernova, Schule, Stadtpark, Drei Teiche, Piramida, Weinberg, Dom, Burg, Rathaus, Hauptplatz, Lent, Brücken, Südufer, Osten, Höfe, Gassen, Dach, Wald, Fluss; bei Tag, Abend, Nacht, Regen, Schnee, Nebel, Herbst und Frühling | siehe Funde |
 | 2 | Nahbilder von Katze, Menschen, Tieren, Fahrzeugen, Innenräumen, Schule und Adventmarkt | siehe Funde |
 | 2 | eigene Messungen: Gelenksprünge bei 34 Handlungen und 8 Bewegungen, Löcher in Autos, freie Blattbüschel, Farben von Himmel und Hügeln, Regen unter Dächern | siehe Funde |
+| 3 | `leistung` (4 Stufen), `iphone`, `akku`, `dauer`, `ruckler` (2 Stufen), `stufenwechsel`, `wechsel`, `pruef-automatik` | in den bekannten Grenzen: höchstens 296 Zeichenaufrufe und 1,8 Mio. Dreiecke auf „Sehr hoch“ |
+| 3 | eigene Messungen: Rechenzeit und Speicher je Funktion, Shader im Spiel, Lecksuche (Stadt, Räume, Foto, Netze), Grafikspeicher, Startzeit bei 3 und 10 Mbit/s, Startzeit mit gebremstem Rechenkern, Automatik mit sehr langsamen Geräten, erste Berührung und Klänge | siehe Funde |
