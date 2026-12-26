@@ -10,7 +10,7 @@ export type InnerId = 'haus' | 'cafe' | 'schule';
 /** Zugänge zu den kleinen Innenräumen (rooms.ts); n = Richtung aus der Tür hinaus */
 export const HATCH = { x: 15.45, z: -18.46 };
 export const GATES: { id: 'haus' | 'cafe'; x: number; z: number; n: number; looks: Peek[] }[] = [
-  { id: 'haus', x: 13.88, z: -18.43, n: -Math.PI / 2, looks: [{ x: 13.2, z: -18.43, h: 1, yaw: -Math.PI / 2, turn: 0 }, { x: 28.9, z: -19, h: 9, yaw: Math.PI / 2, turn: 0, tilt: -0.06 }, { x: 13.6, z: -18.43, h: 14.2, yaw: -Math.PI / 2, turn: 0, tilt: -0.05 }, { x: 20.8, z: -26, h: 15.6, yaw: Math.PI, turn: 0, tilt: 0.08 }] },
+  { id: 'haus', x: 13.88, z: -18.43, n: -Math.PI / 2, looks: [{ x: 13.2, z: -18.43, h: 1, yaw: -Math.PI / 2, turn: 0 }, { x: 28.9, z: -19, h: 9, yaw: Math.PI / 2, turn: 0, tilt: -0.06 }, { x: 13.6, z: -18.43, h: 14.2, yaw: -Math.PI / 2, turn: 0, tilt: -0.05 }, { x: 20.8, z: -26, h: 15.6, yaw: Math.PI, turn: 0, tilt: 0.08 }, { x: 13.3, z: -18.43, h: 5, yaw: -Math.PI / 2, turn: 0, tilt: -0.08 }] },
   { id: 'cafe', x: -461.57, z: 701.95, n: 2.905, looks: [{ x: -461.2, z: 700.4, h: 1.3, yaw: 2.905, turn: 2.905 - Math.PI }] }];
 /** macht die Aufnahmen; die Stadt muss dafür noch sichtbar sein. Die Texturen gehören dem Aufrufer. */
 export function peek(view: View, city: City, list: Peek[], hide: THREE.Object3D[]) {
