@@ -208,10 +208,10 @@ vec2 rot(vec2 p){ return vec2(p.x*.79-p.y*.61,p.x*.61+p.y*.79); }
           float t=dot(vWp,gT), a=smoothstep(50.,35.,gD), v=eT(vec2(t*4.3,vWp.y*.21+7.)), d=.16*smoothstep(.56,.86,v); if(uR[li].x>-5.){ vec4 q=uR[li]; vec2 f=fract(vUvl.xy); float bl=q.y-f.y, sx=min(abs(f.x-q.x),abs(f.x-q.z)); d+=.34*smoothstep(.055,.0,sx)*smoothstep(.015,.045,bl)*smoothstep(.24,.05,bl)*(.35+.65*eT(vec2(t*21.,vWp.y*.8))); }
           diffuseColor.rgb*=1.-a*d*vec3(.92,1.,1.12); diffuseColor.rgb*=1.+a*(.09*(eT(vec2(t*.37,vWp.y*.41))-.5)); }
       if(vWp.x<2000. && !rev){ // Mittlere Entfernung: Wolken im Putz, Kellenspuren, Verlauf nach oben; Ziegelreihen mit Schattenfuge
-        if(abs(N0.y)<.3 && gD<190. && tint>.3 && (li<14||li==18||li==21||li==38||li==40||li==41||li==45)){ vec2 w=vec2(dot(vWp,gT),vWp.y); float a=eT(w*vec2(.17,.23)+3.)-.5, b=eT(w*.83)-.5, far=smoothstep(190.,120.,gD), md=smoothstep(95.,45.,gD);
-          diffuseColor.rgb*=1.+tint*far*(.26*a+md*.10*b)+tint*.05*(smoothstep(1.,11.,hg)-.6); diffuseColor.rgb*=mix(vec3(1.),vec3(1.04,1.,.94),clamp(a*2.*far*tint,-1.,1.));
+        if(abs(N0.y)<.3 && gD<190. && tint>.3 && (li<14||li==18||li==21||li==38||li==40||li==41||li==45)){ vec2 w=vec2(dot(vWp,gT),vWp.y); float a=eT(w*vec2(.17,.23)+3.)-.5, b=0., far=smoothstep(190.,120.,gD), md=smoothstep(95.,45.,gD); if(md>0.) b=eT(w*1.3)-.5;
+          diffuseColor.rgb*=1.+tint*far*(.26*a+md*.15*b)+tint*.05*(smoothstep(1.,11.,hg)-.6); diffuseColor.rgb*=mix(vec3(1.),vec3(1.04,1.,.94),clamp(a*2.*far*tint,-1.,1.));
           #if DETAIL > 1
-          if(md>0.){ float b2=eT(w*2.7+9.)-.5; diffuseColor.rgb*=1.+tint*md*.13*b2; gNm+=(gT*(b-b2)+gB*(b+b2))*.11*md*tint; }
+          gNm+=(gT*(b-a)+gB*(b+a))*.11*md*tint;
           #endif
         }
         if(li==ROOFA||li==ROOFB){ vec2 rq=vUvl.xy*vec2(16.,8.); float fy=fwidth(rq.y), fx=fwidth(rq.x), am=smoothstep(.75,.25,fy)*smoothstep(7.,16.,gD); rq.x+=.5*mod(floor(rq.y),2.); float e=fract(rq.y), id=fract(sin(dot(floor(rq),vec2(12.99,78.23)))*437.58), g1=eT(vWp.xz*.31+vWp.y*.2), g2=eT(vWp.xz*1.7);

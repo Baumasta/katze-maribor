@@ -1,6 +1,6 @@
 import { Geo, L, rgb, V3, RGB, WHITE } from './geo';
 import { Collision, CURB } from '../collision';
-export type Def = { b: (g: Geo) => void; c: (c: Collision, x: number, z: number, a: number) => void; max?: number; r?: number };
+export type Def = { b: (g: Geo) => void; c: (c: Collision, x: number, z: number, a: number) => void; max?: number; r?: number; /** an die Neigung anschmiegen (halbe Länge) */ drape?: number; /** wirft keinen Schatten */ flat?: boolean };
 const RED = rgb('#c8382c'), BLUE = rgb('#2f68a8'), YEL = rgb('#e8b426'), GRN = rgb('#3c8a4b'), WOOD = rgb('#b98a55'), STEEL = rgb('#b6bbbd'), STONE = rgb('#e3ddd0'), BRONZE = rgb('#5b5a45'), IRON = rgb('#2f3331'), O: V3 = [0, 0, 0];
 export const ball = (g: Geo, c: V3, r: number, l: number, col: RGB, n = 8, sy = 1) => { const at = (i: number) => { const w = (i / n) * Math.PI; return [c[1] - Math.cos(w) * r * sy, Math.sin(w) * r]; }; for (let i = 0; i < n; i++) { const [y0, r0] = at(i), [y1, r1] = at(i + 1); g.tube([c[0], y0, c[2]], [c[0], y1, c[2]], r0, r1, 12, l, col); } };
 /** Kollisionsquader in lokalen Koordinaten des Geräts */

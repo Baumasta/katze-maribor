@@ -25,6 +25,7 @@ export class CatRig {
   group = new THREE.Group(); bones: THREE.Bone[] = []; mesh: THREE.SkinnedMesh; head = new THREE.Group(); ears: THREE.Object3D[] = []; lids: THREE.Mesh[] = [];
   phase = 0; legs: Leg[]; eye = new V(); debug = '';
   private base = new THREE.BufferGeometry(); private shells = 9; private skin = 0; private fur = 0;
+  /** Schwanken beim Balancieren -1..1 (rechts positiv) */ wob = 0;
   private S = { bob: 0, pitch: 0, flex: 0, gR: 0, gF: 0, bend: 0, wg: 0, wt: 0, crouch: 0, sit: 0, air: 0, headY: 0, headP: 0, swim: 0, clm: 0, lookY: 0, lookP: 0, blink: 0, ear: 0, stretch: 0, duty: 0.6, stride: 0.3, /** Kurvenlage, Beschleunigung, Federn vorne/hinten nach dem Aufsetzen, Seitenneigung */ lean: 0, leanV: 0, sitV: 0, lv: 0, acc: 0, dF: 0, dFv: 0, dH: 0, dHv: 0, late: 0, hit: 0, fv: 0, was: 0, tilt: 0, vy: 0, gRv: 0, gFv: 0 };
   private tail = Array.from({ length: TAIL_N }, () => ({ p: 0, y: 0 })); private time = 0; private earT = [0, 0]; private pr = 0; private prA = 0; /** Ohren zucken zu einem Geräusch in Richtung a */ prick(a: number) { this.pr = 0.9; this.prA = a; this.earT[a > 0 ? 0 : 1] = 0.16; } private blinkT = 2; private first = true; private stepNeed = false;
  caster: THREE.SkinnedMesh; private u = catUniforms; private npc = false; private collar!: THREE.Mesh; private mats!: { ear: THREE.MeshLambertMaterial[]; lid: THREE.MeshLambertMaterial; nose: THREE.MeshLambertMaterial; tuft: THREE.MeshLambertMaterial; eye: HTMLCanvasElement };
@@ -176,7 +177,7 @@ export class CatRig {
     const pp = Math.atan2(dir.y, dir.z), pPitch = pp + (flex * 0.42 + sit * 0.5 + S.crouch * 0.1), cPitch = pp - flex * 0.22 + 0.13 + sit * 0.16 + i.sneak * 0.05, pY = S.bend * -0.7 + sway * 6 + O.wig * 0.2 + Math.PI, cY = S.bend * 0.9 - sway * 4;
     const along = (o: THREE.Vector3, pitch: number, yaw: number, L: number) => new V(o.x + Math.sin(yaw) * Math.cos(pitch) * L, o.y + Math.sin(pitch) * L, o.z + Math.cos(yaw) * Math.cos(pitch) * L);
     const rump = along(pel, -pPitch, pY, 0.065), che = along(tho, cPitch, cY, 0.0755);
-    const roll = Math.sin(ph + 0.6) * 0.06 * mv * (1 - S.wg), rP = roll * (1 - sw) + Math.sin(ph) * 0.05 * sw + SH(1.5) * 0.42 - S.lean * 0.95 + S.tilt, rC = roll * (1 - sw) - Math.sin(ph) * 0.04 * sw - SH(0.7) * 0.42 + S.lean * 0.85 - S.tilt, sideP = new V(Math.cos(rP), Math.sin(rP), 0).applyAxisAngle(Y, pY - Math.PI), sideC = new V(Math.cos(rC), -Math.sin(rC), 0).applyAxisAngle(Y, cY);
+    const roll = Math.sin(ph + 0.6) * 0.06 * mv * (1 - S.wg), rP = roll * (1 - sw) + Math.sin(ph) * 0.05 * sw + SH(1.5) * 0.42 - S.lean * 0.95 + S.tilt - this.wob * 0.42, rC = roll * (1 - sw) - Math.sin(ph) * 0.04 * sw - SH(0.7) * 0.42 + S.lean * 0.85 - S.tilt + this.wob * 0.36, sideP = new V(Math.cos(rP), Math.sin(rP), 0).applyAxisAngle(Y, pY - Math.PI), sideC = new V(Math.cos(rC), -Math.sin(rC), 0).applyAxisAngle(Y, cY);
     this.set(B.pel, rump, pel, sideP); this.set(B.sp1, pel, lum, sideP); this.set(B.sp2, lum, tho, sideC); this.set(B.che, tho, che, sideC);
     // ---- Hals und Kopf (Kopf bleibt ruhig, Blick eilt der Drehung voraus) ----
     S.lookY = damp(S.lookY, clamp(i.lookYaw, -1.1, 1.1), 6, dt); S.lookP = damp(S.lookP, clamp(i.lookPitch, -0.6, 0.6), 6, dt); const nk = this.local(B.che, R.neck, R.tho, R.che);

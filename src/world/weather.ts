@@ -39,6 +39,8 @@ export class Weather {
   set(clock: Clock, sky: Sky) { this.clock = clock; this.sky = sky; save('uhr', clock); save('wetter', sky); this.snap(); }
   /** Jahreszeit gewechselt: bei automatischem Wetter passt es sofort dazu */ turn() { if (this.sky === 'auto') { this.kind = season.now === 'winter' ? 'snow' : 'sun'; this.left = 240; } this.snap(); }
   /** gewählten Zustand sofort zeigen */
+  /** Schneeballjagd: bei automatischem Wetter liegt sofort Schnee */ whiten() { if (this.sky === 'auto' && this.cover < 0.5) this.turn(); }
+  /** Fotomodus: Licht einer anderen Uhrzeit, die Spielzeit bleibt stehen; null = zurück */ private shot: number | null = null; at(h: number | null) { this.shot = h; this.apply(0); }
   snap() { if (this.clock !== 'auto') this.hour = HOUR[this.clock]; if (this.sky !== 'auto') this.kind = this.sky; const k = this.kind; this.rain = +(k === 'rain'); this.fog = +(k === 'fog'); this.snowing = +(k === 'snow'); this.cloud = k === 'sun' ? 0 : 1; this.cover = +(k === 'snow'); this.wet = +(k === 'rain') + 0.35 * +(k === 'fog'); this.slow = 0; this.apply(0); }
   /** Lichtwerte für die Anzeige: Katzenaugen sehen nachts heller */
   get eyes() { return this.night * (1 - 0.3 * this.fog); }
@@ -49,7 +51,7 @@ export class Weather {
   }
   /** Tageslicht für die Seite „Katze“, ohne das laufende Wetter zu ändern */
   studio = false; /** Katze im Innenraum: ruhiges Raumlicht, kein Wetter */ inside = false; /** Licht im Innenraum */ dusk = 1; /** wahre Nacht draußen */ outNight = 0;
-  private apply(dt: number, fp = false) { const el = this.hour > 5 && this.hour < 21 ? 43 * Math.sin((Math.PI * (this.hour - 6)) / 14) : -12; this.outNight = 1 - smooth(-7, 3, el); if (!this.studio && !this.inside) return this.calc(dt, fp); const s = [this.hour, this.rain, this.fog, this.snowing, this.cloud, this.cover, this.wet], put = (v: number[]) => { [this.hour, this.rain, this.fog, this.snowing, this.cloud, this.cover, this.wet] = v; }; put([13, 0, 0, 0, 0, 0, 0]); this.calc(this.inside ? dt : 0, fp); put(s); }
+  private apply(dt: number, fp = false) { const el = this.hour > 5 && this.hour < 21 ? 43 * Math.sin((Math.PI * (this.hour - 6)) / 14) : -12; this.outNight = 1 - smooth(-7, 3, el); if (!this.studio && !this.inside) { if (this.shot === null) return this.calc(dt, fp); const h = this.hour; this.hour = this.shot; this.calc(0, fp); this.hour = h; return; } const s = [this.hour, this.rain, this.fog, this.snowing, this.cloud, this.cover, this.wet], put = (v: number[]) => { [this.hour, this.rain, this.fog, this.snowing, this.cloud, this.cover, this.wet] = v; }; put([13, 0, 0, 0, 0, 0, 0]); this.calc(this.inside ? dt : 0, fp); put(s); }
   private calc(dt: number, fp = false) {
     const T = (this.hour - 6) / 14, el = this.hour > 5 && this.hour < 21 ? 43 * Math.sin(Math.PI * T) : -12, D = smooth(-3, 15, el), N = (this.night = 1 - smooth(-7, 3, el)), G = smooth(-6, 2, el) * (1 - smooth(8, 24, el)), cl = this.cloud, V = this.view, moon = el < -1.5, e = ((moon ? 47 : Math.max(el, 3)) * Math.PI) / 180, az = ((moon ? 205 : 90 + T * 14 * 16.9) * Math.PI) / 180;
     SUN.set(Math.sin(az) * Math.cos(e), Math.sin(e), -Math.cos(az) * Math.cos(e)); const grey = (c: THREE.Color, k: number, f: number) => { const l = (c.r * 0.3 + c.g * 0.59 + c.b * 0.11) * f; c.r += (l * 0.97 - c.r) * k; c.g += (l - c.g) * k; c.b += (l * 1.04 - c.b) * k; return c; };

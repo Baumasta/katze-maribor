@@ -57,6 +57,7 @@ export class Sounds {
     else if (k === 'clack') { for (const [f, t] of [[2300, 0], [2700, 0.09], [2100, 0.15]]) { this.tone([f, f * 0.98], 0.09, 0.09 * g, t, pan, 'triangle', 0.002); this.hit(f * 1.6, 5, 0.03, 0.2 * g, t, pan); } }
     else if (k === 'crash') { this.hit(500, 0.8, 0.12, 0.5 * g, 0, pan); for (let i = 0; i < 9; i++) this.hit(rnd(1400, 4200), 7, 0.05, 0.28 * g, i * rnd(0.01, 0.035), pan); }
     else if (k === 'rustle') for (let i = 0; i < 6; i++) this.hit(rnd(700, 1700), 0.9, rnd(0.04, 0.12), 0.11 * g, i * rnd(0.04, 0.07), pan, 'bandpass', 0.02);
+    else if (k === 'chirp') for (let i = 0; i < 4; i++) { const q = rnd(2900, 4100); this.tone([q, q * 1.22, q * 0.94], 0.07, 0.07 * g, i * 0.12, pan, 'sine', 0.006); }
     else if (k === 'pop') this.tone([520, 1250], 0.08, 0.13 * g, 0, pan, 'sine', 0.004);
     else if (k === 'rasp') for (let i = 0; i < 5; i++) this.hit(rnd(1500, 2300), 2.5, 0.03, 0.2 * g, i * 0.028, pan);
     else if (k === 'lick') this.hit(rnd(2300, 3000), 1, 0.12, 0.035 * g, 0, pan, 'bandpass', 0.05);

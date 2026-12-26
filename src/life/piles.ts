@@ -6,7 +6,7 @@ import { season } from '../world/season';
 import { CURB } from '../collision';
 import { hash2, rng } from '../util';
 /** Laubhaufen im Herbst: unter manchen Bäumen, die Katze kann hineinspringen oder hindurchwaten; Blätter fliegen auf. Kein Hindernis. */
-interface Pile { x: number; y: number; z: number; r: number; yaw: number; /** 1 = voll, sinkt beim Hineinspringen */ h: number; to: number }
+export interface Pile { x: number; y: number; z: number; r: number; yaw: number; /** 1 = voll, sinkt beim Hineinspringen */ h: number; to: number }
 const COLS = ['#c98a24', '#d9a636', '#b5541f', '#8f3a1c', '#a87a2c', '#7a5a2a', '#c96a22'].map((c) => new THREE.Color(c)), FLY = 110, MOST = 7;
 export class Piles {
   group = new THREE.Group(); list: Pile[] = []; private spots = new Map<string, Pile | null>(); private slow = 0; private heap: THREE.InstancedMesh; private leaf: THREE.InstancedMesh; private p = new Float32Array(FLY * 3); private v = new Float32Array(FLY * 3); private s = new Float32Array(FLY); private g = new Float32Array(FLY); private next = 0; private busy = false; private air = false; private step = 0; private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler();
@@ -21,6 +21,9 @@ export class Piles {
     const mk = (g: THREE.BufferGeometry, n: number) => { const m = new THREE.InstancedMesh(g, mat, n); m.frustumCulled = false; m.receiveShadow = true; m.count = 0; m.visible = false; this.group.add(m); return m; };
     this.heap = mk(geo(430, 0.72, 0.3), MOST); this.leaf = mk(geo(1, 1, 0), FLY); for (let i = 0; i < FLY; i++) this.leaf.setColorAt(i, COLS[i % 7]); season.on.push(() => { this.spots.clear(); this.list = []; this.slow = 0; });
   }
+  /** Laubhaufenjagd: eigene Haufen statt der unter den Bäumen; hit = hineingesprungen */ game: Pile[] | null = null; hit = (_p: Pile) => {};
+  /** freier Platz für einen Haufen im Umkreis */
+  near(x: number, z: number, lo: number, hi: number): Pile | null { for (let i = 0; i < 24; i++) { const a = Math.random() * 6.283, d = lo + Math.random() * (hi - lo), p = this.place(x + Math.sin(a) * d, z + Math.cos(a) * d, Math.random()); if (p && !this.game?.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 5)) return p; } return null; }
   private place(x: number, z: number, h: number): Pile | null {
     const C = this.city.col; for (let i = 0; i < 9; i++) { const a = h * 50 + i * 2.4, d = 1.5 + ((i * 0.37 + h * 7) % 1) * 1.3, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d, g = C.terrain(X, Z), y = C.support(X, Z, g + 0.6); if (C.shore(X, Z) >= 0 || C.deck(X, Z) !== null || y > g + CURB + 0.02 || y < g + CURB - 0.02) continue; let ok = true;
       for (let k = 0; k < 8 && ok; k++) { const w = k * 0.785, u = X + Math.sin(w) * 0.8, v = Z + Math.cos(w) * 0.8; ok = !C.road.has(u, v) && Math.abs(C.support(u, v, g + 3, 0.2) - y) < 0.09; } if (ok) return { x: X, y, z: Z, r: 0.72, yaw: h * 90, h: 1, to: 1 }; }
@@ -31,11 +34,11 @@ export class Piles {
   toss(x: number, y: number, z: number, n: number, up: number, r = 0.4) { for (let i = 0; i < n; i++) { const k = this.next; this.next = (k + 1) % FLY; const w = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r, o = up * (0.45 + Math.random() * 0.7); this.p.set([x + Math.cos(w) * d, y + 0.05 + Math.random() * 0.15, z + Math.sin(w) * d], k * 3); this.v.set([Math.cos(w) * o * 0.75, o, Math.sin(w) * o * 0.75], k * 3); this.s[k] = 7 + Math.random() * 4; this.g[k] = y + 0.008; } this.busy = true; }
   update(dt: number, cat: Cat, quiet: boolean) {
     if (season.now !== 'autumn' || quiet) { this.heap.visible = this.leaf.visible = false; this.air = cat.mode === 'air'; if (season.now !== 'autumn') { this.busy = false; this.s.fill(0); } return; }
-    if ((this.slow -= dt) < 0) { this.slow = 0.6; this.seek(cat.x, cat.z); }
+    if ((this.slow -= dt) < 0) { this.slow = 0.6; if (this.game) this.list = this.game; else this.seek(cat.x, cat.z); }
     const down = this.air && cat.mode !== 'air'; this.air = cat.mode === 'air'; this.step -= dt;
-    this.list.forEach((p, i) => { const d = Math.hypot(p.x - cat.x, p.z - cat.z), on = d < 0.72 && Math.abs(cat.y - p.y) < 0.35;
-      if (on && down && p.to > 0.7) { p.to = 0.42; this.toss(p.x, p.y, p.z, 80, 2.5, 0.6); this.toys.snd('rustle', p.x, p.z, 1); this.toys.find('leaf'); this.toys.pts(5, 'd_leaf'); } else if (on && cat.v > 0.25 && this.step < 0) { this.step = 0.16; p.to = Math.max(0.42, p.to - 0.025); this.toss(cat.x, p.y + 0.06, cat.z, 3 + Math.round(cat.v * 1.5), 0.7 + cat.v * 0.25, 0.2); if (Math.random() < 0.35) this.toys.snd('rustle', p.x, p.z, 0.35); }
-      if (d > 14) p.to = 1; p.h += (p.to - p.h) * Math.min(1, dt * 9); const k = 1 + (1 - p.h) * 0.42; this.heap.setMatrixAt(i, this.m.compose(new THREE.Vector3(p.x, p.y, p.z), this.q.setFromEuler(this.e.set(0, p.yaw, 0)), new THREE.Vector3(k, p.h, k))); });
+    this.list.forEach((p, i) => { const d = Math.hypot(p.x - cat.x, p.z - cat.z), on = d < (this.game ? 1.05 : 0.72) && Math.abs(cat.y - p.y) < (this.game ? 0.6 : 0.35);
+      if (on && (down || (this.game && this.air)) && p.to > 0.7) { p.to = 0.42; this.toss(p.x, p.y, p.z, 80, 2.5, 0.6); this.toys.snd('rustle', p.x, p.z, 1); this.toys.find('leaf'); if (this.game) this.hit(p); else this.toys.pts(5, 'd_leaf'); } else if (on && cat.v > 0.25 && this.step < 0) { this.step = 0.16; p.to = Math.max(this.game ? 0.75 : 0.42, p.to - 0.025); this.toss(cat.x, p.y + 0.06, cat.z, 3 + Math.round(cat.v * 1.5), 0.7 + cat.v * 0.25, 0.2); if (Math.random() < 0.35) this.toys.snd('rustle', p.x, p.z, 0.35); }
+      if (d > 14 && !this.game) p.to = 1; p.h += (p.to - p.h) * Math.min(1, dt * 9); const k = 1 + (1 - p.h) * 0.42; this.heap.setMatrixAt(i, this.m.compose(new THREE.Vector3(p.x, p.y, p.z), this.q.setFromEuler(this.e.set(0, p.yaw, 0)), new THREE.Vector3(k, p.h, k))); });
     this.heap.count = this.list.length; this.heap.visible = this.list.length > 0; this.heap.instanceMatrix.needsUpdate = true; if (!this.busy) { this.leaf.visible = false; return; }
     let any = false; const f = Math.exp(-2.4 * dt), O = new THREE.Vector3(), S = new THREE.Vector3(); for (let i = 0; i < FLY; i++) { const o = i * 3; if (this.s[i] > 0) { any = true; this.s[i] -= dt; const h = this.p[o + 1] - this.g[i]; if (h > 0) { this.v[o] = this.v[o] * f + Math.sin(this.s[i] * 5 + i) * dt * 1.1; this.v[o + 2] = this.v[o + 2] * f + Math.cos(this.s[i] * 4 + i) * dt * 1.1; this.v[o + 1] = Math.max(-0.75, this.v[o + 1] * f - 4.2 * dt); for (let j = 0; j < 3; j++) this.p[o + j] += this.v[o + j] * dt; if (this.p[o + 1] < this.g[i]) this.p[o + 1] = this.g[i]; } }
       const lie = this.p[o + 1] <= this.g[i], k = Math.min(1, Math.max(0, this.s[i])); this.leaf.setMatrixAt(i, this.m.compose(O.set(this.p[o], this.p[o + 1], this.p[o + 2]), this.q.setFromEuler(this.e.set(lie ? 0.12 : Math.sin(this.s[i] * 6 + i) * 1.1, i * 1.7 + (lie ? 0 : this.s[i] * 2), lie ? 0.1 : Math.cos(this.s[i] * 5 + i * 2) * 1.1)), S.setScalar(k))); }

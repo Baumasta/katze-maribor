@@ -8,20 +8,40 @@ import { clamp, wrapPi } from '../util';
 import { cleanName } from '../cat/look';
 import type { Stray } from '../life/cats';
 /** Drei freiwillige Minispiele: Mäusejagd (60 s), Dachlauf durch Ringe, Verstecken. Bestwerte in progress.ts. */
-export type Game = 'mice' | 'roof' | 'hide' | /** mit einer anderen Katze, ohne Menüseite */ 'tag' | 'race';
-export const GAMES: Game[] = ['mice', 'roof', 'hide'];
+export type Game = 'mice' | 'roof' | 'hide' | 'old' | 'bridge' | 'birds' | /** je Jahreszeit */ 'snow' | 'leafs' | 'fly' | /** mit einer anderen Katze, ohne Menüseite */ 'tag' | 'race';
+/** Jagd der Jahreszeit: Winter Schneebälle, Herbst Laubhaufen, sonst Schmetterlinge */
+const hunt = (): Game => (season.now === 'winter' ? 'snow' : season.now === 'autumn' ? 'leafs' : 'fly');
+export const games = (): Game[] => ['mice', 'roof', 'old', 'hide', hunt(), 'bridge', 'birds']; const COUNT = new Set<Game>(['mice', 'snow', 'leafs', 'fly']), RUN = (g: Game | null) => (g === 'old' ? OLD : RINGS);
 /** Dachlauf über Lent: Ringmitten x, z (Höhe = Dach) */
-import { RINGS } from '../world/roofs';
-const SPOT = { x: -150, z: 60, yaw: 0.6 }, WAIT = 3.2, $ = (id: string) => document.getElementById(id)!;
-export const fmt = (g: Game, v: number) => (g === 'mice' ? t('nMice').replace('{n}', String(v)) : `${v.toFixed(1).replace('.', lang === 'en' ? '.' : ',')} s`);
+import { OLD, RINGS } from '../world/roofs';
+import { season } from '../world/season';
+import { Hunt } from './hunt';
+import { Watch } from './watch';
+import type { Deck } from '../world/bridges';
+import { CURB } from '../collision';
+const SPOT = { x: -150, z: 60, yaw: 0.6 }, /** Wiese im Park, weit weg von Straßen */ LAWN = { x: -204, z: 18, yaw: 2 }, WAIT = 3.2, $ = (id: string) => document.getElementById(id)!;
+export const fmt = (g: Game, v: number) => (COUNT.has(g) ? t(g === 'mice' ? 'nMice' : 'nHits').replace('{n}', String(v)) : `${v.toFixed(1).replace('.', lang === 'en' ? '.' : ',')} s`);
 export class MiniGames {
   on: Game | null = null; group = new THREE.Group(); private ready = 0; time = 0; score = 0; private step = 0; private base: [number, number, number][] = []; private rings: THREE.Mesh[] = []; private at = { x: 0, z: 0 }; private call = 0; private back = { x: 0, z: 0, yaw: 0 }; private last: { g: Game; v: number; best: boolean } | null = null; private seen = 0;
   /** von main.ts belegt */ go = async (_x: number, _z: number, _yaw: number, _y?: number) => {}; show = (_page: string) => {}; play = () => {}; bell = (_big: boolean) => {}; meow = (_x: number, _z: number) => {};
   constructor(private city: City, private cat: Cat, private life: Life, private prog: Progress, private camYaw: () => number, private name: () => string) {
     for (let i = 0; i < 2; i++) { const m = new THREE.MeshBasicMaterial({ color: i ? '#c98a2a' : '#ffc53a', transparent: true, opacity: i ? 0.4 : 0.95, depthWrite: !i }); m.defines = { GLOWS: '', NOSNOW: '' }; const r = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.045, 10, 36), m); r.visible = false; this.rings.push(r); this.group.add(r); }
-    const list = () => { $('miniList').replaceChildren(...GAMES.map((g) => { const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('small'), r = document.createElement('span'), p = document.createElement('button'), v = this.prog.s.mini[g] ?? 0; b.textContent = t(`g_${g}` as Key); r.textContent = v ? `${t('best')}: ${fmt(g, v)}` : ''; s.textContent = t(`gt_${g}` as Key); p.textContent = t('start'); p.className = 'opt'; p.onclick = () => void this.start(g); li.append(b, r, s, p); if (v) { const q = document.createElement('button'); q.className = 'opt'; q.textContent = t('share'); q.onclick = () => void this.share(g, v, q); li.append(q); } return li; })); }; this.list = list; onLang(() => { list(); this.result(); });
+    const list = () => { $('miniList').replaceChildren(...games().map((g) => { const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('small'), r = document.createElement('span'), p = document.createElement('button'), v = this.prog.s.mini[g] ?? 0; b.textContent = t(`g_${g}` as Key); r.textContent = v ? `${t('best')}: ${fmt(g, v)}` : ''; s.textContent = t(`gt_${g}` as Key); p.textContent = t('start'); p.className = 'opt'; p.onclick = () => void this.start(g); li.append(b, r, s, p); if (v) { const q = document.createElement('button'); q.className = 'opt'; q.textContent = t('share'); q.onclick = () => void this.share(g, v, q); li.append(q); } return li; })); }; this.list = list; onLang(() => { list(); this.result(); }); season.on.push(() => { if (this.on === 'snow' || this.on === 'leafs' || this.on === 'fly') this.stop(); list(); }); this.hunt = new Hunt(city, cat, life); this.watch = new Watch(city, cat, life, camYaw); this.group.add(this.hunt.group);
     $('mQuit').onclick = () => { const d = !!this.mate; this.stop(); if (!d) this.show('pgMini'); }; $('bAgain').onclick = () => { if (this.last) void this.start(this.last.g); }; $('bShare').onclick = () => { if (this.last) void this.share(this.last.g, this.last.v, $('bShare')); }; $('bOn').onclick = () => this.play();
   }
+  private hunt: Hunt; private watch: Watch; /** Balancieren: Geländer der Alten Brücke */ private beam: { d: Deck; o: number; s0: number; s1: number } | null = null; private lean = 0; private leanV = 0; private save = 0; /** Laufrichtung auf dem Geländer, sonst null */ yaw: number | null = null;
+  /** Eingabe beim Balancieren: vor = gehen, seitlich = Gewicht verlagern */
+  take<M extends { x: number; y: number; jump: boolean; climb?: boolean; sneak: boolean }>(m: M, dt: number): M {
+    if (this.on !== 'bridge' || !this.beam) { this.yaw = null; return m; } const { d, o } = this.beam, c = this.cat, off = -(c.x - d.d.a[0]) * d.dz + (c.z - d.d.a[1]) * d.dx - o; this.yaw = d.ang + clamp(off * 5, -0.5, 0.5); if (this.ready > 0) return { ...m, x: 0, y: 0, jump: false, climb: false };
+    const go = clamp(m.y, 0, 1), T = this.time, wind = (Math.sin(T * 0.9) * 0.55 + Math.sin(T * 2.3 + 1) * 0.5) * (0.4 + c.v * 0.32); this.leanV += (this.lean * (c.v > 0.25 ? 2.2 : -2.5) + (c.v > 0.25 ? wind : 0) + clamp(m.x, -1, 1) * 4.4) * dt; this.leanV *= Math.exp(-1.7 * dt); this.lean += this.leanV * dt; c.rig.wob = clamp(this.lean, -1, 1); return { ...m, x: 0, y: go > 0.1 ? 0.3 + go * 0.36 : 0, jump: false, climb: false, sneak: false };
+  }
+  private beamStep(dt: number) {
+    const { d, o, s0, s1 } = this.beam!, c = this.cat, s = (c.x - d.d.a[0]) * d.dx + (c.z - d.d.a[1]) * d.dz, rail = d.top(s) + CURB + 1.05; this.time += dt; this.score = clamp((s - s0) / (s1 - s0)); if (s > this.save + 20) { this.save += 20; this.bell(false); } ($('mBar').firstElementChild as HTMLElement).style.left = `${50 + clamp(this.lean, -1, 1) * 46}%`;
+    if (s >= s1) { this.finish(Math.round(this.time * 10) / 10); return true; }
+    if (Math.abs(this.lean) > 1 || c.y < rail - 0.5 || c.inWater) { const [x, z] = d.pos(this.save, o); c.place(x, z, d.ang, d.top(this.save) + CURB + 1.3); this.lean = this.leanV = 0; this.time += 3; this.seen = this.time + 2; $('mHint').textContent = t('tipped'); this.reset(); }
+    if (this.seen > 0 && this.time > this.seen) { this.seen = -1; $('mHint').textContent = ''; } return false;
+  }
+  /** Schnee für die Schneeballjagd (Wetter) */ whiten = () => {};
   list: () => void; private mate: Stray | null = null; private route: number[] = []; /** Vorsprung nach einem Fang in s */ private apart = 0;
   /** Fangen (dreimal erwischen) oder Wettlauf mit einer befreundeten Katze, gleich an Ort und Stelle */
   duel(g: 'tag' | 'race', s: Stray) {
@@ -43,14 +63,16 @@ export class MiniGames {
   async start(g: Game) {
     this.stop(); const c = this.cat; this.back = { x: c.x, z: c.z, yaw: c.yaw };
     if (g === 'mice') { await this.go(SPOT.x, SPOT.z, SPOT.yaw); this.life.mice.clear(); this.life.mice.rush = true; }
-    if (g === 'roof') { const [a, b] = RINGS as [number[], number[]], yaw = Math.atan2(b[0] - a[0], b[1] - a[1]), C = this.city.col; await this.go(a[0] + Math.sin(yaw) * -0.2, a[1] - Math.cos(yaw) * 0.2, yaw, 400); this.base = RINGS.map(([x, z]) => [x, C.support(x, z, 400, 0.05), z]); }
+    if (g === 'roof' || g === 'old') { const W = RUN(g), [a, b] = W as [number[], number[]], yaw = Math.atan2(b[0] - a[0], b[1] - a[1]), C = this.city.col; await this.go(a[0] + Math.sin(yaw) * -0.2, a[1] - Math.cos(yaw) * 0.2, yaw, 400); this.base = W.map(([x, z]) => [x, C.support(x, z, 400, 0.05), z]); }
     if (g === 'hide') { if (c.y > this.city.col.terrain(c.x, c.z) + 1 || c.inWater) await this.go(SPOT.x, SPOT.z, SPOT.yaw); else this.play(); }
-    this.on = g; this.ready = WAIT; this.time = g === 'mice' ? 60 : 0; this.score = 0; this.step = g === 'roof' ? 1 : 0; this.life.toys.quiet = true; this.seen = -1; $('mini').hidden = false; if (g === 'hide') this.hide(); this.hud();
+    if (g === 'snow' || g === 'leafs' || g === 'fly' || g === 'birds') { await this.go(LAWN.x, LAWN.z, LAWN.yaw); if (g === 'snow') this.whiten(); }
+    if (g === 'bridge') { const p = this.city.col.decks.find((q) => (q as Deck).d.k === 'stari') as Deck, o = p.d.half - 0.12, s0 = p.len * 0.27 + 2, [x, z] = p.pos(s0, o); await this.go(x, z, p.ang, p.top(s0) + CURB + 1.4); this.beam = { d: p, o, s0, s1: p.len * 0.71 }; this.save = s0; this.lean = this.leanV = 0; $('mBar').hidden = false; }
+    this.on = g; if (g === 'snow' || g === 'leafs' || g === 'fly') this.hunt.begin(g, () => { if (this.ready <= 0) { this.score++; this.bell(false); } }); if (g === 'birds') this.watch.begin(() => this.bell(false)); this.ready = WAIT; this.time = COUNT.has(g) ? 60 : 0; this.score = 0; this.step = g === 'roof' || g === 'old' ? 1 : 0; this.life.toys.quiet = true; this.seen = -1; $('mini').hidden = false; if (g === 'hide') this.hide(); this.hud();
   }
-  stop() { if (!this.on) return; this.on = null; this.life.mice.rush = false; this.life.toys.quiet = false; this.life.cats.hideout = null; if (this.mate) { this.life.cats.stop(this.mate); this.mate = null; } $('mArrow').hidden = true; for (const r of this.rings) r.visible = false; $('mini').hidden = true; }
+  stop() { if (!this.on) return; this.on = null; this.hunt.end(); this.watch.end(); this.beam = null; this.yaw = null; this.cat.rig.wob = 0; $('mBar').hidden = true; this.life.mice.rush = false; this.life.toys.quiet = false; this.life.cats.hideout = null; if (this.mate) { this.life.cats.stop(this.mate); this.mate = null; } $('mArrow').hidden = true; for (const r of this.rings) r.visible = false; $('mini').hidden = true; }
   caught() { if (this.on === 'mice' && this.ready <= 0 && this.time > 0) this.score++; }
   private finish(v: number) {
-    const g = this.on!, old = this.prog.s.mini[g] ?? 0, best = v > 0 && (!old || (g === 'mice' ? v > old : v < old)); this.stop(); if (best) this.prog.s.mini[g] = v; this.prog.add(g === 'mice' ? v * 5 : 60); this.last = { g, v, best }; this.list(); this.result(); this.bell(best); this.show('pgDone');
+    const g = this.on!, old = this.prog.s.mini[g] ?? 0, best = v > 0 && (!old || (COUNT.has(g) ? v > old : v < old)); this.stop(); if (best) this.prog.s.mini[g] = v; this.prog.add(COUNT.has(g) ? v * 5 : 60); this.last = { g, v, best }; this.list(); this.result(); this.bell(best); this.show('pgDone');
   }
   private result() { const l = this.last; if (!l) return; $('dGame').textContent = t(`g_${l.g}` as Key); $('dVal').textContent = fmt(l.g, l.v); $('dBest').textContent = l.best ? t('newBest') : `${t('best')}: ${fmt(l.g, this.prog.s.mini[l.g] ?? 0)}`; $('bShare').textContent = t('share'); }
   async share(g: Game, v: number, b: HTMLElement) {
@@ -66,13 +88,16 @@ export class MiniGames {
   }
   private hud() { if (this.mate) { const g = this.on as 'tag' | 'race', w = this.life.cats.name(this.mate), k = this.ready > 0 ? Math.ceil(this.ready) : 0; $('mText').textContent = k ? (k > 3 ? t(g === 'tag' ? 'aPlay' : 'aRace') : String(k)) : g === 'tag' ? `${Math.max(0, Math.ceil(this.time))} s · ${this.score}/3` : `${this.time.toFixed(1)} s`; $('mHint').textContent = t(g === 'tag' ? 'tagHint' : 'raceHint').replace('{n}', w); return; }
     const g = this.on!, n = this.ready > 0 ? Math.ceil(this.ready) : 0; if (n) { $('mText').textContent = n > 3 ? t(`g_${g}` as Key) : String(n); $('mHint').textContent = t(`gh_${g}` as Key); return; }
-    $('mText').textContent = g === 'mice' ? `${Math.max(0, Math.ceil(this.time))} s · ${fmt(g, this.score)}` : g === 'roof' ? `${this.time.toFixed(1)} s · ${this.step}/${RINGS.length}` : `${this.time.toFixed(1)} s · ${this.step + 1}/3`; }
+    $('mText').textContent = g === 'mice' ? `${Math.max(0, Math.ceil(this.time))} s · ${fmt(g, this.score)}` : COUNT.has(g) ? `${Math.max(0, Math.ceil(this.time))} s · ${this.score}` : g === 'roof' || g === 'old' ? `${this.time.toFixed(1)} s · ${this.step}/${RUN(g).length}` : g === 'bridge' ? `${this.time.toFixed(1)} s · ${Math.round(this.score * 100)} %` : g === 'birds' ? `${this.time.toFixed(1)} s · ${this.watch.done}/5` : `${this.time.toFixed(1)} s · ${this.step + 1}/3`; }
   update(dt: number) {
-    if (!this.on) return; const c = this.cat, C = this.city.col, ar = $('mArrow'); if (this.ready > 0) { const o = Math.ceil(this.ready); this.ready -= dt; if (Math.ceil(this.ready) !== o) this.bell(false); if (this.on === 'roof' || this.on === 'race') this.ringAt(); this.hud(); ar.hidden = true; if (this.ready <= 0) { if (this.mate) { if (this.on === 'race') this.life.cats.run(this.mate, this.route, 5.2 + Math.random() * 0.95); this.call = 0; } else $('mHint').textContent = ''; } return; }
+    if (!this.on) return; const c = this.cat, C = this.city.col, ar = $('mArrow'); if (this.ready > 0) { const o = Math.ceil(this.ready); this.ready -= dt; if (Math.ceil(this.ready) !== o) this.bell(false); if (this.on === 'roof' || this.on === 'old' || this.on === 'race') this.ringAt(); this.hud(); ar.hidden = true; if (this.ready <= 0) { if (this.mate) { if (this.on === 'race') this.life.cats.run(this.mate, this.route, 5.2 + Math.random() * 0.95); this.call = 0; } else $('mHint').textContent = ''; } return; }
     if (this.mate) { this.duelStep(dt); return; }
     if (this.on === 'mice') { this.time -= dt; if (this.time <= 0) { this.finish(this.score); return; } }
-    else if (this.on === 'roof') {
-      this.time += dt; const [x, y, z] = this.base[this.step], d = Math.hypot(x - c.x, z - c.z); if (d < 0.95 && Math.abs(c.y - y) < 1.5) { this.life.fx.burst('star', 12, x, y + 0.45, z, { c: [1, 0.8, 0.25], s: 0.1, v: 1.1, r: 0.4, T: 0.9 }); this.bell(false); if (++this.step >= RINGS.length) { this.finish(Math.round(this.time * 10) / 10); return; } }
+    else if (this.on === 'snow' || this.on === 'leafs' || this.on === 'fly') { this.time -= dt; if (this.time <= 0) { this.finish(this.score); return; } this.hunt.update(dt); const q = this.hunt.next; ar.hidden = !q; if (q) ar.style.transform = `rotate(${wrapPi(this.camYaw() - Math.atan2(q.x - c.x, q.z - c.z))}rad)`; if (Math.hypot(c.x - LAWN.x, c.z - LAWN.z) > 150) { this.stop(); return; } }
+    else if (this.on === 'bridge') { if (this.beamStep(dt)) return; }
+    else if (this.on === 'birds') { this.time += dt; this.watch.update(dt); $('mHint').textContent = this.watch.say; const q = this.watch.next; ar.hidden = !q; if (q) ar.style.transform = `rotate(${wrapPi(this.camYaw() - Math.atan2(q.x - c.x, q.z - c.z))}rad)`; if (this.watch.done >= 5) { this.finish(Math.round(this.time * 10) / 10); return; } }
+    else if (this.on === 'roof' || this.on === 'old') {
+      this.time += dt; const [x, y, z] = this.base[this.step], d = Math.hypot(x - c.x, z - c.z); if (d < 0.95 && Math.abs(c.y - y) < 1.5) { this.life.fx.burst('star', 12, x, y + 0.45, z, { c: [1, 0.8, 0.25], s: 0.1, v: 1.1, r: 0.4, T: 0.9 }); this.bell(false); if (++this.step >= RUN(this.on).length) { this.finish(Math.round(this.time * 10) / 10); return; } }
       const p = this.base[this.step - 1]; if (c.y < Math.min(p[1], this.base[this.step][1]) - 3.2 || c.y < C.terrain(c.x, c.z) + 3 || c.aloft) { const q = this.base[this.step], w = Math.atan2(q[0] - p[0], q[2] - p[2]); c.place(p[0], p[2], w, p[1] + 0.3); this.time += 2; $('mHint').textContent = t('fell'); this.seen = this.time + 2; this.reset(); }
       if (this.seen > 0 && this.time > this.seen) { this.seen = -1; $('mHint').textContent = ''; } this.ringAt(); const q = this.base[this.step]; ar.hidden = false; ar.style.transform = `rotate(${wrapPi(this.camYaw() - Math.atan2(q[0] - c.x, q[2] - c.z))}rad)`; }
     else { this.time += dt; const s = this.life.cats.hidden, x = s?.x ?? this.at.x, z = s?.z ?? this.at.z, d = Math.hypot(x - c.x, z - c.z), far = d > 60; if (far) { this.stop(); return; } if ((this.call -= dt) < 0) { this.call = 5.5; this.meow(x, z); if (d < 22) this.life.fx.emit('note', x, C.ground(x, z) + 0.5, z, { c: [1, 0.85, 0.4], s: 0.16, T: 2.4, v: [0, 0.55, 0] }); } const w = clamp(1 - (d - 1.5) / 20); $('mHint').textContent = t(d < 4 ? 'hot' : d < 9 ? 'warm' : d < 15 ? 'mild' : 'cold'); $('mHint').style.color = `hsl(${210 - 200 * w} 75% 78%)`;

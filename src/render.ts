@@ -6,7 +6,7 @@ import { Pace } from './pace';
 import { SHADE } from './world/field';
 /** Niedrig, Mittel, Hoch, Sehr hoch */
 export type Quality = 0 | 1 | 2 | 3;
-const DPR = [0.95, 1.28, 1.62, 1.88];
+const DPR = [0.95, 1.28, 1.62, 1.8];
 /** Renderer, Licht, Schatten und automatische Qualitätsanpassung */
 export class View {
   pace = new Pace(); r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(60, 1, 0.03, 2600); sun = new THREE.DirectionalLight('#ffedd0', 3.0); q: Quality = 2; auto = true; hemi = new THREE.HemisphereLight('#ebeae6', '#b8ab92', 2.35);
