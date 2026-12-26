@@ -31,7 +31,7 @@ export class Field {
   }
   remove(tile: string) { for (const c of this.parts.get(tile) ?? []) this.n -= c.n; this.parts.delete(tile); }
   update(fr: THREE.Frustum, cam: THREE.Vector3, scale: number) {
-    const G = [...new Set(this.lods.filter((l) => !l.fine || scale >= 0.6).map((l) => l.max))].sort((a, b) => a - b), V = G.map((m) => m * scale), wide = (b: number) => Math.min(5, Math.max(0.8, b * 0.09)), cnt = this.meshes.map(() => 0), nr = (this.near = this.meshes.map(() => 0)), L = this.lods, castR = this.castR * (scale < 0.6 ? 0.62 : 1); // Niedrig: Schatten reichen nur 16 m
+    const G = [...new Set(this.lods.filter((l) => !l.fine || scale >= 0.6).map((l) => l.max))].sort((a, b) => a - b), V = G.map((m) => m * scale), wide = (b: number) => Math.min(2.2, Math.max(0.6, b * 0.04)), cnt = this.meshes.map(() => 0), nr = (this.near = this.meshes.map(() => 0)), L = this.lods, castR = this.castR * (scale < 0.6 ? 0.62 : 1); // Niedrig: Schatten reichen nur 16 m
     for (const cells of this.parts.values()) for (const c of cells) {
       const dc = Math.hypot(c.x - cam.x, c.z - cam.z); if (dc - c.r > this.far * scale) continue; if (dc - c.r > castR) { sph.center.set(c.x, c.y, c.z); sph.radius = c.r + this.radius * 1.5; if (!fr.intersectsSphere(sph)) continue; }
       for (let i = 0; i < c.n; i++) {
