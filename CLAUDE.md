@@ -74,7 +74,7 @@
 
 ## Regeln
 - Keine Google-Daten/-Bilder, kein CDN, keine API-Schlüssel. „© OpenStreetMap-Mitwirkende“ und „Höhendaten: Copernicus DEM (ESA)“ bleiben sichtbar im Menü.
-- Neue Stadtteile immer über das gemeinsame Weltmaterial und `Tiles`/`Field`, damit die Zahl der Draw Calls klein bleibt (nach Etappe 11 max. ca. 279 / 1,64 Mio. Dreiecke auf „Sehr hoch“, 271 / 1,33 Mio. auf „Hoch“, 245 / 1,10 Mio. auf „Mittel“, 183 / 0,64 Mio. auf „Niedrig“; vor Etappe 11: 284 / 1,31, 274 / 1,2, 241 / 0,86, 189 / 0,68; Menschen, Katzen und Verkehr schwanken um bis zu 10 %).
+- Neue Stadtteile immer über das gemeinsame Weltmaterial und `Tiles`/`Field`, damit die Zahl der Draw Calls klein bleibt (nach Etappe 11 max. ca. 294 / 1,78 Mio. Dreiecke auf „Sehr hoch“, 271 / 1,45 Mio. auf „Hoch“, 245 / 1,10 Mio. auf „Mittel“, 183 / 0,64 Mio. auf „Niedrig“; vor Etappe 11: 284 / 1,31, 274 / 1,2, 241 / 0,86, 189 / 0,68; Menschen, Katzen und Verkehr schwanken um bis zu 10 %).
 - Gangwerte hängen zusammen: Schrittlänge = 0,27 + 0,25·v; duty in `rig.ts` begrenzt den Bodenweg. Nach Änderungen Pfotenrutschen messen (Gehen/Trab max. ca. 2 mm je Bild).
 
 ## Offene Punkte
