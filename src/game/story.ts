@@ -16,7 +16,7 @@ export const STOPS: Stop[] = [
   { x: 8.4, z: -16.6, k: 'Mimi' }, { x: -15, z: -58.6, k: 'Maks' }, { x: -141.4, z: -6, k: 'trail' }, { x: -152, z: 30, k: 'Bela' }, { x: -232, z: 38, k: 'collar' }, { x: -478.5, z: 684, k: 'Lisa' }, { x: -549, z: 771, k: 'Felix' }, { x: -597, z: 794, k: 'kitten' },
 ];
 /** Der gestohlene Fisch */
-export const STOPS2: Stop[] = [{ x: -549, z: 771, k: 'Felix' }, { x: -592, z: 777, k: 'stall' }, { x: -521, z: 756, k: 'scales' }, { x: -478.5, z: 684, k: 'Lisa' }, { x: -556, z: 530, k: 'feather' }, { x: -262, z: 322, k: 'Maks' }, { x: -152, z: 30, k: 'heron' }];
+export const STOPS2: Stop[] = [{ x: -549, z: 771, k: 'Felix' }, { x: -592, z: 777, k: 'stall' }, { x: -521, z: 756, k: 'scales' }, { x: -478.5, z: 684, k: 'Lisa' }, { x: -556, z: 536.5, k: 'feather' }, { x: -262, z: 322, k: 'Maks' }, { x: -152, z: 30, k: 'heron' }];
 /** g = Ziele, st = Texte, dazu Titel, Einleitung, Schluss */
 const TALES = [{ stops: STOPS, g: 'sg', st: 'st', title: 'sTitle', intro: 'sIntro', end: 'stEnd', info: 'kitten' }, { stops: STOPS2, g: 'fg', st: 'ft', title: 'fTitle', intro: 'fIntro', end: 'ftEnd', info: 'thief' }] as const;
 const THING: Record<string, Key> = { trail: 'sTrail', collar: 'sCollar', stall: 'fStall', scales: 'fScales', feather: 'fFeather', heron: 'fHeron' };
