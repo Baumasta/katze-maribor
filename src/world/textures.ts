@@ -19,7 +19,9 @@ export function buildTextures(maxAniso: number) {
   const r = rng(11);
   // kachelbares Rauschen
   const noise = (cell: number, seed: number) => { const n = Math.round(SZ / cell), g = new Float32Array(n * n), q = rng(seed); for (let i = 0; i < g.length; i++) g[i] = q(); return (x: number, y: number) => { const fx = (x / SZ) * n, fy = (y / SZ) * n, ix = Math.floor(fx), iy = Math.floor(fy); let u = fx - ix, v = fy - iy; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const G = (a: number, b: number) => g[(((b % n) + n) % n) * n + (((a % n) + n) % n)]; return (G(ix, iy) * (1 - u) + G(ix + 1, iy) * u) * (1 - v) + (G(ix, iy + 1) * (1 - u) + G(ix + 1, iy + 1) * u) * v; }; };
-  const big = noise(128, 3), mid = noise(32, 4), fine = noise(8, 5), tiny = noise(3, 6);
+  /** ganzzahlige Stellen vorab gerechnet: jede Ebene fragt dieselben 512 x 512 Punkte ab */
+  const flat = (f: (x: number, y: number) => number) => { const T = new Float32Array(SZ * SZ); for (let y = 0; y < SZ; y++) for (let x = 0; x < SZ; x++) T[y * SZ + x] = f(x, y); return (x: number, y: number) => (x === (x | 0) && y === (y | 0) && x >= 0 && y >= 0 && x < SZ && y < SZ ? T[y * SZ + x] : f(x, y)); };
+  const big = flat(noise(128, 3)), mid = flat(noise(32, 4)), fine = flat(noise(8, 5)), tiny = flat(noise(3, 6));
   const R = (x: number, y: number, w: number, h: number, col: string, m = OWN) => { C.fillStyle = col; C.fillRect(x, y, w, h); M.fillStyle = `rgb(${m},${m},${m})`; M.fillRect(x, y, w, h); };
   const bevel = (x: number, y: number, w: number, h: number, t = 4, up = 0.35, dn = 0.3) => { C.fillStyle = `rgba(255,255,255,${up})`; C.fillRect(x, y, w, t); C.fillRect(x, y, t, h); C.fillStyle = `rgba(40,30,20,${dn})`; C.fillRect(x, y + h - t, w, t); C.fillRect(x + w - t, y, t, h); };
   const drop = (x: number, y: number, w: number, d: number, a = 0.3) => { const g = C.createLinearGradient(0, y, 0, y + d); g.addColorStop(0, `rgba(40,32,24,${a})`); g.addColorStop(1, 'rgba(40,32,24,0)'); C.fillStyle = g; C.fillRect(x, y, w, d); };

@@ -4,7 +4,7 @@ import { lamps } from './props';
 import * as THREE from 'three';
 import base from '../data/base.json';
 import { buildTextures, worldMaterial } from './textures';
-import { Geo, Void } from './geo';
+import { Geo, Void, release } from './geo';
 import { FADE, Shade } from './shade';
 import { buildGround, buildMarks } from './ground';
 import { OPEN, buildBuildings, seats } from './buildings';
@@ -17,6 +17,7 @@ import { fenceKit, gateKit } from './fences';
 import { buildPark, plantKit } from './park';
 import { buildHills, buildSky } from './sky';
 import { Grass } from './grass';
+import { device } from '../device';
 import { relief } from './relief';
 import { buildDecks } from './bridges';
 import { Far } from './far';
@@ -40,8 +41,10 @@ export class City {
   /** Oberflächen je Grafikstufe: Niedrig bleibt beim gezeichneten Material; sonst Fotos nach dem Start nachladen und einblenden */
   look(q: number, on: boolean) {
     FADE.value = [16, 28, 40, 55][q]; const d = q; for (const m of [this.mat, this.mark]) if (m.defines!.DETAIL !== d) { m.defines!.DETAIL = d; m.needsUpdate = true; } if (!q) return;
-    if (on && !this.since) this.since = performance.now(); if (this.since && performance.now() - this.since > 1500) { const big = q > 1 && ((navigator as any).deviceMemory ?? 4) >= 6; void loadPhotos(this.tex, big ? 1024 : 512, this.aniso, this.up); } if (photo.ready && photo.uPh.value < 1) photo.uPh.value = Math.min(1, photo.uPh.value + 0.03);
+    if (on && !this.since) this.since = performance.now(); if (this.since && performance.now() - this.since > 1500) { const big = q > 1 && device.big; void loadPhotos(this.tex, big ? 1024 : 512, this.aniso, this.up); } if (photo.ready && photo.uPh.value < 1) photo.uPh.value = Math.min(1, photo.uPh.value + 0.03);
   }
+  /** Grafikkontext war weg: gezeichnete Oberflächen neu rechnen (nach dem Laden der Fotos freigegeben), Kacheln neu bauen */
+  async revive(x: number, z: number) { this.fgen = undefined; for (const t of this.tiles) { if (t.state === 3 || t.gen) this.drop(t); } if (!(this.tex.image.data as unknown as Uint8Array | null)?.length) { const n = buildTextures(this.aniso); (this.tex.image as any).data = n.image.data; this.tex.needsUpdate = true; } this.since = 0; await this.ready(x, z, 90); }
   constructor(aniso: number) {
     const mat = (this.mat = worldMaterial((this.tex = buildTextures((this.aniso = aniso))))), mm = (this.mark = mat.clone()); mm.onBeforeCompile = mat.onBeforeCompile; mm.defines = { ...mat.defines }; mm.polygonOffset = true; mm.polygonOffsetFactor = -2; mm.polygonOffsetUnits = -4;
     this.park = new PolyIndex(base.park.map((p) => p.map((r) => r.map((v) => v / 100)))); this.streets = base.streets.map((s: any[]) => ({ name: s[0], p: s.slice(1) }));
@@ -51,7 +54,7 @@ export class City {
     const lm = buildLandmarks(base.lands as any, this.col, mat); this.marks = lm.filter((o) => o.userData.near); this.group.add(...buildPonds(base.ponds, base.pondY, base.box, this.col, mat), this.spray.points, ...decks, ...lm, this.far.group);
     for (const [f, load] of Object.entries(files)) { const key = f.match(/([-\d]+_[-\d]+)\.json/)![1], [i, j] = key.split('_').map(Number); this.tiles.push({ key, i, j, load, state: 0, objs: [] }); }
   }
-  private *mesh(g: Geo, mat: THREE.Material, cast: boolean, to: THREE.Object3D[]) { if (!g.i.length) return; const o = new THREE.Mesh(yield* g.steps(), mat); o.castShadow = cast; o.receiveShadow = true; o.matrixAutoUpdate = false; to.push(o); }
+  private *mesh(g: Geo, mat: THREE.Material, cast: boolean, to: THREE.Object3D[]) { if (!g.i.length) return; const o = new THREE.Mesh(yield* g.steps(), mat); release(o.geometry); o.castShadow = cast; o.receiveShadow = true; o.matrixAutoUpdate = false; to.push(o); }
   /** Kachel an dieser Stelle fertig aufgebaut? */
   ringAt(x: number, z: number) { const i = Math.floor(x / base.tile), j = Math.floor(z / base.tile); return this.tiles.some((t) => t.i === i && t.j === j && t.state === 3); }
   private dist(t: Tile, x: number, z: number) { const s = base.tile, dx = Math.max(t.i * s - x, 0, x - (t.i + 1) * s), dz = Math.max(t.j * s - z, 0, z - (t.j + 1) * s); return Math.hypot(dx, dz); }
