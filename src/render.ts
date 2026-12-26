@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { WLO } from './world/water';
 import { HAZE, SUN } from './world/sky';
 import { City } from './world/city';
 import { SHADE } from './world/field';
@@ -18,7 +19,7 @@ export class View {
     const s = this.sun.shadow; s.camera.near = 1; s.camera.far = 150; s.bias = -0.0004; s.normalBias = 0.025; s.radius = 2; this.setQuality(2); addEventListener('resize', () => this.resize()); this.resize();
   }
   setQuality(q: Quality) {
-    this.q = q; const c = this.sun.shadow, m = [1024, 1536, 2048, 3072][q], e = [16, 22, 28, 32][q]; c.mapSize.set(m, m); c.map?.dispose(); (c as any).map = null; this.sp.x = 1e9; c.camera.left = c.camera.bottom = -e; c.camera.right = c.camera.top = e; c.camera.updateProjectionMatrix(); this.dpr = Math.min(DPR[q], 2); /* Sehr hoch beginnt etwas unter dem Höchstwert und steigt nur bei Luft */ this.slow = this.fast = this.dud = 0; this.ms.length = 0; this.skip = 2; this.resize();
+    this.q = q; WLO.value = q ? 0 : 1; const c = this.sun.shadow, m = [1024, 1536, 2048, 3072][q], e = [16, 22, 28, 32][q]; c.radius = [2, 2.4, 3, 3.6][q]; c.mapSize.set(m, m); c.map?.dispose(); (c as any).map = null; this.sp.x = 1e9; c.camera.left = c.camera.bottom = -e; c.camera.right = c.camera.top = e; c.camera.updateProjectionMatrix(); this.dpr = Math.min(DPR[q], 2); /* Sehr hoch beginnt etwas unter dem Höchstwert und steigt nur bei Luft */ this.slow = this.fast = this.dud = 0; this.ms.length = 0; this.skip = 2; this.resize();
   }
   /** Hinter dem Menü alle Shader übersetzen und jedes Modell einmal auf die Grafikkarte bringen, sonst ruckelt das erste Auftauchen */
   ready = false; async warm() {
