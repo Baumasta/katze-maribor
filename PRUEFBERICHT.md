@@ -1,12 +1,12 @@
 # Prüfbericht „Katze in Maribor“
 
-Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am Spiel selbst ist nichts geändert, dieser Bericht ist die einzige neue Datei.
-
-**In Arbeit:** Der Bericht wird nach jedem Prüfbereich ergänzt. Bisher fertig: Bereich 1 (Fehler, die ein Spieler merkt), Bereich 2 (Bild aus Katzenhöhe), Bereich 3 (Tempo), Bereich 4 (Bedienung), Bereich 5 (Texte und Infotafeln), Bereich 6 (Ton), Bereich 7 (Code und Aktualisierung) und Bereich 8 (Datenschutz, Lizenzen, Sicherheit). Offen ist nur noch die Schlussdurchsicht.
+Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am Spiel selbst ist nichts geändert, dieser Bericht ist die einzige neue Datei. Alle acht Bereiche sind fertig geprüft.
 
 **So wurde geprüft:** im Browser Chromium mit nachgebildeter Grafikkarte (Software-Rendering), dazu alle vorhandenen Prüfskripte und eigene Tests mit echten Klicks. Ein echtes Handy stand nicht zur Verfügung. Jeder Punkt mit der Art „Fehler“ ist selbst nachgestellt. Vermutungen stehen getrennt weiter unten.
 
 **Zahlen aus Software-Rendering** taugen zum Vergleichen, nicht als Bildrate eines Handys.
+
+**Reihenfolge:** nach Bedeutung für den Spieler, das Wichtigste zuerst. „Ohne Rückfrage: ja“ heißt, dass die Verbesserung umgesetzt werden kann, ohne dass Markus vorher entscheiden muss.
 
 ## Übersicht
 
@@ -26,13 +26,13 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 | 12 | Erstes Betreten von Nr. 24 und Kaffeehaus: 43 neue Shader hinter schwarzem Bild | Tempo | Verbesserung | klein bis mittel | ja |
 | 13 | Auf „Niedrig“ haben geparkte Autos hinten ein Loch | Bild | Fehler | klein | ja |
 | 14 | Kurze Meldungen überschreiben einander | Spielfehler | Fehler | klein | ja |
-| 15 | Hügel hinter der Drau leuchten nachts mit hellen Flecken | Bild | Fehler | klein | ja |
-| 16 | Winter wirkt nicht wie Winter: grünes Schilf, grüner Teich, cremeweißes Laub | Bild | Verbesserung | klein bis mittel | ja (Farbtöne kurz zeigen) |
-| 17 | Hochformat auf kleineren Handys: grüne Taste verdeckt die Katze | Bedienung | Verbesserung | klein | ja |
-| 18 | Blattbüschel schweben frei neben den Bäumen | Bild | Fehler | klein | ja |
-| 19 | Weiße Schrift auf den Tasten bei Schnee und Sonne schwach lesbar | Bedienung | Verbesserung | klein | nein |
-| 20 | Geht im laufenden Spiel etwas schief, bleibt es stumm | Code | Fehler | klein | ja |
-| 21 | Auf allen Brücken klingt jeder Schritt wie in einer Pfütze | Ton | Fehler | klein | ja |
+| 15 | Auf den Drau-Brücken glaubt das Spiel an sechs Stellen, unter den Pfoten sei Wasser | Spielfehler | Fehler | klein | ja |
+| 16 | Hügel hinter der Drau leuchten nachts mit hellen Flecken | Bild | Fehler | klein | ja |
+| 17 | Winter wirkt nicht wie Winter: grünes Schilf, grüner Teich, cremeweißes Laub, Schmetterlinge | Bild | Verbesserung | klein bis mittel | ja (Farbtöne kurz zeigen) |
+| 18 | Hochformat auf kleineren Handys: grüne Taste verdeckt die Katze | Bedienung | Verbesserung | klein | ja |
+| 19 | Blattbüschel schweben frei neben den Bäumen | Bild | Fehler | klein | ja |
+| 20 | Weiße Schrift auf den Tasten bei Schnee und Sonne schwach lesbar | Bedienung | Verbesserung | klein | nein |
+| 21 | Geht im laufenden Spiel etwas schief, bleibt es stumm | Code | Fehler | klein | ja |
 | 22 | Am iPhone kann der Spielstand nach sieben Tagen Pause weg sein | Code | Verbesserung | klein | ja |
 | 23 | Es regnet unter Dächern und Brücken | Bild | Fehler | klein | ja |
 | 24 | Vor dem Veröffentlichen prüft nichts, ob das Spiel startet | Code | Verbesserung | mittel | ja |
@@ -78,10 +78,10 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 
 - **Was:** Der Knopf „Springen“ findet in der Altstadt, in Lent, am Hauptplatz und im Osten kein Ziel. Die Katze hüpft vor Bank, Auto, Mauer oder Zaun nur kurz hoch und landet wieder am Boden. Rund um die Prešernova und im Stadtpark klappt es.
 - **Wo:** `src/collision.ts:97` (`ledge`) und `src/cat/cat.ts:54–57` (`launch`). Im Spiel überall, wo die Oberkante eines Gegenstands tiefer liegt als die Prešernova 24 (Höhe 0).
-- **Beleg:** `ledge` liefert die absolute Höhe, „nichts gefunden“ ist aber −1, und `launch` prüft `h > 0`. Unterhalb von Höhe 0 ist jede Kante negativ und gilt als „nichts da“. Eigener Test aus dem Stand: oben 14 von 14 Bänken, 12 von 13 Autos, 14 von 14 Mauern; unten 0 von 14, 0 von 14, 0 von 14. Gegenprobe mit dem Vorschlag unten, nur im Test-Browser eingesetzt: unten 42 von 42 Sprüngen gelungen, oben weiter 42 von 42. Mit dem echten Springen-Knopf: Parkbank bei −193/−2 → Katze sitzt 0,45 m höher; Bank in Lent bei −551/796 → 0,00 m. Betroffen sind 47 % der Landfläche, 1445 von 1871 geparkten Autos, 103 von 228 Parkbänken, 222 von 244 Ladenbänken und 586 von 2018 Mauern und Zäunen. Der Fehler besteht seit dem Höhenmodell (Etappe 2b, Commit `0b2501a`).
+- **Beleg:** `ledge` liefert die absolute Höhe, „nichts gefunden“ ist aber −1, und `launch` prüft `h > 0`. Unterhalb von Höhe 0 ist jede Kante negativ und gilt als „nichts da“. Eigener Test aus dem Stand: oben 14 von 14 Bänken, 12 von 13 Autos, 14 von 14 Mauern; unten 0 von 14, 0 von 14, 0 von 14. Gegenprobe mit dem Vorschlag unten, nur im Test-Browser eingesetzt: unten 42 von 42 Sprüngen gelungen, oben weiter 42 von 42. Mit dem echten Springen-Knopf: Parkbank bei −193/−2 → Katze sitzt 0,45 m höher; Bank in Lent bei −551/796 → 0,00 m. Betroffen sind 47 % der Landfläche, 1445 von 1871 geparkten Autos, 103 von 228 Parkbänken, 222 von 244 Ladenbänken und 586 von 2018 Mauern und Zäunen. Auch auf kein Geländer der Drau-Brücken kommt die Katze, 0 von 114 Sprüngen. Der Fehler besteht seit dem Höhenmodell (Etappe 2b, Commit `0b2501a`).
 - **Auswirkung:** Sehr deutlich: Wer in die Altstadt reist, erlebt, dass Springen dort „kaputt“ ist. Auch das Laufen über niedrige Zäune fällt dort aus.
-- **Vorschlag:** „Nichts gefunden“ als `null` (oder −∞) zurückgeben und an den drei Stellen in `launch` darauf prüfen statt auf `> 0`. Dazu einen Prüflauf für Sprünge unten in der Stadt, siehe Punkt zu den Prüfskripten.
-- **Aufwand:** klein · **Risiko:** gering (vier Stellen, danach Sprünge oben und unten prüfen) · **Ohne Rückfrage:** ja
+- **Vorschlag:** „Nichts gefunden“ als `null` (oder −∞) zurückgeben und an den drei Stellen in `launch` darauf prüfen statt auf `> 0`. Dazu einen Prüflauf für Sprünge unten in der Stadt, siehe Punkt 32.
+- **Aufwand:** klein · **Risiko:** gering (vier Stellen, danach Sprünge oben und unten prüfen). Eine Nebenwirkung: Die Katze kommt dann auf die Brückengeländer und auch darüber hinweg. Von 114 Testsprüngen endeten 58 oben auf dem Geländer und 32 in der Drau. Sie schwimmt dort und findet am Ufer hinaus · **Ohne Rückfrage:** ja, nur ob sie von der Brücke springen darf, ist Geschmackssache
 
 ### 2. Einführung aus einem Gebäude heraus gestartet: Katze steht am Kartenrand
 
@@ -226,7 +226,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Meldungen nacheinander zeigen: kleine Warteschlange, höchstens drei, je rund 2 s.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 15. Hügel hinter der Drau leuchten nachts mit hellen Flecken
+### 15. Auf den Drau-Brücken glaubt das Spiel an sechs Stellen, unter den Pfoten sei Wasser
+
+*Spielfehler · Fehler*
+
+- **Was:** Auf den Brücken über die Drau gehen sechs Dinge schief: 1. Das Kätzchen, das am Schluss der ersten Geschichte mitläuft, bleibt am Ufer stehen, wird dann unter die Brücke ins Flussbett versetzt und ist erst am anderen Ufer wieder da. 2. Jeder Schritt patscht wie in einer Pfütze, auch bei Sonne. 3. Beim Moonwalk läuft die Katze vorwärts statt rückwärts, Buckelhopser und Rolle bleiben auf der Stelle. 4. Ein Ball fällt durch die Brücke in den Fluss. 5. Im Schnee entstehen keine Pfotenabdrücke. 6. Der Laserpunkt steht still.
+- **Wo:** Gemeinsame Ursache: `shore()` in `src/collision.ts:48` meldet Wasser, ohne die Brücke darüber zu beachten. Betroffen sind `src/life/kitten.ts:21` und `34`, `src/game/story.ts:137`, `src/audio.ts:129`, `shift()` in `src/cat/cat.ts:41`, `src/life/toys.ts:82` und `102` sowie `src/world/weather.ts:42`.
+- **Beleg:** Zwei Brücken (305 und 255 m) ganz überquert: Das Kätzchen ist 83 und 79 % der Zeit mehr als 6 m weg, bis zu 60 m, und wird je fünfmal versetzt. Gegenprobe mit vier geänderten Zeilen: nie mehr als 2 m weg, keine Versetzung. Schrittklang auf sechs Brückenabschnitten: 1080 von 1080 Bildern „nass“, nach der Änderung 1080 von 1080 „Stein“. Moonwalk an zwei freien Plätzen an Land 3,97 m rückwärts, auf zwei Brücken 3,07 m vorwärts; Buckelhopser 0,58 gegen 0 m, Rolle 0,54 gegen 0 m zur Seite. Auf einer Brücke gemessen: Ball nach 4 s 14 m unter der Katze; Pfotenabdrücke bei 4 s Gehen im Schnee 0 statt 37 an Land; Weg des Laserpunkts in 8 s 0 m statt 8,8 m.
+- **Auswirkung:** Der Schrittklang fällt mit Ton sofort auf, gerade beim Balancieren auf der Alten Brücke. Wer mit dem Kätzchen über die Drau geht, verliert es aus den Augen. Der normale Heimweg der Geschichte braucht keine Brücke.
+- **Vorschlag:** Eine gemeinsame Abfrage „Ist hier in dieser Höhe Wasser?“ in `src/collision.ts`, die die Brückenplatte (`deck`) kennt, und sie an den genannten Stellen verwenden.
+- **Aufwand:** klein · **Risiko:** gering (danach `pruef-geschichte.js`, `pruef-tricks.js` und `wasser.mjs` laufen lassen) · **Ohne Rückfrage:** ja
+
+### 16. Hügel hinter der Drau leuchten nachts mit hellen Flecken
 
 *Bild · Fehler*
 
@@ -237,18 +248,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Wiesenton mit der Materialfarbe malnehmen (ein Wort im Shader) und den Dunst der Hügel nachts und abends an die Himmelsfarbe hinter ihnen angleichen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 16. Winter wirkt nicht wie Winter: grünes Schilf, grüner Teich, cremeweißes Laub
+### 17. Winter wirkt nicht wie Winter: grünes Schilf, grüner Teich, cremeweißes Laub, Schmetterlinge
 
 *Bild · Verbesserung*
 
-- **Was:** Ohne Schnee ist im Winter das Schilf sommerlich hellgrün, die Bäume tragen noch viel cremefarbenes Laub, das wie Blüte aussieht. Mit Schnee stehen die Schilfhalme als rein weiße Papierstreifen da und der Teich bleibt grasgrün.
-- **Wo:** Schilf: `src/world/park.ts:69` (keine Jahreszeitenfarbe, volle Schneedecke auch auf senkrechten Halmen). Wasser: `src/world/water.ts:45–46` (feste grüne Uferspiegelung und Wasserfarbe). Laub: `YEAR` und Ausdünnung in `src/world/trees.ts:44` und `:67`. Im Spiel vor allem Drei Teiche und Stadtpark.
-- **Beleg:** Bilder Drei Teiche und Stadtpark im Winter mit und ohne Schnee, auf drei Stufen. Weil die Jahreszeit dem Datum folgt, sehen Spieler das von Dezember bis Februar, also gerade jetzt.
+- **Was:** Ohne Schnee ist im Winter das Schilf sommerlich hellgrün, die Bäume tragen noch viel cremefarbenes Laub, das wie Blüte aussieht. Dazu fliegen bis zu neun Schmetterlinge über die Wiese, und nachts leuchten Glühwürmchen. Mit Schnee stehen die Schilfhalme als rein weiße Papierstreifen da und der Teich bleibt grasgrün.
+- **Wo:** Schilf: `src/world/park.ts:69` (keine Jahreszeitenfarbe, volle Schneedecke auch auf senkrechten Halmen). Wasser: `src/world/water.ts:45–46` (feste grüne Uferspiegelung und Wasserfarbe). Laub: `YEAR` und Ausdünnung in `src/world/trees.ts:44` und `:67`. Schmetterlinge und Glühwürmchen: `src/life/toys.ts:105` und `107` fragen nur nach Nacht, Regen und Schneedecke, nicht nach der Jahreszeit. Im Spiel vor allem Drei Teiche und Stadtpark.
+- **Beleg:** Bilder Drei Teiche und Stadtpark im Winter mit und ohne Schnee, auf drei Stufen. Gezählt: an einem sonnigen Wintertag 9 Schmetterlinge, gleich viele wie im Sommer; in einer trockenen Winternacht 144 Glühwürmchen in 10 s, im Sommer 139. Mit automatischem Wetter gilt das im Winter in 43 % der Spielzeit für die Schmetterlinge und in 19 % für die Glühwürmchen. Weil die Jahreszeit dem Datum folgt, sehen Spieler das von Dezember bis Februar, also gerade jetzt.
 - **Auswirkung:** Die beiden schönsten Naturplätze wirken in dieser Zeit am unechtesten.
-- **Vorschlag:** Schilf im Winter strohfarben und nur an den Spitzen verschneit, Wasser im Winter dunkelgrau und mit heller Uferspiegelung bei Schnee, Laub im Winter noch weiter ausdünnen und bräunlicher.
+- **Vorschlag:** Schilf im Winter strohfarben und nur an den Spitzen verschneit, Wasser im Winter dunkelgrau und mit heller Uferspiegelung bei Schnee, Laub im Winter noch weiter ausdünnen und bräunlicher. Schmetterlinge nur im Frühling und Sommer, Glühwürmchen nur im Sommer; die beiden Entdeckungen bleiben erreichbar, weil man die Jahreszeit in den Einstellungen wählen kann.
 - **Aufwand:** klein bis mittel · **Risiko:** gering · **Ohne Rückfrage:** ja (Farbtöne kurz zeigen)
 
-### 17. Hochformat auf kleineren Handys: grüne Taste verdeckt die Katze
+### 18. Hochformat auf kleineren Handys: grüne Taste verdeckt die Katze
 
 *Bedienung · Verbesserung*
 
@@ -259,7 +270,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Bei Höhen unter 760 px im Hochformat die Taste an den rechten Rand über „Miau“ setzen und den Stern nach links rücken.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 18. Blattbüschel schweben frei neben den Bäumen
+### 19. Blattbüschel schweben frei neben den Bäumen
 
 *Bild · Fehler*
 
@@ -270,7 +281,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Beim Bauen des Modells Karten weglassen oder zum nächsten Zweig rücken, die weder Ast noch Nachbarkarte berühren. Geschieht einmal beim Laden, spart sogar Dreiecke.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 19. Weiße Schrift auf den Tasten bei Schnee und Sonne schwach lesbar
+### 20. Weiße Schrift auf den Tasten bei Schnee und Sonne schwach lesbar
 
 *Bedienung · Verbesserung*
 
@@ -281,7 +292,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Deckkraft von 0,42 auf 0,6 erhöhen oder der Schrift einen weichen dunklen Schatten geben.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** nein, Geschmackssache (Tasten fallen etwas mehr auf)
 
-### 20. Geht im laufenden Spiel etwas schief, bleibt es stumm
+### 21. Geht im laufenden Spiel etwas schief, bleibt es stumm
 
 *Code · Fehler*
 
@@ -291,17 +302,6 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Auswirkung:** Fall 1 betrifft den ersten Besuch unterwegs, bevor alles gespeichert ist (wie Punkt 4). Fälle 2 und 3 sind selten, der Spieler weiß dann aber nicht, dass Neuladen hilft.
 - **Vorschlag:** Vorhandene Texte nutzen: an der Tür eine kurze Meldung und 10 s Pause, `travel()` mit `try … finally` absichern, nach etwa 60 Fehlern in Folge den Fehlertext mit dem Knopf „Neu laden“ zeigen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
-
-### 21. Auf allen Brücken klingt jeder Schritt wie in einer Pfütze
-
-*Ton · Fehler*
-
-- **Was:** Auf der Alten Brücke und den anderen Brücken über die Drau patscht es bei jedem Schritt, auch bei Sonne und 17 m über dem Fluss.
-- **Wo:** `under()` in `src/audio.ts:129`: Gefragt wird, ob an dieser Stelle Wasser ist, nicht ob die Katze darüber auf einer Brücke geht.
-- **Beleg:** Katze auf sechs Brückenabschnitten je 3 s gehen lassen: 1080 von 1080 Bildern melden „nass“. Gegenprobe mit der Änderung unten: 1080 von 1080 „Stein“.
-- **Auswirkung:** Fällt mit Ton sofort auf, gerade beim Balancieren auf der Alten Brücke.
-- **Vorschlag:** Vor der Wasserabfrage prüfen, ob die Katze auf einer Brückenplatte steht (`C.deck`), dann „Stein“ zurückgeben.
-- **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
 ### 22. Am iPhone kann der Spielstand nach sieben Tagen Pause weg sein
 
@@ -705,7 +705,7 @@ Diese Dinge sind aufgefallen, ließen sich aber nicht sicher nachstellen oder ni
 
 - **Kurz in der Luft hängen geblieben:** In einem Zufallslauf stand die Katze einmal 4,3 s still, obwohl das Spiel „springt“ meldete (Vorplatz der Schule, 26,65 / −58,20). Beim Wiederholen nicht mehr aufgetreten.
 - **Safari und Firefox nach einem Netzausfall:** Diese Browser könnten sich einen misslungenen Ladeversuch merken. Dann bliebe die Stadt leer, bis man neu lädt (siehe Punkt 4). In Chrome ist es nicht so.
-- **Lang offene Seite nach einer Veröffentlichung:** Ist die App noch nicht fertig gespeichert, gibt es die alten Raumdateien am Server nicht mehr. Haus, Kaffeehaus und Schule ließen sich dann nicht betreten (siehe Punkt 20).
+- **Lang offene Seite nach einer Veröffentlichung:** Ist die App noch nicht fertig gespeichert, gibt es die alten Raumdateien am Server nicht mehr. Haus, Kaffeehaus und Schule ließen sich dann nicht betreten (siehe Punkt 21).
 - **Suche nach einer neuen Fassung:** Solange das Spiel offen war, suchte der Testbrowser bis zu 140 s lang nicht danach, sondern erst nach dem Schließen. Wahrscheinlich eine Eigenheit des Testbrowsers. Ein Aufruf von `update()` nach dem Anmelden in `src/ui/app.ts:15` würde es sicherstellen, im Test wirkte er sofort.
 - **Kameraruck:** An der Prešernova bewegt sich die Kamera rund zwölfmal je Minute um mehr als 12 cm in einem Bild (höchstens 28 cm). Meist weicht sie damit einem Hindernis aus. Ob es stört, zeigt nur das Gerät.
 - **Rechenspitzen beim Laufen:** Einzelne Bilder brauchen 11 bis 21 ms Rechenzeit statt rund 5. Ursache nicht gefunden.
@@ -818,6 +818,7 @@ Zu Punkt 32.
 | 1 | `pruef-verkehr`, `pruef-bus`, `pruef-wetter`, `pruef-winter`, `pruef-jahr`, `pruef-gang`, `kameraruck`, `wasser raus` | in Ordnung |
 | 1 | `speicher.mjs`, `pruef-foto` (quer, hoch, klein, posen), `pruef-teilen` (seite, rahmen, ohne), `pruef-einstieg` | in Ordnung |
 | 1 | eigene Tests: Sprünge oben und unten, Zäune, Einführung und Verstecken in Gebäuden, Netzausfall, Fische, Brücken zu Fuß, Wettlauf, Kratzbaum, Text der Geschichten | siehe Funde |
+| 1 | eigene Tests auf drei Drau-Brücken: Kätzchen, Tricks, Ball, Laserpunkt, Pfotenabdrücke, Fischfang, 114 Sprünge aufs Geländer mit und ohne Korrektur, 30-mal schräg gegen das Geländer | siehe Funde; schräg gedrückt läuft die Katze am Geländer entlang, Fische lassen sich von oben nicht fangen |
 | 1 | neun Zufallsläufe mit echten Klicks (Menü, Knöpfe, Laufen, Foto), zusammen 717 Handlungen | 0 Auffälligkeiten, 0 Fehlermeldungen |
 | 2 | 52 Stellen auf Niedrig, Hoch und Sehr hoch (156 Bilder), davon 49 brauchbar: Prešernova, Schule, Stadtpark, Drei Teiche, Piramida, Weinberg, Dom, Burg, Rathaus, Hauptplatz, Lent, Brücken, Südufer, Osten, Höfe, Gassen, Dach, Wald, Fluss; bei Tag, Abend, Nacht, Regen, Schnee, Nebel, Herbst und Frühling | siehe Funde |
 | 2 | Nahbilder von Katze, Menschen, Tieren, Fahrzeugen, Innenräumen, Schule und Adventmarkt | siehe Funde |
@@ -835,6 +836,7 @@ Zu Punkt 32.
 | 7 | `offline` (haupt, abbruch, rahmen) | in Ordnung |
 | 7 | `npm run map` in einer Kopie | 71 s, 248 von 248 Dateien gleich wie eingecheckt |
 | 7 | eigene Tests: neue Fassung bei totem und langsamem Netz samt Gegenprobe, Tür ohne Netz, misslungene Schnellreise, Fehler in der Bildschleife, Empfindlichkeit von `wechsel`, tote Teile in Code, Stil und Startseite | siehe Funde |
+| 7 | Programm gelesen: Start, Katze, Kamera, Eingabe, Kollision, Tempo, Ton, Kartenlader, Wetter, Jahreszeit, Geschichten, Aufgaben, Minispiele, Tricks, alle Menüs, Texte, Offline-Teil und das ganze Leben in der Stadt | siehe Funde. Nicht Zeile für Zeile gelesen, sondern nur über Bilder und Prüfskripte geprüft: Kartenbau, Gebäude, Dächer, Kleinteile, Markt, Schule innen, Netze der Figuren, Foto-Oberflächen |
 | 7 | letzte sechs Veröffentlichungen auf GitHub | alle erfolgreich, eine Warnung |
 | 8 | `public/quellen.csv` mit allen Dateien verglichen, Lizenzen nachgesehen | 76 von 76 erfasst; CC0 bestätigt für Poly Haven und alle vier Klangquellen (bei den Wassergeräuschen laut Eintrag in der Datei selbst) |
 | 8 | Verbindungen nach außen, Zugangsdaten im gesamten Verlauf, gespeicherte Angaben, unsichere Stellen, Rechte der Veröffentlichung | nichts Auffälliges |
