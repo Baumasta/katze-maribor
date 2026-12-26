@@ -750,7 +750,7 @@ Diese Dinge sind aufgefallen, ließen sich aber nicht sicher nachstellen oder ni
 - **Grafikspeicher bleibt maßvoll:** rund 170, 250, 340 und 380 MB auf den vier Stufen (gerechnet, Handygröße).
 - **Reichweite der Daumen:** Alle Tasten rechts liegen höchstens 56 mm von der Ecke entfernt, alle sind mindestens 48 px groß, nichts ragt hinaus (acht Displaygrößen).
 - **Menüseiten:** große Flächen, klare Beschriftung, bleiben auch bei 320 px Breite sauber lesbar. `texte` und `oberflaeche` ohne Fehler.
-- **Zurücksetzen** fragt nach und braucht zwei Tipper.
+- **Zurücksetzen** fragt nach und braucht zwei Tipper. Danach ist wirklich alles leer, nur die freigeschalteten Halsbänder und Felle bleiben, wie geplant. Einzige Kleinigkeit: Bei den Geschichten bleibt die zuletzt gewählte angewählt statt der ersten.
 - **Fotomodus** passt auch auf 640 × 360 vollständig auf den Bildschirm.
 - **Texte:** Alle 588 Texte sind in drei Sprachen vorhanden, Rechtschreibung ohne Fund. Knöpfe heißen in den Erklärungen genau so wie auf dem Bildschirm. Der Ton ist freundlich und für Kinder verständlich, die österreichischen Wörter (Masche, Polster, Kluppen, Stiegenhaus) passen.
 - **Infotafeln:** neun von zehn stimmen mit den Quellen überein (Tabelle weiter unten).
@@ -835,6 +835,7 @@ Zu Punkt 33.
 | 1 | eigene Tests: Sprünge oben und unten, Zäune, Einführung und Verstecken in Gebäuden, Netzausfall, Fische, Brücken zu Fuß, Wettlauf, Kratzbaum, Text der Geschichten | siehe Funde |
 | 1 | eigene Tests auf drei Drau-Brücken: Kätzchen, Tricks, Ball, Laserpunkt, Pfotenabdrücke, Fischfang, 114 Sprünge aufs Geländer mit und ohne Korrektur, 30-mal schräg gegen das Geländer | siehe Funde; schräg gedrückt läuft die Katze am Geländer entlang, Fische lassen sich von oben nicht fangen |
 | 1 | zwei Fenster mit demselben Speicher | siehe Funde |
+| 1 | „Zurücksetzen“ mit vollem Spielstand | alles leer, Belohnungen bleiben wie geplant |
 | 1 | alle neun Startknöpfe der Minispiele aus neun Lagen: Boden, Dach, Wasser, drei Innenräume, Schlaf, Schleichen, Trick | 78 von 81 in Ordnung, die drei Ausfälle sind „Verstecken“ in den Räumen (Punkt 3) |
 | 1 | Geschichte in jedem der drei Gebäude gestartet | keine Anzeige bis zum Hinausgehen (Punkt 3) |
 | 1 | neun Zufallsläufe mit echten Klicks (Menü, Knöpfe, Laufen, Foto), zusammen 717 Handlungen | 0 Auffälligkeiten, 0 Fehlermeldungen |
