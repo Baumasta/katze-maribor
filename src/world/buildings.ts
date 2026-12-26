@@ -124,7 +124,7 @@ export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, f
       let mx = 0, mk = 0; for (let k = 0; k < rv.length / 3; k++) if (rv[k * 3 + 2] > mx) { mx = rv[k * 3 + 2]; mk = k; }
       const top = V(mk); if (mx > 120) stack(g, D, col, top[0] + 0.7, top[1] - 0.8, top[2] + 0.4, seed, 0.3, 0.45, 1.7, seed);
       dressRoof(g, D, col, SL, H, c, seed * 7 % 1 < 0.45 ? L.tiles2 : L.tiles, seed, b.s === 0, !!b.c || H < 3.6 || m > 0);
-    } else if (!b.g && !b.nr) void (g.poly(b.fr ? b.fr.map((r) => r.map((v) => v / 100)) : rings, H, L.flat, WHITE, 3), b.c || b.s === 3 || dressFlat(g, D, col, r0, H, seed, floors > 3));
+    } else if (!b.g && !b.nr) void (g.poly(b.fr ? b.fr.map((r) => r.map((v) => v / 100)) : rings, H, L.gravel, rgb('#dcdad6'), 3), b.c || b.s === 3 || dressFlat(g, D, col, r0, H, seed, floors > 3));
     if (b.c) dressNeighbours(b.c, g, col, rings[0], m);
     void lerp; g.H = D.H = relief; g.lift = D.lift = 0; col.lift = null;
   }
