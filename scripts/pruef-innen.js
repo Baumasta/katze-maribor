@@ -1,7 +1,7 @@
-// Schule von innen: Zufallslauf durch alle Räume, Türen erreichbar, Ausgang, Boden, Kamera. URL=…?debug&teil=0..2
+// Schule von innen: Zufallslauf durch alle Räume, Türen erreichbar, Ausgang, Boden, Kamera. URL=…?debug&teil=0..2&s=Startzahl
 async (g, H) => {
   const c = g.cat, C = g.city.col, teil = +(new URLSearchParams(location.search).get('teil') ?? 0), O = 3000; g.menu(false); await g.enter(); const I = g.inner(), R = Math.random;
-  let mem = teil * 7919 + 13; const rnd = () => ((mem = (mem * 16807) % 2147483647) / 2147483647); void R;
+  let mem = teil * 7919 + 13 + 104729 * +(new URLSearchParams(location.search).get('s') ?? 0); const rnd = () => ((mem = (mem * 16807) % 2147483647) / 2147483647); void R;
   // Startpunkte: Mitte jedes Raums; von dort geht es frei weiter
   const P = [[0, 5], [20, 0], [13, -3], [21, -2.6], [29, -3], [13.8, 7.2], [30, 7.6], [-18, 3], [-12, -9.4], [-20, -13], [-13, -13], [-7, -12.2], [6, -18]], seen = {}; let stuck = 0, wall = 0, fall = 0, inn = 0, cam = 0, n = 0, out = 0; const bad = [];
   for (let k = teil; k < P.length; k += 3) {

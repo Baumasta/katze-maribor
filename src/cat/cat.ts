@@ -66,18 +66,19 @@ export class Cat {
     let want = mag < 0.08 ? 0 : mag < 0.5 ? lerp(0.25, 1.0, (mag - 0.08) / 0.42) : mag < 0.82 ? lerp(1.0, 2.6, (mag - 0.5) / 0.32) : lerp(2.6, 6.2, (mag - 0.82) / 0.18); this.sn = damp(this.sn, m.sneak ? 1 : 0, 7, dt); if (m.sneak) want = Math.min(want, 0.42);
     want = Math.min(want, lerp(6.2, 0.95, Math.min(1, deep * 1.6))) * (this.shake > 0 ? 0.15 : 1) * (this.zoom > 0 ? 1.3 : 1);
     if (this.mode === 'land') want *= 1 - 0.85 * this.hard;
-    let dy = 0; if (this.aim) { /* gezielter Satz: Richtung bleibt */ } else if (mag > 0.08) { const c = Math.cos(camYaw), s = Math.sin(camYaw), wx = s * m.y - c * m.x, wz = c * m.y + s * m.x; this.wish = Math.atan2(wx, wz); if (this.veerT > 0) { this.veerT -= dt; this.wish = this.veer; } dy = wrapPi(this.wish - this.yaw); } else if (fp && Math.abs(wrapPi(camYaw - this.yaw)) > 0.7 && onG) dy = wrapPi(camYaw - this.yaw);
+    let dy = 0; if (this.aim) { /* gezielter Satz: Richtung bleibt */ } else if (mag > 0.08) { const c = Math.cos(camYaw), s = Math.sin(camYaw), wx = s * m.y - c * m.x, wz = c * m.y + s * m.x; this.wish = Math.atan2(wx, wz); if (this.veerT > 0) { this.veerT -= dt; this.wish = this.veer; } else if (this.wallOn) this.glide(dt); dy = wrapPi(this.wish - this.yaw); } else if (fp && Math.abs(wrapPi(camYaw - this.yaw)) > 0.7 && onG) dy = wrapPi(camYaw - this.yaw);
     this.steer = mag > 0.08; if (!this.steer) { this.wish = null; this.veerT = 0; } const maxR = lerp(6.5, 3.6, smooth(0.8, 4.5, this.v)) * (onG ? 1 : 0.35), rate = clamp(dy * 7, -maxR, maxR); this.yawRate = damp(this.yawRate, rate, 14, dt); if (Math.abs(dy) < 0.004 && mag < 0.08) this.yawRate = damp(this.yawRate, 0, 20, dt); this.yaw = wrapPi(this.yaw + this.yawRate * dt);
     want *= lerp(1, 0.25, smooth(0.5, 2.2, Math.abs(dy)));
     if (this.mode === 'ground' || this.mode === 'land') { if (this.jumpQ > 0 && (this.mode === 'ground' || this.t > 0.1 + 0.4 * this.hard)) { this.mode = 'crouch'; this.t = 0; this.jumpQ = 0; } if (this.mode === 'land' && this.t > this.landT) this.mode = 'ground'; }
     if (this.mode === 'crouch') { want *= 0.8; if (this.t > (this.v > 2 ? 0.07 : 0.15)) { const to = this.y > this.col.terrain(this.x, this.z) + 1.3 && this.v < 3 ? this.seek(mag > 0.1 ? wrapPi(this.yaw + dy) : this.yaw, true) : null; if (to) { this.spring(to); return this.after(dt, 0, 0); } this.launch(mag); this.pouncing = false; const p = this.prey, d = p ? Math.hypot(p.x - this.x, p.z - this.z) : 9; if (p && d < 2.6 && d > 0.15 && Math.abs(p.y - this.y) < 0.4 && Math.abs(wrapPi(Math.atan2(p.x - this.x, p.z - this.z) - this.yaw)) < 0.9) { this.yaw = Math.atan2(p.x - this.x, p.z - this.z); this.vy = lerp(1.7, 2.6, smooth(0.4, 2.2, d)); this.airV = Math.max(0.25, d - 0.17) / ((2 * this.vy) / GRAV); this.stat.target = 0; this.pouncing = true; } } }
     if (this.mode !== 'air') this.v = this.v < want ? Math.min(want, this.v + dt * lerp(3.2, 6.5, smooth(0.5, 2, want))) : Math.max(want, this.v - dt * (this.v > 2 ? 9 : 5)); else this.v = this.airV;
     // ---- Vorwärts, in kleinen Schritten gegen Durchtunneln ----
-    let x0 = this.x, z0 = this.z; const dist = this.v * dt, n = Math.max(1, Math.ceil(dist / 0.06)), fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), p = { x: 0, z: 0 }, st = this.mode === 'air' ? 0.05 : STEP;
+    let x0 = this.x, z0 = this.z; const dist = this.v * dt, n = Math.max(1, Math.ceil(dist / 0.06)), fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), p = { x: 0, z: 0 }, st = this.mode === 'air' ? 0.05 : STEP; let nx = 0, nz = 0;
     for (let i = 0; i < n; i++) {
       this.x += (fx * dist) / n; this.z += (fz * dist) / n;
-      if (!this.aim) for (const [o, r] of [[0.17, 0.085], [0, 0.1], [-0.15, 0.085]]) { p.x = this.x + fx * o; p.z = this.z + fz * o; const ax = p.x, az = p.z; if (C.push(p, r, this.y, st)) { this.x += p.x - ax; this.z += p.z - az; } }
+      if (!this.aim) for (const [o, r] of [[0.17, 0.085], [0, 0.1], [-0.15, 0.085]]) { p.x = this.x + fx * o; p.z = this.z + fz * o; const ax = p.x, az = p.z; if (C.push(p, r, this.y, st)) { this.x += p.x - ax; this.z += p.z - az; nx += p.x - ax; nz += p.z - az; } }
     }
+    { const l = Math.hypot(nx, nz); if (l > 1e-5 && this.mode === 'ground') { this.wallOn = true; this.wallX = nx / l; this.wallZ = nz / l; } else if (this.mode !== 'ground' && this.mode !== 'land') this.wallOn = false; }
     // Drau: langsame Strömung nach Osten, in der Flussmitte zieht es sanft zum Ufer zurück
     if (d0 > 1 && lv < -5 && this.swim > 0.3) { const e = 3, gx = C.shore(this.x + e, this.z) - C.shore(this.x - e, this.z), gz = C.shore(this.x, this.z + e) - C.shore(this.x, this.z - e), l = Math.hypot(gx, gz) || 1, k = smooth(34, 44, d0), mx = this.x - x0, mz = this.z - z0, out = Math.max(0, (mx * gx + mz * gz) / l), bx = this.x, bz = this.z; this.x += FLOW * smooth(1.5, 12, d0) * dt - (gx / l) * k * (out + 0.35 * dt); this.z -= (gz / l) * k * (out + 0.35 * dt); p.x = this.x; p.z = this.z; if (C.push(p, 0.12, this.y, STEP)) { this.x = p.x; this.z = p.z; } x0 += this.x - bx; z0 += this.z - bz; /* Abdrift zählt nicht zum eigenen Tempo */ }
     // sanfte Grenze am Kartenrand
@@ -98,7 +99,15 @@ export class Cat {
   }
   private wish: number | null = null; private sx = 0; private sz = 0; private st = 0; private sd: number[] = []; /** wie oft befreit wurde */ freed = 0;
   /** 3 s Eingabe ohne Fortkommen: ist die Katze ringsum eingeklemmt, sanft auf die nächste freie Stelle setzen */
-  private veer = 0; private veerT = 0;
+  private veer = 0; private veerT = 0; /** berührte Wand und ihre Richtung von der Wand weg */ private wallOn = false; private wallX = 0; private wallZ = 0;
+  /** Schräg gegen eine Wand gedrückt läuft die Katze an ihr entlang, statt fast stehen zu bleiben. Gerade darauf zu bleibt sie stehen;
+   *  vor Niedrigem, auf das sie springen kann, und am Stamm wartet sie eine Sekunde. */
+  private along = 0; private glide(dt: number) { this.along -= dt;
+    const C = this.col, p = { x: this.x - this.wallX * 0.1, z: this.z - this.wallZ * 0.1 }; if (!C.push(p, 0.1, this.y, STEP)) { this.wallOn = false; return; }
+    if (this.jumpQ > 0 || this.mode !== 'ground') return; const w = this.wish!, sx = Math.sin(w), sz = Math.cos(w), into = -(sx * this.wallX + sz * this.wallZ), side = sx * this.wallZ - sz * this.wallX; if (into < 0.05 || Math.abs(side) < (this.st > 0.9 || this.along > 0 ? 0.2 : 0.42)) return;
+    if (this.along <= 0 && this.st < 1 && this.v < 0.6 && (this.near || C.support(this.x - this.wallX * 0.3, this.z - this.wallZ * 0.3, this.y + 2.2, 0.03) > this.y + STEP)) return;
+    if (this.along <= 0) this.along = 1.5; const e = side > 0 ? 1 : -1; this.wish = Math.atan2(this.wallZ * e + this.wallX * 0.03, -this.wallX * e + this.wallZ * 0.03);
+  }
   /** In einer Innenecke (geradeaus und schräg auf beiden Seiten zu) dreht die Katze nach kurzem Drücken von selbst zur nächsten offenen Seite */
   private corner(dy: number) {
     const C = this.col, Y = this.y, free = (a: number) => { for (let d = 0.2; d < 0.95; d += 0.15) { const x = this.x + Math.sin(a) * d, z = this.z + Math.cos(a) * d, p = { x, z }; if (C.push(p, 0.09, Y, STEP) || Math.abs(C.support(x, z, Y + STEP, 0.06) - Y) > 0.35) return false; } return true; }, w = this.yaw + dy; if (free(w) || free(w + 0.8) || free(w - 0.8)) return;
