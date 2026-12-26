@@ -7,7 +7,7 @@ import { buildTextures, worldMaterial } from './textures';
 import { Geo, Void } from './geo';
 import { FADE, Shade } from './shade';
 import { buildGround, buildMarks } from './ground';
-import { buildBuildings, seats } from './buildings';
+import { OPEN, buildBuildings, seats } from './buildings';
 import { treeKit } from './trees';
 import { carKit } from './cars';
 import { propKit } from './props';
@@ -75,7 +75,7 @@ export class City {
   private run(t: Tile, until: number) { this.col.owner = t.key; this.col.flat = true; try { this.work(t, until); } finally { this.col.flat = false; } }
   private work(t: Tile, until: number) { t.gen ??= this.build(t); while (performance.now() < until) { const r = t.gen.next(); if (r.done) { this.done(t); return; } if (r.value === 'bild' && until < Infinity) return; } }
   private fetch(t: Tile) { t.state = 1; this.wait++; return (t.job = t.load().then((d) => { t.data = structuredClone(d.default); t.state = 2; }, () => { t.state = 0; }).finally(() => { this.wait--; })); }
-  private drop(t: Tile) { for (const o of t.objs) { this.group.remove(o); (o as THREE.Mesh).geometry?.dispose(); } t.objs = []; this.strip(t); t.foot = undefined; for (const f of this.fields) f.remove(t.key); this.col.drop(t.key); lamps.delete(t.key); t.state = 0; t.data = t.near = undefined; }
+  private drop(t: Tile) { for (const o of t.objs) { this.group.remove(o); (o as THREE.Mesh).geometry?.dispose(); } t.objs = []; OPEN.delete(t.key); this.strip(t); t.foot = undefined; for (const f of this.fields) f.remove(t.key); this.col.drop(t.key); lamps.delete(t.key); t.state = 0; t.data = t.near = undefined; }
   /** je Bild: nächste Kachel holen und höchstens ms Millisekunden weiterbauen */
   /** Grafikstufe: bestimmt den Laderadius */ level = 2;
   update(x: number, z: number, ms = 3) {
