@@ -4,8 +4,10 @@ import type { Collision } from '../collision';
 /** Dachlandschaft: Firstziegel, Rauchfänge, Dachgauben, Dachflächenfenster, Antennen. Lage und Zahl je Haus zufällig (aus der Hauskennung), nicht nach Aufmaß. */
 /** Ringe des Dachlaufs (mini.ts): hier bleibt das Dach frei */
 export const RINGS = [[-500, 694], [-500, 701], [-507, 694], [-514, 701], [-521, 701], [-521, 694], [-528, 687], [-535, 687], [-542, 694], [-549, 701], [-556, 694], [-563, 701], [-563, 708], [-556, 708], [-549, 715], [-556, 722], [-563, 722]];
-export const keepOff: number[][] = [...RINGS];
-const busy = (x: number, z: number, r: number) => { for (const [a, b] of keepOff) if (Math.abs(a - x) < 14 && Math.hypot(a - x, b - z) < r) return true; for (let i = 1; i < RINGS.length; i++) { const [ax, az] = RINGS[i - 1], [bx, bz] = RINGS[i], q = (bx - ax) ** 2 + (bz - az) ** 2, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / q)); if (Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < r - 0.4) return true; } return false; };
+/** Altstadtlauf rund um den Hauptplatz (aus scripts/dachweg.js) */
+export const OLD = [[-377.5, 430], [-374, 437], [-370.5, 440.5], [-367, 444], [-363.5, 447.5], [-360, 451], [-356.5, 454.5], [-349.5, 451], [-346, 447.5], [-339, 447.5], [-332, 447.5], [-325, 451], [-325, 454.5], [-328.5, 458], [-328.5, 465], [-332, 468.5], [-339, 468.5], [-346, 472], [-349.5, 475.5], [-353, 479], [-353, 486], [-353, 493], [-356.5, 496.5]];
+export const keepOff: number[][] = [...RINGS, ...OLD];
+const busy = (x: number, z: number, r: number) => { for (const [a, b] of keepOff) if (Math.abs(a - x) < 14 && Math.hypot(a - x, b - z) < r) return true; for (const W of [RINGS, OLD]) for (let i = 1; i < W.length; i++) { const [ax, az] = W[i - 1], [bx, bz] = W[i], q = (bx - ax) ** 2 + (bz - az) ** 2, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / q)); if (Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < r - 0.4) return true; } return false; };
 const mul = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
 const ZINC = rgb('#8f9290'), IRON = rgb('#5d6164'), POT = rgb('#b0694a');
 /** Dachfläche: Traufe A -> B, Länge l, Tiefe run, Höhe rise; dx/dz zeigt dachaufwärts; loc = Umriss als (entlang, aufwärts) */

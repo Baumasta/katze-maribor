@@ -39,6 +39,7 @@ export class Weather {
   set(clock: Clock, sky: Sky) { this.clock = clock; this.sky = sky; save('uhr', clock); save('wetter', sky); this.snap(); }
   /** Jahreszeit gewechselt: bei automatischem Wetter passt es sofort dazu */ turn() { if (this.sky === 'auto') { this.kind = season.now === 'winter' ? 'snow' : 'sun'; this.left = 240; } this.snap(); }
   /** gewählten Zustand sofort zeigen */
+  /** Schneeballjagd: bei automatischem Wetter liegt sofort Schnee */ whiten() { if (this.sky === 'auto' && this.cover < 0.5) this.turn(); }
   snap() { if (this.clock !== 'auto') this.hour = HOUR[this.clock]; if (this.sky !== 'auto') this.kind = this.sky; const k = this.kind; this.rain = +(k === 'rain'); this.fog = +(k === 'fog'); this.snowing = +(k === 'snow'); this.cloud = k === 'sun' ? 0 : 1; this.cover = +(k === 'snow'); this.wet = +(k === 'rain') + 0.35 * +(k === 'fog'); this.slow = 0; this.apply(0); }
   /** Lichtwerte für die Anzeige: Katzenaugen sehen nachts heller */
   get eyes() { return this.night * (1 - 0.3 * this.fog); }
