@@ -6,6 +6,7 @@ import { Pace } from './pace';
 import { SHADE } from './world/field';
 /** Niedrig, Mittel, Hoch, Sehr hoch */
 export type Quality = 0 | 1 | 2 | 3;
+import { look, nearFirst } from './order';
 const DPR = [0.95, 1.28, 1.62, 1.8];
 /** Renderer, Licht, Schatten und automatische Qualitätsanpassung */
 export class View {
@@ -15,7 +16,7 @@ export class View {
   private dpr = 1; private frustum = new THREE.Frustum(); private pm = new THREE.Matrix4();
   constructor(canvas: HTMLCanvasElement) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.r.debug.checkShaderErrors = location.search.includes('debug'); this.r.toneMapping = THREE.NeutralToneMapping; this.r.toneMappingExposure = 0.98; this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.shadowMap.autoUpdate = false; this.r.shadowMap.needsUpdate = true;
+    this.r.debug.checkShaderErrors = location.search.includes('debug'); this.r.toneMapping = THREE.NeutralToneMapping; this.r.toneMappingExposure = 0.98; this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap; this.r.shadowMap.autoUpdate = false; this.r.setOpaqueSort(nearFirst); this.scene.onBeforeRender = (_r, _s, cam) => look(cam); this.r.shadowMap.needsUpdate = true;
     this.scene.fog = new THREE.FogExp2(HAZE.getHex(), 0.0021);
     this.scene.add(this.hemi, this.sun, this.sun.target); this.sun.castShadow = true;
     const s = this.sun.shadow; s.camera.near = 1; s.camera.far = 150; s.bias = -0.0004; s.normalBias = 0.025; s.radius = 2; this.setQuality(2); addEventListener('resize', () => this.resize()); /* Safari meldet beim Drehen zuerst alte Maße */ addEventListener('orientationchange', () => { for (const t of [120, 500, 1100]) setTimeout(() => this.resize(), t); }); visualViewport?.addEventListener('resize', () => this.resize()); this.resize();
