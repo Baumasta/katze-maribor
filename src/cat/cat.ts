@@ -20,6 +20,7 @@ export class Cat {
   constructor(private col: Collision, public rig: CatRig) { this.reset(); }
   reset() { this.place(START.x, START.z, START.yaw); }
   /** an eine Stelle setzen (Start, Schnellreise) */
+  /** Regen und Schneefall am Standort (vom Wetter gesetzt) */ sky = [0, 0]; /** Schnee auf dem Rücken 0..1 */ snow = 0; onSnow?: (x: number, y: number, z: number) => void;
   place(x: number, z: number, yaw: number, y?: number) { Object.assign(this, { x, z, yaw, v: 0, vy: 0, mode: 'ground', t: 0, idle: 0, sit: 0, yawRate: 0, swim: 0, wet: 0, shake: 0, due: false, inWater: false, onTree: null, onLimb: null, aim: null, hard: 0, near: null, goal: null, nest: null, align: null, zoom: 0, pouncing: false, prey: null, held: false }); this.actor.start(null); this.y = this.vis = this.col.support(this.x, this.z, y ?? this.col.terrain(this.x, this.z) + 0.5); this.rig.reset(this.input(0, 0, 0)); }
   /** Standhöhe; im tiefen Teich trägt das Wasser */
   private floor(yMax: number) { this.level = this.col.level(this.x, this.z); const s = this.col.support(this.x, this.z, yMax, 0.06), f = this.level + FLOAT; return s < f && this.col.shore(this.x, this.z) >= 0 ? f : s; }
@@ -92,7 +93,7 @@ export class Cat {
     // ---- Pause -> Sitzen ----
     this.idle = mag > 0.08 || d0 >= 0 || this.shake > 0 || this.mode !== 'ground' || m.sneak || A.k || Math.abs(dy) > 0.5 ? 0 : this.idle + dt; this.sit = this.idle > 3.2 ? 1 : 0; if (this.sit === 0 && this.idle === 0) this.sit = 0;
     if (this.sit) { this.sat += dt; if (this.sat > 16) { this.sat = -30; this.act('stretch'); } } else if (this.idle === 0 && !A.k) this.sat = 0;
-    const seen = 1 - this.gaze(dt), turnLook = clamp(this.yawRate * 0.22, -0.7, 0.7), idleLook = this.idle > 0.6 ? Math.sin(this.idle * 0.7) * Math.sin(this.idle * 0.31 + 1) * 0.75 : 0;
+    const seen = 1 - this.gaze(dt), turnLook = clamp((this.steer ? clamp(dy, -1.4, 1.4) * 0.5 : 0) + this.yawRate * 0.13, -0.85, 0.85), idleLook = this.idle > 0.6 ? Math.sin(this.idle * 0.7) * Math.sin(this.idle * 0.31 + 1) * 0.75 : 0;
     this.rig.update(this.input(this.sn, fp ? clamp(wrapPi(look.yaw - this.yaw), -0.9, 0.9) : turnLook + idleLook * seen + this.gazeY, fp ? look.pitch * 0.5 : idleLook * seen * 0.12 + this.gazeP), dt);
   }
   private wish: number | null = null; private sx = 0; private sz = 0; private st = 0; private sd: number[] = []; /** wie oft befreit wurde */ freed = 0;
@@ -115,9 +116,11 @@ export class Cat {
     const now = d0 >= 0, sx = Math.sin(this.yaw), cz = Math.cos(this.yaw); this.inWater = now;
     if (now) { this.dry = 0; if (this.swim > 0.4) { this.wet = Math.min(1, this.wet + dt * 1.6); this.due = true; } const n = this.v > 0.12 ? 0.17 / (0.5 + this.v) : 0.75; if ((this.tick -= dt) < 0) { this.tick = n; const s = Math.sin(this.wave * 9) > 0 ? 1 : -1, f = this.swim > 0.4 ? 0.2 : 0.12; ripple(this.x + sx * f + cz * 0.045 * s, this.z + cz * f - sx * 0.045 * s, 0.32 + Math.min(0.75, this.v * 0.75)); if (this.v > 0.8 && this.swim < 0.4) this.spray?.burst(this.x + sx * 0.1, this.level + LEVEL, this.z + cz * 0.1, 5, 0.5, 0.9); } }
     else { this.dry += dt; if (this.due && this.dry > 0.55 && this.mode === 'ground') { this.due = false; this.shake = 1.25; } }
-    if (this.shake > 0) { if (this.mode === 'crouch' || this.mode === 'air') this.shake = 0; else { this.shake -= dt; this.wet = Math.max(0.55, this.wet - dt * 0.35); if (this.spray && this.shake > 0.2) for (let i = 0; i < 4; i++) { const o = (Math.random() - 0.5) * 0.32, a = Math.random() * 6.283, r = 0.9 + Math.random() * 1.1, X = Math.cos(a) * cz, Z = -Math.cos(a) * sx; this.spray.emit(this.x + sx * o + X * 0.06, this.vis + 0.19, this.z + cz * o + Z * 0.06, X * r, 0.4 + Math.abs(Math.sin(a)) * 1.3, Z * r, 0.45); } } }
-    else if (!now) this.wet = Math.max(0, this.wet - dt / 45);
-    catUniforms.uWet.value = this.wet;
+    if (this.shake > 0) { if (this.mode === 'crouch' || this.mode === 'air') this.shake = 0; else { this.shake -= dt; this.wet = Math.min(this.wet, Math.max(0.55, this.wet - dt * 0.35)); if (this.spray && this.shake > 0.2 && this.wet > 0.2) for (let i = 0; i < 4; i++) { const o = (Math.random() - 0.5) * 0.32, a = Math.random() * 6.283, r = 0.9 + Math.random() * 1.1, X = Math.cos(a) * cz, Z = -Math.cos(a) * sx; this.spray.emit(this.x + sx * o + X * 0.06, this.vis + 0.19, this.z + cz * o + Z * 0.06, X * r, 0.4 + Math.abs(Math.sin(a)) * 1.3, Z * r, 0.45); } } }
+    else if (!now) { const r = this.sky[0] * 0.5; this.wet = this.wet < r ? Math.min(r, this.wet + dt / 22) : Math.max(r, this.wet - dt / 45); }
+    // Schnee bleibt auf Rücken und Kopf liegen; Laufen, Springen, Schütteln und Wasser werfen ihn ab
+    { const f = this.sky[1], o = this.snow; if (now) this.snow = 0; else if (f > 0.1) this.snow = Math.min(1, this.snow + (dt * f) / (this.v < 0.3 ? 26 : 50)); else this.snow = Math.max(0, this.snow - dt / (this.col.room ? 14 : 70)); if (this.v > 3) this.snow = Math.max(0, this.snow - dt / 9); if (this.mode === 'land' && this.t < 0.03 && this.vy <= 0) this.snow *= 0.6; if (this.snow > 0.92 && this.idle > 5 && this.mode === 'ground' && this.shake <= 0 && !this.sit) this.shake = 1.25; if (this.shake > 0.2 && this.shake < 1) this.snow = Math.max(0, this.snow - dt * 1.3); if (o - this.snow > 0.012 && !now && (this.shake > 0 || this.v > 3 || this.mode === 'land')) this.onSnow?.(this.x, this.vis + 0.22, this.z); }
+    catUniforms.uWet.value = this.wet; catUniforms.uSnow.value = this.snow;
   }
   private tick = 0;
   /** passender Stamm vor der Katze */

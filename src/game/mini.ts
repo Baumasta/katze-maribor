@@ -11,7 +11,7 @@ import type { Stray } from '../life/cats';
 export type Game = 'mice' | 'roof' | 'hide' | /** mit einer anderen Katze, ohne Menüseite */ 'tag' | 'race';
 export const GAMES: Game[] = ['mice', 'roof', 'hide'];
 /** Dachlauf über Lent: Ringmitten x, z (Höhe = Dach) */
-const RINGS = [[-500, 694], [-500, 701], [-507, 694], [-514, 701], [-521, 701], [-521, 694], [-528, 687], [-535, 687], [-542, 694], [-549, 701], [-556, 694], [-563, 701], [-563, 708], [-556, 708], [-549, 715], [-556, 722], [-563, 722]];
+import { RINGS } from '../world/roofs';
 const SPOT = { x: -150, z: 60, yaw: 0.6 }, WAIT = 3.2, $ = (id: string) => document.getElementById(id)!;
 export const fmt = (g: Game, v: number) => (g === 'mice' ? t('nMice').replace('{n}', String(v)) : `${v.toFixed(1).replace('.', lang === 'en' ? '.' : ',')} s`);
 export class MiniGames {
@@ -82,5 +82,3 @@ export class MiniGames {
   reset = () => {};
   private ringAt() { for (let k = 0; k < 2; k++) { const i = this.step + k, r = this.rings[k], q = this.base[i]; r.visible = !!q && this.step + k > 0; if (!q) continue; const p = this.base[i - 1]; r.position.set(q[0], q[1] + 0.5, q[2]); r.rotation.set(0, Math.atan2(q[0] - p[0], q[2] - p[2]), 0); } }
 }
-/** Kurze Anleitung beim ersten Start: höchstens drei Tipps, jederzeit überspringbar */
-export function tips(done: () => void) { const T: Key[] = matchMedia('(pointer:coarse)').matches ? ['tip1', 'tip2', 'tip3'] : ['tipPc', 'tip2', 'tip3']; let i = 0; const show = () => { $('tText').textContent = t(T[i]); $('tNo').textContent = `${i + 1}/${T.length}`; $('tNext').textContent = t(i < T.length - 1 ? 'next' : 'gotIt'); $('tSkip').hidden = i === T.length - 1; }, end = () => { $('tip').hidden = true; done(); }; $('tip').hidden = false; $('tNext').onclick = () => { if (++i >= T.length) end(); else show(); }; $('tSkip').onclick = end; show(); return end; }

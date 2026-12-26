@@ -1,3 +1,4 @@
+import { season } from './season';
 import * as THREE from 'three';
 import { Geo, rgb, RGB, V3 } from './geo';
 import { L } from './textures';
@@ -59,7 +60,7 @@ export class Market {
   constructor(private col: Collision, private mat: THREE.Material) { const m = load<Fair>('markt', 'auto'); this.mode = FAIRS.includes(m) ? m : 'auto'; this.group.visible = false; this.apply(); }
   set(m: Fair) { this.mode = m; save('markt', m); this.apply(); }
   /** im Dezember von selbst aufgebaut */
-  apply() { const w = this.mode === 'on' || (this.mode === 'auto' && new Date().getMonth() === 11); if (w === this.on) return; this.on = w; if (w) this.solid(); else { this.col.drop(KEY); lamps.delete(KEY); this.group.visible = false; } }
+  apply() { const w = this.mode === 'on' || (this.mode === 'auto' && new Date().getMonth() === 11 && season.now === 'winter'); if (w === this.on) return; this.on = w; if (w) this.solid(); else { this.col.drop(KEY); lamps.delete(KEY); this.group.visible = false; } }
   update(x: number, z: number) {
     if (!this.on) return; const d = Math.hypot(x - TREE[0], z - TREE[1]); this.group.visible = d < SEE + 30 && !!this.mesh; if (this.mesh) { if (this.group.visible) for (const k of this.kits) { const n = Math.hypot(x - k.x, z - k.z) < (this.lite ? 13 : 26); k.near.visible = n; k.far.visible = !n; } return; } if (d > SEE + 90) return;
     if (!this.gen) { this.gen = this.build(); return; } const e = this.gen.next(); if (e.done) { const o = (this.mesh = new THREE.Mesh(e.value, this.mat)); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; this.group.add(o); this.gen = null; }

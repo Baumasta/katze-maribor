@@ -1,0 +1,44 @@
+import * as THREE from 'three';
+import type { City } from '../world/city';
+import type { Cat } from '../cat/cat';
+import type { Toys } from './toys';
+import { season } from '../world/season';
+import { CURB } from '../collision';
+import { hash2, rng } from '../util';
+/** Laubhaufen im Herbst: unter manchen Bäumen, die Katze kann hineinspringen oder hindurchwaten; Blätter fliegen auf. Kein Hindernis. */
+interface Pile { x: number; y: number; z: number; r: number; yaw: number; /** 1 = voll, sinkt beim Hineinspringen */ h: number; to: number }
+const COLS = ['#c98a24', '#d9a636', '#b5541f', '#8f3a1c', '#a87a2c', '#7a5a2a', '#c96a22'].map((c) => new THREE.Color(c)), FLY = 110, MOST = 7;
+export class Piles {
+  group = new THREE.Group(); list: Pile[] = []; private spots = new Map<string, Pile | null>(); private slow = 0; private heap: THREE.InstancedMesh; private leaf: THREE.InstancedMesh; private p = new Float32Array(FLY * 3); private v = new Float32Array(FLY * 3); private s = new Float32Array(FLY); private g = new Float32Array(FLY); private next = 0; private busy = false; private air = false; private step = 0; private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler();
+  constructor(private city: City, private toys: Toys) {
+    const geo = (leaves: number, R: number, H: number) => { const p: number[] = [], n: number[] = [], c: number[] = [], r = rng(61), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), N = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), k = new THREE.Color();
+      const tri = (A: number[], B: number[], D: number[], u: THREE.Vector3, C: THREE.Color, f = 1) => { p.push(...A, ...B, ...D); for (let i = 0; i < 3; i++) { n.push(u.x, u.y, u.z); c.push(C.r * f, C.g * f, C.b * f); } }, top = (d: number) => H * Math.max(0, 1 - d * d) ** 1.3;
+      if (leaves > 1) { const S = 14; for (let j = 0; j < 4; j++) for (let i = 0; i < S; i++) { const P = (i: number, j: number) => { const w = (i / S) * 6.283, t = j / 4; return [Math.cos(w) * t * R * 0.94, top(t) * 0.86 - 0.004, Math.sin(w) * t * R * 0.94]; }; N.set(Math.cos((i / S) * 6.283) * 0.4, 0.9, Math.sin((i / S) * 6.283) * 0.4); k.set('#7a4a1c'); tri(P(i, j), P(i + 1, j + 1), P(i, j + 1), N, k, 0.62); tri(P(i, j), P(i + 1, j), P(i + 1, j + 1), N, k, 0.62); } }
+      for (let i = 0; i < leaves; i++) { const t = leaves > 1 ? Math.sqrt(r()) * 1.12 : 0, w = r() * 6.283, x = Math.cos(w) * t * R, z = Math.sin(w) * t * R, y = leaves > 1 ? top(Math.min(1, t)) + 0.006 + r() * 0.012 : 0, L = leaves > 1 ? 0.036 + r() * 0.022 : 0.045, W = L * (0.55 + r() * 0.2); q.setFromEuler(e.set((r() - 0.5) * 1.1 + (leaves > 1 ? Math.sin(w) * t * 0.45 : 0), r() * 6.283, (r() - 0.5) * 1.1 - (leaves > 1 ? Math.cos(w) * t * 0.45 : 0))); N.set(0, 1, 0).applyQuaternion(q); if (N.y < 0) N.negate(); N.y += 0.7; N.normalize(); k.copy(leaves > 1 ? COLS[Math.floor(r() * 7)] : k.set('#ffffff')); const f = 0.75 + r() * 0.5, V = (X: number, Y: number, Z: number) => { a.set(X, Y, Z).applyQuaternion(q); return [a.x + x, a.y + y, a.z + z]; };
+        void b; void d; const T = V(0, 0, L), E = V(0, 0, -L), B = V(0, -W * 0.22, 0); for (const s of [-1, 1]) { const u = V(s * W, W * 0.2, L * 0.25), l = V(s * W * 0.8, W * 0.2, -L * 0.5); tri(T, u, B, N, k, f * (s > 0 ? 1.08 : 0.9)); tri(u, l, B, N, k, f * (s > 0 ? 1 : 0.86)); tri(l, E, B, N, k, f * 0.92); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g; };
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); mat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); };
+    const mk = (g: THREE.BufferGeometry, n: number) => { const m = new THREE.InstancedMesh(g, mat, n); m.frustumCulled = false; m.receiveShadow = true; m.count = 0; m.visible = false; this.group.add(m); return m; };
+    this.heap = mk(geo(430, 0.72, 0.3), MOST); this.leaf = mk(geo(1, 1, 0), FLY); for (let i = 0; i < FLY; i++) this.leaf.setColorAt(i, COLS[i % 7]); season.on.push(() => { this.spots.clear(); this.list = []; this.slow = 0; });
+  }
+  private place(x: number, z: number, h: number): Pile | null {
+    const C = this.city.col; for (let i = 0; i < 9; i++) { const a = h * 50 + i * 2.4, d = 1.5 + ((i * 0.37 + h * 7) % 1) * 1.3, X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d, g = C.terrain(X, Z), y = C.support(X, Z, g + 0.6); if (C.shore(X, Z) >= 0 || C.deck(X, Z) !== null || y > g + CURB + 0.02 || y < g + CURB - 0.02) continue; let ok = true;
+      for (let k = 0; k < 8 && ok; k++) { const w = k * 0.785, u = X + Math.sin(w) * 0.8, v = Z + Math.cos(w) * 0.8; ok = !C.road.has(u, v) && Math.abs(C.support(u, v, g + 3, 0.2) - y) < 0.09; } if (ok) return { x: X, y, z: Z, r: 0.72, yaw: h * 90, h: 1, to: 1 }; }
+    return null;
+  }
+  private seek(x: number, z: number) { const near: [number, Pile][] = []; for (const t of this.city.tiles) { if (t.state !== 3) continue; for (const [a, b, k, s] of (t.near?.trees ?? []) as number[][]) { const X = a / 100, Z = b / 100, d = Math.hypot(X - x, Z - z), h = hash2(a, b); if (d > 46 || k === 2 || s < 60 || h > 0.3) continue; const key = a + '_' + b; if (!this.spots.has(key)) this.spots.set(key, this.place(X, Z, h)); const p = this.spots.get(key); if (p && !near.some(([, o]) => Math.hypot(o.x - p.x, o.z - p.z) < 7)) near.push([d, p]); } } this.list = near.sort((a, b) => a[0] - b[0]).slice(0, MOST).map((n) => n[1]); if (this.spots.size > 600) this.spots.clear(); }
+  /** Blätter aufwirbeln */
+  toss(x: number, y: number, z: number, n: number, up: number, r = 0.4) { for (let i = 0; i < n; i++) { const k = this.next; this.next = (k + 1) % FLY; const w = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r, o = up * (0.45 + Math.random() * 0.7); this.p.set([x + Math.cos(w) * d, y + 0.05 + Math.random() * 0.15, z + Math.sin(w) * d], k * 3); this.v.set([Math.cos(w) * o * 0.75, o, Math.sin(w) * o * 0.75], k * 3); this.s[k] = 7 + Math.random() * 4; this.g[k] = y + 0.008; } this.busy = true; }
+  update(dt: number, cat: Cat, quiet: boolean) {
+    if (season.now !== 'autumn' || quiet) { this.heap.visible = this.leaf.visible = false; this.air = cat.mode === 'air'; if (season.now !== 'autumn') { this.busy = false; this.s.fill(0); } return; }
+    if ((this.slow -= dt) < 0) { this.slow = 0.6; this.seek(cat.x, cat.z); }
+    const down = this.air && cat.mode !== 'air'; this.air = cat.mode === 'air'; this.step -= dt;
+    this.list.forEach((p, i) => { const d = Math.hypot(p.x - cat.x, p.z - cat.z), on = d < 0.72 && Math.abs(cat.y - p.y) < 0.35;
+      if (on && down && p.to > 0.7) { p.to = 0.42; this.toss(p.x, p.y, p.z, 80, 2.5, 0.6); this.toys.snd('rustle', p.x, p.z, 1); this.toys.find('leaf'); this.toys.pts(5, 'd_leaf'); } else if (on && cat.v > 0.25 && this.step < 0) { this.step = 0.16; p.to = Math.max(0.42, p.to - 0.025); this.toss(cat.x, p.y + 0.06, cat.z, 3 + Math.round(cat.v * 1.5), 0.7 + cat.v * 0.25, 0.2); if (Math.random() < 0.35) this.toys.snd('rustle', p.x, p.z, 0.35); }
+      if (d > 14) p.to = 1; p.h += (p.to - p.h) * Math.min(1, dt * 9); const k = 1 + (1 - p.h) * 0.42; this.heap.setMatrixAt(i, this.m.compose(new THREE.Vector3(p.x, p.y, p.z), this.q.setFromEuler(this.e.set(0, p.yaw, 0)), new THREE.Vector3(k, p.h, k))); });
+    this.heap.count = this.list.length; this.heap.visible = this.list.length > 0; this.heap.instanceMatrix.needsUpdate = true; if (!this.busy) { this.leaf.visible = false; return; }
+    let any = false; const f = Math.exp(-2.4 * dt), O = new THREE.Vector3(), S = new THREE.Vector3(); for (let i = 0; i < FLY; i++) { const o = i * 3; if (this.s[i] > 0) { any = true; this.s[i] -= dt; const h = this.p[o + 1] - this.g[i]; if (h > 0) { this.v[o] = this.v[o] * f + Math.sin(this.s[i] * 5 + i) * dt * 1.1; this.v[o + 2] = this.v[o + 2] * f + Math.cos(this.s[i] * 4 + i) * dt * 1.1; this.v[o + 1] = Math.max(-0.75, this.v[o + 1] * f - 4.2 * dt); for (let j = 0; j < 3; j++) this.p[o + j] += this.v[o + j] * dt; if (this.p[o + 1] < this.g[i]) this.p[o + 1] = this.g[i]; } }
+      const lie = this.p[o + 1] <= this.g[i], k = Math.min(1, Math.max(0, this.s[i])); this.leaf.setMatrixAt(i, this.m.compose(O.set(this.p[o], this.p[o + 1], this.p[o + 2]), this.q.setFromEuler(this.e.set(lie ? 0.12 : Math.sin(this.s[i] * 6 + i) * 1.1, i * 1.7 + (lie ? 0 : this.s[i] * 2), lie ? 0.1 : Math.cos(this.s[i] * 5 + i * 2) * 1.1)), S.setScalar(k))); }
+    this.leaf.count = FLY; this.leaf.visible = any; this.busy = any; this.leaf.instanceMatrix.needsUpdate = true;
+  }
+}

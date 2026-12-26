@@ -217,8 +217,11 @@ function simp0(q) { return q.filter((p, i) => { const a = q[(i + q.length - 1) %
 { const own = { 103104221: 'dom', r1460864: 'frz', r2233620: 'grad', 226259891: 'rat', 542840571: 'bar' }, host = (x, z) => list.find((b) => own[b.id] && inPoly(fromC(b.poly), x, z));
   for (const w of ways.values()) { const t = w.tags; if (!t['building:part'] || t['building:part'] === 'steps' || w.nd[0] !== w.nd.at(-1)) continue; const p = pts(w).slice(0, -1), h = host(p.reduce((a, q) => a + q[0], 0) / p.length, p.reduce((a, q) => a + q[1], 0) / p.length); if (!h) continue; const k = own[h.id], tower = t.man_made === 'tower', H = +t.height || (k === 'bar' ? 16 : 0); if (!H) continue;
     lands.push({ k, p: mring(p), h: H, r: +t['roof:height'] || (tower ? { dom: 6, rat: 9, bar: 5 }[k] : t['building:use'] === 'bastion' ? 6 : 0), s: SHP[t['roof:shape']] ?? (tower ? (k === 'rat' ? 'o' : 'p') : t['building:use'] === 'bastion' ? 'p' : t['roof:height'] ? 'g' : 'f'), d: +t['roof:direction'] || 0, ...(t['roof:orientation'] === 'across' ? { a: 1 } : {}), ...(tower ? { t: 1 } : {}) }); }
+  // Burg: der übrige Umriss wird in drei eigene Teile zerlegt, sonst stünde ein gewöhnliches Haus in denselben Wänden
+  if (list.some((b) => b.id === 'r2233620')) for (const p of ['-215.1,284.9 -215.8,297 -222.8,296.4 -239.4,299 -247.5,299.1 -247.8,288.6 -240.5,287.8 -230.3,286.7', '-222.8,296.4 -224.8,323.1 -218.4,323.6 -219.2,329 -225.6,328.6 -243.3,331.3 -253.2,330.1 -252.7,325.7 -251.6,320.8 -251.3,313.3 -241.3,314.4 -239.4,299', '-225.6,328.6 -227.9,350.6 -221.2,351.7 -218.5,359.2 -222.8,359.5 -240.9,358.1 -246.2,358.4 -247.7,356.5 -246.6,345 -244.7,345.2 -243.3,331.3']) lands.push({ k: 'grad', p: mring(p.split(' ').map((q) => q.split(',').map(Number))), h: 15.5, r: 4, s: 'h', d: 0 });
+  for (const l of lands) if (l.k === 'grad' && l.h === 16) l.r = 4.2;
   for (const b of list) if (MK[b.id]) { const [k, h, r, s] = MK[b.id]; lands.push({ k, p: mring(fromC(b.poly)[0]), h, r, s, d: 0, ...(s === 'p' ? { t: 1 } : {}) }); } }
-const isMark = (b) => MK[b.id] || b.id === '103104221' || b.id === 'r1460864';
+const isMark = (b) => MK[b.id] || b.id === '103104221' || b.id === 'r1460864' || b.id === 'r2233620';
 const outB = buildings.map((q) => {
   const { b, rings, minH } = q, top = q.top ?? b.wall;
   const edges = rings.map((r) => r.map((p, i) => {

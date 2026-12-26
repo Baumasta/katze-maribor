@@ -46,7 +46,7 @@ export function fenceKit(mat: THREE.Material): Kit {
   const F: Record<string, Field> = {}; for (const k in near) {
     const g = new Geo(); near[k](g); const lods: Lod[] = [];
     if (k === 'mesh') { const g2 = new Geo(); g2.tube([0, 0, 0], [0, 1.03, 0], 0.028, 0.028, 3, L.plain, rgb('#5a6b5e')); lods.push({ geo: g.build(), mat, max: 30 }, { geo: ng, mat: net, max: 30, cast: false }, { geo: g2.build(), mat, max: 110, cast: false }, { geo: ng, mat: net, max: 110, cast: false }); }
-    else { if (k === 'hedge') lods.push({ geo: hedgeLeaves(), mat: Object.assign(leafMat(leafTexture(4)).m, { emissiveIntensity: 0.03 }), max: 26, cast: false, tint: true, fine: true }); const f = new Geo(); far[k](f); lods.push({ geo: g.build(), mat, max: 26, tint: true }, { geo: f.build(), mat, max: k === 'hedge' || k === 'wall' ? 220 : 130, cast: false, tint: true }); }
+    else { if (k === 'hedge') lods.push({ geo: hedgeLeaves(), mat: Object.assign(leafMat(leafTexture(4), 4).m, { emissiveIntensity: 0.03 }), max: 26, cast: false, tint: true, fine: true }); const f = new Geo(); far[k](f); lods.push({ geo: g.build(), mat, max: 26, tint: true }, { geo: f.build(), mat, max: k === 'hedge' || k === 'wall' ? 220 : 130, cast: false, tint: true }); }
     F[k] = new Field(lods, 1.4, 0.6, 20); F[k].drape = -P;
   }
   return { fields: Object.values(F), place(map, col: Collision, key) {

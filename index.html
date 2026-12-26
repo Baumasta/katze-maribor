@@ -5,11 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
 <meta name="theme-color" content="#b9cfe0" />
 <meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="format-detection" content="telephone=no" />
 <link rel="icon" href="./app/symbol.svg" type="image/svg+xml" />
 <title>Katze in Maribor</title>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="lost" role="alert" hidden><p data-t="gLost"></p><button id="bReload" data-t="gReload" hidden>Neu laden</button></div>
 <div id="ui" hidden>
   <div id="stick"><i></i></div>
   <div id="street"></div>
@@ -27,7 +31,8 @@
   <div id="tale" role="dialog" hidden><small id="sWho"></small><p id="sText"></p><div class="row3"><button id="sOk" data-t="gotIt">Verstanden</button></div></div>
   <div id="combo" hidden></div>
   <div id="tricks" role="dialog" data-ta="tricks" hidden><div></div></div>
-  <div id="tip" role="dialog" hidden><small id="tNo"></small><p id="tText"></p><div class="row3"><button id="tSkip" data-t="skip">Überspringen</button><button id="tNext">Weiter</button></div></div>
+  <canvas id="mmap" data-ta="mapLabel" hidden></canvas>
+  <div id="tip" role="dialog" hidden><small id="tNo"></small><p id="tText" role="status"></p><div id="tWay" hidden><i id="tArrow">▲</i><b id="tDist"></b></div><div class="row3"><button id="tSkip" data-t="skip">Überspringen</button><button id="tNext">Weiter</button></div></div>
   <button id="bAct" class="act" hidden></button>
   <button id="bRace" class="act" data-t="aRace" hidden>Wettlauf</button>
   <button id="bCatch" class="act" data-t="catch" hidden>Fangen</button>
@@ -60,6 +65,7 @@
       <button class="sub" id="bApp" data-t="app" hidden>Als App installieren</button>
     </div>
     <p class="help" id="appHint" role="status" hidden></p>
+    <p class="help" id="leanHint" role="status" data-t="lean" hidden></p>
     <p class="help"><span data-t="help1"></span><br /><span data-t="help2"></span></p>
     <p class="osm"><span data-t="osm">Kartendaten:</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-t="osmLink">© OpenStreetMap-Mitwirkende</a><br /><span data-t="dem">Höhendaten: Copernicus DEM (ESA)</span></p>
   </section>
@@ -81,6 +87,7 @@
     <h3><span data-t="hFriends">Katzen der Stadt</span> <small id="nCats"></small></h3><div id="friends" class="tags"></div><p class="help" data-t="friendTip"></p>
     <h3><span data-t="hBeasts">Tiere</span> <small id="nBeasts"></small></h3><div id="kBeasts" class="tags"></div>
     <h3><span data-t="tricks">Tricks</span> <small id="nTricks"></small></h3><div id="kTricks" class="tags"></div>
+    <h3><span data-t="hBoards">Infotafeln</span> <small id="nBoards"></small></h3><p class="help" data-t="boardTip"></p><div id="kBoards" class="tags"></div><p id="boardText" class="help" role="status" hidden></p>
     <h3 data-t="hFinds">Entdeckungen</h3><div id="finds" class="tags"></div>
   </section>
   <section id="pgStory" class="page" hidden>
@@ -119,13 +126,16 @@
     <div class="rows">
       <label><span data-t="clock">Tageszeit</span> <select id="oClock"></select></label>
       <label><span data-t="sky">Wetter</span> <select id="oSky"></select></label>
+      <label><span data-t="year">Jahreszeit</span> <select id="oYear"></select></label>
       <label><span data-t="fair">Adventmarkt</span> <select id="oFair"></select></label>
+      <label><span data-t="oMap">Kleine Karte</span> <input type="checkbox" id="oMap" /></label>
       <label><span data-t="slowmo">Zeitlupe bei Kombos</span> <input type="checkbox" id="oSlow" /></label>
       <label><span data-t="vol">Lautstärke</span> <input type="range" id="oVol" min="0" max="100" /></label>
       <label><span data-t="mute">Stumm</span> <input type="checkbox" id="oMute" /></label>
       <label><span data-t="gfx">Grafik</span> <select id="oQ"><option value="auto">Auto</option><option value="0" data-t="q0">Niedrig</option><option value="1" data-t="q1">Mittel</option><option value="2" data-t="q2">Hoch</option><option value="3" data-t="q3">Sehr hoch</option></select></label>
       <label><span data-t="fps">Bildrate anzeigen</span> <input type="checkbox" id="oFps" /></label>
     </div>
+    <button id="bIntro" class="opt" data-t="introGo">Einführung starten</button>
     <p class="help" data-t="help3"></p>
   </section>
 </div>

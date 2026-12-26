@@ -4,7 +4,7 @@ import { lamps } from './props';
 import * as THREE from 'three';
 import base from '../data/base.json';
 import { buildTextures, worldMaterial } from './textures';
-import { Geo, Void } from './geo';
+import { Geo, Void, release } from './geo';
 import { FADE, Shade } from './shade';
 import { buildGround, buildMarks } from './ground';
 import { OPEN, buildBuildings, seats } from './buildings';
@@ -17,6 +17,7 @@ import { fenceKit, gateKit } from './fences';
 import { buildPark, plantKit } from './park';
 import { buildHills, buildSky } from './sky';
 import { Grass } from './grass';
+import { device } from '../device';
 import { relief } from './relief';
 import { buildDecks } from './bridges';
 import { Far } from './far';
@@ -29,29 +30,31 @@ import { Field, Kit } from './field';
 const files = import.meta.glob('../data/tiles/*.json') as Record<string, () => Promise<{ default: any }>>;
 const LISTS = ['buildings', 'trees', 'cars', 'props', 'walls', 'gates', 'plants', 'bridges', 'stairs', 'pitches', 'pav', 'fountains', 'jets', 'dash', 'shops', 'bits'];
 const NEAR = [250, 310, 360, 420], SLACK = 90, SHOW = [30, 45, 50, 70]; // m je Grafikstufe: laden; erst SLACK weiter weg wieder freigeben
-interface Tile { key: string; i: number; j: number; load: () => Promise<any>; state: 0 | 1 | 2 | 3; job?: Promise<void>; data?: any; gen?: Generator; objs: THREE.Object3D[]; /** Feinnetz: 0 keines, 1 bestellt, 2 fertig */ fineAt?: number; src?: any; fine?: THREE.Object3D; /** Kontaktschatten */ foot?: THREE.Object3D; /** für Spielereien: Tische, Marktstände [x, z, Winkel], geparkte Autos */ near?: { tables: number[][]; stalls: number[][]; cars: number[][] } }
+interface Tile { key: string; i: number; j: number; load: () => Promise<any>; state: 0 | 1 | 2 | 3; job?: Promise<void>; data?: any; gen?: Generator; objs: THREE.Object3D[]; /** Feinnetz: 0 keines, 1 bestellt, 2 fertig */ fineAt?: number; src?: any; fine?: THREE.Object3D; /** Kontaktschatten */ foot?: THREE.Object3D; /** für Spielereien: Tische, Marktstände [x, z, Winkel], geparkte Autos */ near?: { tables: number[][]; stalls: number[][]; cars: number[][]; trees: number[][] } }
 
 /** Stadt aus Kacheln: Laden im Hintergrund, Aufbau in kleinen Häppchen je Bild, Freigabe in der Ferne */
 export class City {
   group = new THREE.Group(); col = new Collision(base.tile); fields: Field[] = []; sky = buildSky(); hills = buildHills(); grass: Grass; park: PolyIndex; streets: { name: string; p: number[] }[]; base: any = base;
-  far = new Far(base); spray = new Spray(); tiles: Tile[] = []; private kits: Kit[]; mat: THREE.Material; private mark: THREE.Material; private keep = false; private wait = 0; private st = ''; private rails: THREE.Object3D[] = [];
+  far = new Far(base); spray = new Spray(); tiles: Tile[] = []; private kits: Kit[]; mat: THREE.Material; private mark: THREE.Material; private keep = false; private wait = 0; private st = ''; private rails: THREE.Object3D[] = []; private marks: THREE.Object3D[] = [];
   /** Textur sofort auf die Grafikkarte bringen (setzt main.ts) */ up: (t: THREE.Texture) => void = () => {};
   private tex!: THREE.DataArrayTexture; private aniso = 1; private since = 0;
   /** Oberflächen je Grafikstufe: Niedrig bleibt beim gezeichneten Material; sonst Fotos nach dem Start nachladen und einblenden */
   look(q: number, on: boolean) {
-    FADE.value = [16, 28, 40, 55][q]; const d = q; for (const m of [this.mat, this.mark]) if (m.defines!.DETAIL !== d) { m.defines!.DETAIL = d; m.needsUpdate = true; } if (!q) return;
-    if (on && !this.since) this.since = performance.now(); if (this.since && performance.now() - this.since > 1500) { const big = q > 1 && ((navigator as any).deviceMemory ?? 4) >= 6; void loadPhotos(this.tex, big ? 1024 : 512, this.aniso, this.up); } if (photo.ready && photo.uPh.value < 1) photo.uPh.value = Math.min(1, photo.uPh.value + 0.03);
+    FADE.value = [16, 32, 52, 75][q]; const d = q; for (const m of [this.mat, this.mark]) if (m.defines!.DETAIL !== d) { m.defines!.DETAIL = d; m.needsUpdate = true; } if (!q) return;
+    if (on && !this.since) this.since = performance.now(); if (this.since && performance.now() - this.since > 1500) { const big = q > 1 && device.big; void loadPhotos(this.tex, big ? 1024 : 512, this.aniso, this.up); } if (photo.ready && photo.uPh.value < 1) photo.uPh.value = Math.min(1, photo.uPh.value + 0.03);
   }
+  /** Grafikkontext war weg: gezeichnete Oberflächen neu rechnen (nach dem Laden der Fotos freigegeben), Kacheln neu bauen */
+  async revive(x: number, z: number) { this.fgen = undefined; for (const t of this.tiles) { if (t.state === 3 || t.gen) this.drop(t); } if (!(this.tex.image.data as unknown as Uint8Array | null)?.length) { const n = buildTextures(this.aniso); (this.tex.image as any).data = n.image.data; this.tex.needsUpdate = true; } this.since = 0; await this.ready(x, z, 90); }
   constructor(aniso: number) {
     const mat = (this.mat = worldMaterial((this.tex = buildTextures((this.aniso = aniso))))), mm = (this.mark = mat.clone()); mm.onBeforeCompile = mat.onBeforeCompile; mm.defines = { ...mat.defines }; mm.polygonOffset = true; mm.polygonOffsetFactor = -2; mm.polygonOffsetUnits = -4;
     this.park = new PolyIndex(base.park.map((p) => p.map((r) => r.map((v) => v / 100)))); this.streets = base.streets.map((s: any[]) => ({ name: s[0], p: s.slice(1) }));
     this.kits = [treeKit(mat), carKit(mat), propKit(mat), bitKit(mat, mm), fenceKit(mat), gateKit(mat), plantKit(mat)]; this.fields = this.kits.flatMap((k) => k.fields); for (const f of this.fields) this.group.add(...f.meshes);
     this.grass = new Grass(this.col, this.park); this.group.add(this.sky, this.hills, this.grass.mesh, this.grass.flowers);
     const decks = buildDecks(base.decks, base.rails, this.col, mat); this.rails = decks.filter((o) => o.userData.deck);
-    this.group.add(...buildPonds(base.ponds, base.pondY, base.box, this.col, mat), this.spray.points, ...decks, ...buildLandmarks(base.lands as any, this.col, mat), this.far.group);
+    const lm = buildLandmarks(base.lands as any, this.col, mat); this.marks = lm.filter((o) => o.userData.near); this.group.add(...buildPonds(base.ponds, base.pondY, base.box, this.col, mat), this.spray.points, ...decks, ...lm, this.far.group);
     for (const [f, load] of Object.entries(files)) { const key = f.match(/([-\d]+_[-\d]+)\.json/)![1], [i, j] = key.split('_').map(Number); this.tiles.push({ key, i, j, load, state: 0, objs: [] }); }
   }
-  private *mesh(g: Geo, mat: THREE.Material, cast: boolean, to: THREE.Object3D[]) { if (!g.i.length) return; const o = new THREE.Mesh(yield* g.steps(), mat); o.castShadow = cast; o.receiveShadow = true; o.matrixAutoUpdate = false; to.push(o); }
+  private *mesh(g: Geo, mat: THREE.Material, cast: boolean, to: THREE.Object3D[]) { if (!g.i.length) return; const o = new THREE.Mesh(yield* g.steps(), mat); release(o.geometry); o.castShadow = cast; o.receiveShadow = true; o.matrixAutoUpdate = false; to.push(o); }
   /** Kachel an dieser Stelle fertig aufgebaut? */
   ringAt(x: number, z: number) { const i = Math.floor(x / base.tile), j = Math.floor(z / base.tile); return this.tiles.some((t) => t.i === i && t.j === j && t.state === 3); }
   private dist(t: Tile, x: number, z: number) { const s = base.tile, dx = Math.max(t.i * s - x, 0, x - (t.i + 1) * s), dz = Math.max(t.j * s - z, 0, z - (t.j + 1) * s); return Math.hypot(dx, dz); }
@@ -71,7 +74,7 @@ export class City {
   private fgen?: { t: Tile; g: Generator }; private fq = 2;
   private polish(until: number) { const f = this.fgen!; while (performance.now() < until) if (f.g.next().done) { f.t.fineAt = 2; f.t.src = undefined; this.fgen = undefined; return; } }
   private source(t: Tile) { t.fineAt = 1; return t.load().then((d) => { if (t.fineAt === 1 && t.state === 3) t.src = structuredClone(d.default); }, () => { t.fineAt = 0; }); }
-  private done(t: Tile) { t.state = 3; t.gen = undefined; { const f = (a: any[], re: RegExp) => a.filter((p) => re.test(p[0])).map((p) => [p[1] / 100, p[2] / 100, p[3]]), P = [...t.data.props, ...t.data.bits]; t.near = { tables: f(P, /^cafe/), stalls: f(P, /^stall/), cars: t.data.cars.map((c: number[]) => [c[0] / 100, c[1] / 100, c[2]]) }; } if (!this.keep) t.data = undefined; this.grass.refresh(); }
+  private done(t: Tile) { t.state = 3; t.gen = undefined; { const f = (a: any[], re: RegExp) => a.filter((p) => re.test(p[0])).map((p) => [p[1] / 100, p[2] / 100, p[3]]), P = [...t.data.props, ...t.data.bits]; t.near = { tables: f(P, /^cafe/), stalls: f(P, /^stall/), cars: t.data.cars.map((c: number[]) => [c[0] / 100, c[1] / 100, c[2]]), trees: t.data.trees }; } if (!this.keep) t.data = undefined; this.grass.refresh(); }
   private run(t: Tile, until: number) { this.col.owner = t.key; this.col.flat = true; try { this.work(t, until); } finally { this.col.flat = false; } }
   private work(t: Tile, until: number) { t.gen ??= this.build(t); while (performance.now() < until) { const r = t.gen.next(); if (r.done) { this.done(t); return; } if (r.value === 'bild' && until < Infinity) return; } }
   private fetch(t: Tile) { t.state = 1; this.wait++; return (t.job = t.load().then((d) => { t.data = structuredClone(d.default); t.state = 2; }, () => { t.state = 0; }).finally(() => { this.wait--; })); }
@@ -82,6 +85,7 @@ export class City {
     const near = NEAR[this.level], drop = near + SLACK;
     const until = performance.now() + ms; if (this.fq !== this.level) { if (!this.fq !== !this.level) for (const t of this.tiles) this.strip(t); this.fq = this.level; } let fine: Tile | undefined, fd = 1e9, gap = 1e9, next: Tile | undefined, nd = 1e9, job: Tile | undefined, jd = 1e9;
     for (const t of this.tiles) { const d = this.dist(t, x, z); if (t.fine) t.fine.visible = d < SHOW[this.level]; if (t.state === 3) { if (!t.fineAt && d < SHOW[this.level] + 55) void this.source(t); else if (t.fineAt && d > SHOW[this.level] + 115) this.strip(t); if (t.src && t.fineAt === 1 && this.fgen?.t !== t && d < fd) { fd = d; fine = t; } } if (t.foot) t.foot.visible = d < FADE.value; if (t.state !== 3) gap = Math.min(gap, d); if (t.state === 0 && d < near && d < nd) { nd = d; next = t; } if (t.state === 2 && (t.gen ? -1 : d) < jd) { jd = t.gen ? -1 : d; job = t; } if (t.state === 3 && d > drop && !this.keep) this.drop(t); }
+    for (const o of this.marks) { const q = o.userData.near; o.visible = Math.hypot(q.x - x, q.z - z) < q.r + [35, 70, 100, 130][this.level]; }
     for (const o of this.rails) { const d = o.userData.deck, e = Math.max(0, Math.min(d.len, (x - d.d.a[0]) * d.dx + (z - d.d.a[1]) * d.dz)), p = d.pos(e, 0); o.visible = Math.hypot(p[0] - x, p[1] - z) < 160; }
     this.far.hide(x, z, gap); if (next && this.wait < 3) this.fetch(next); if (this.fgen) this.polish(until); else if (job && !(fine && fd < SHOW[this.level] && jd > fd)) this.run(job, until); else if (fine) { this.fgen = { t: fine, g: this.detail(fine) }; this.polish(until); }
   }

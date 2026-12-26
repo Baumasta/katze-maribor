@@ -63,11 +63,14 @@ export class Geo {
   build() { const it = this.steps(); for (;;) { const r = it.next(); if (r.done) return r.value; } }
   /** Netz in kleinen Schritten bauen (Kacheln entstehen während des Spiels) */
   *steps(): Generator<undefined, THREE.BufferGeometry> {
-    const g = new THREE.BufferGeometry(), F = function* (a: number[]) { const f = new Float32Array(a.length); for (let i = 0; i < a.length; ) { const e = Math.min(a.length, i + 60000); for (; i < e; i++) f[i] = a[i]; yield undefined; } return f; }, n = new Int8Array(this.n.length), N = this.n, P = this.p;
-    g.setAttribute('position', new THREE.BufferAttribute(yield* F(P), 3)); for (let i = 0; i < n.length; i++) n[i] = Math.round(N[i] * 127); yield; g.setAttribute('normal', new THREE.BufferAttribute(n, 3, true)); g.setAttribute('uvl', new THREE.BufferAttribute(yield* F(this.u), 3)); g.setAttribute('color', new THREE.BufferAttribute(yield* F(this.c), 3));
+    const g = new THREE.BufferGeometry(), F = function* (a: number[]) { const f = new Float32Array(a.length); for (let i = 0; i < a.length; ) { const e = Math.min(a.length, i + 60000); for (; i < e; i++) f[i] = a[i]; yield undefined; } return f; }, N = this.n, P = this.p, n = new Int8Array((N.length / 3) * 4);
+    g.setAttribute('position', new THREE.BufferAttribute(yield* F(P), 3)); for (let i = 0, k = 0; i < N.length; i++) { n[k++] = Math.round(N[i] * 127); if (i % 3 === 2) k++; } yield; g.setAttribute('normal', new THREE.BufferAttribute(n, 4, true)); g.setAttribute('uvl', new THREE.BufferAttribute(yield* F(this.u), 3)); g.setAttribute('color', new THREE.BufferAttribute(yield* F(this.c), 3));
     const I = this.i, ix = P.length / 3 > 65535 ? new Uint32Array(I.length) : new Uint16Array(I.length); for (let i = 0; i < I.length; i++) ix[i] = I[i]; g.setIndex(new THREE.BufferAttribute(ix, 1)); yield; g.computeBoundingBox(); const b = g.boundingBox!; g.boundingSphere = b.isEmpty() ? new THREE.Sphere() : b.getBoundingSphere(new THREE.Sphere()); return g;
   }
 }
+const KEEP = location.search.includes('debug') && !location.search.includes('frei');
+/** Netz nach dem Hochladen aus dem Arbeitsspeicher nehmen (die Grafikkarte hat es); nach Verlust des Grafikkontexts baut die Stadt neu. Tests brauchen die Daten: ?debug behält sie, &frei nicht */
+export const release = (g: THREE.BufferGeometry) => { if (KEEP) return; if (!g.boundingSphere) g.computeBoundingSphere(); for (const a of [...Object.values(g.attributes), g.index]) if (a && (a as THREE.BufferAttribute).isBufferAttribute) (a as THREE.BufferAttribute).onUpload(function (this: any) { this.array = new this.array.constructor(0); }); };
 /** Mehrere Geo-Eimer nach Kacheln, damit außerhalb des Bildes nichts gezeichnet wird */
 export class Tiles {
   m = new Map<string, Geo>();

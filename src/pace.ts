@@ -4,7 +4,7 @@
 export const SLOW = 1000 / 55, MAX = 3;
 export class Pace {
   /** Auflösung im Verhältnis zum Höchstwert der Stufe */ k = 1; private ms: number[] = []; private sum = 0; private skip = 1; private slow = 0; private calm = 0; private since = 0; private wait = [0, 30, 30, 40].map((s) => s * 1000); private kwait = 8000; private kup = false; private rise = false; private last = 0; private dud = 0; private from = -1; private rest = 0; private first = 0; private pause = 120000;
-  q: number; auto: boolean; constructor(q = 2, auto = true) { this.q = q; this.auto = auto; }
+  /** Obergrenze nach Gerät (device.ts) */ max = MAX; q: number; auto: boolean; constructor(q = 2, auto = true) { this.q = q; this.auto = auto; }
   /** Stufe von außen gewählt oder gewechselt */
   set(q: number) { this.q = q; this.k = 1; this.clear(); }
   private clear() { this.ms.length = this.sum = 0; this.skip = 1; this.slow = this.calm = this.since = 0; this.kup = false; }
@@ -22,7 +22,7 @@ export class Pace {
       return false; }
     this.slow = 0; this.last = this.dud = 0; this.calm += len; const air = f < 12.5 ? 0.4 : 1;
     if (this.k < 0.995) { if (this.calm < this.kwait * air) return false; this.calm = 0; this.kup = true; this.k = Math.min(1, this.k * 1.06); this.skip = 1; return true; }
-    if (this.auto && this.q < MAX && this.calm > this.wait[this.q + 1] * air) { this.q++; this.k = 1; this.clear(); this.skip = 4; /* Umbau der Stadt abwarten */ this.rise = true; return true; }
+    if (this.auto && this.q < this.max && this.calm > this.wait[this.q + 1] * air) { this.q++; this.k = 1; this.clear(); this.skip = 4; /* Umbau der Stadt abwarten */ this.rise = true; return true; }
     return false;
   }
 }

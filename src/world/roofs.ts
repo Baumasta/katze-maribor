@@ -1,0 +1,57 @@
+import { Geo, L, RGB, rgb, V3, WHITE } from './geo';
+import { hash2 } from '../util';
+import type { Collision } from '../collision';
+/** Dachlandschaft: Firstziegel, Rauchfänge, Dachgauben, Dachflächenfenster, Antennen. Lage und Zahl je Haus zufällig (aus der Hauskennung), nicht nach Aufmaß. */
+/** Ringe des Dachlaufs (mini.ts): hier bleibt das Dach frei */
+export const RINGS = [[-500, 694], [-500, 701], [-507, 694], [-514, 701], [-521, 701], [-521, 694], [-528, 687], [-535, 687], [-542, 694], [-549, 701], [-556, 694], [-563, 701], [-563, 708], [-556, 708], [-549, 715], [-556, 722], [-563, 722]];
+export const keepOff: number[][] = [...RINGS];
+const busy = (x: number, z: number, r: number) => { for (const [a, b] of keepOff) if (Math.abs(a - x) < 14 && Math.hypot(a - x, b - z) < r) return true; for (let i = 1; i < RINGS.length; i++) { const [ax, az] = RINGS[i - 1], [bx, bz] = RINGS[i], q = (bx - ax) ** 2 + (bz - az) ** 2, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / q)); if (Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < r - 0.4) return true; } return false; };
+const mul = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
+const ZINC = rgb('#8f9290'), IRON = rgb('#5d6164'), POT = rgb('#b0694a');
+/** Dachfläche: Traufe A -> B, Länge l, Tiefe run, Höhe rise; dx/dz zeigt dachaufwärts; loc = Umriss als (entlang, aufwärts) */
+export interface Slope { A: V3; ux: number; uz: number; dx: number; dz: number; l: number; run: number; rise: number; loc: number[][]; pts: V3[] }
+const within = (s: Slope, u: number, v: number) => { let c = false; const p = s.loc; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > v !== p[j][1] > v && u < ((p[j][0] - p[i][0]) * (v - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
+/** Rauchfang aus Ziegel oder Putz mit Abdeckplatte und Tonrohren */
+export function stack(g: Geo, D: Geo, col: Collision, x: number, y: number, z: number, a: number, w: number, d: number, h: number, seed: number) {
+  const brick = seed < 0.6; g.box([x, y, z], a, -w, w, 0, h, -d, d, brick ? L.brick : L.plaster, brick ? rgb('#b98a74') : rgb('#cfc4ae'), 1.4); g.box([x, y + h - 0.32, z], a, -w - 0.05, w + 0.05, 0, 0.1, -d - 0.05, d + 0.05, brick ? L.brick : L.plaster, brick ? rgb('#a5745e') : rgb('#bfb49e'), 1.4, false); g.box([x, y + h, z], a, -w - 0.09, w + 0.09, 0, 0.09, -d - 0.09, d + 0.09, L.concrete, rgb('#a6a29a'), 1, false);
+  const c = Math.cos(a), s = Math.sin(a), n = Math.max(1, Math.round(d / 0.24)); for (let i = 0; i < n; i++) { const o = ((i + 0.5) / n - 0.5) * 2 * (d - 0.02); g.tube([x + s * o, y + h + 0.05, z + c * o], [x + s * o, y + h + 0.38, z + c * o], 0.11, 0.09, 6, L.plain, POT); D.tube([x + s * o, y + h + 0.36, z + c * o], [x + s * o, y + h + 0.37, z + c * o], 0.09, 0.09, 6, L.plain, rgb('#1c1614'), true); }
+  D.box([x, y, z], a, -w - 0.06, w + 0.06, -0.1, 0.16, -d - 0.06, d + 0.06, L.plain, ZINC, 1); col.box(x, z, w, d, a, y - 0.6, y + h + 0.09);
+}
+/** Fernsehantenne; Querstäbe nur aus der Nähe */
+function aerial(g: Geo, D: Geo, x: number, y: number, z: number, a: number, h: number, dish: boolean) {
+  const c = Math.cos(a), s = Math.sin(a); g.tube([x, y, z], [x, y + h, z], 0.026, 0.02, 4, L.plain, IRON); if (dish) { const o: V3 = [x + s * 0.12, y + h * 0.55, z + c * 0.12]; g.tube(o, [o[0] + s * 0.13, o[1] + 0.05, o[2] + c * 0.13], 0.06, 0.38, 9, L.plain, rgb('#c9ccca')); D.tube([o[0] + s * 0.13, o[1] - 0.25, o[2] + c * 0.13], [o[0] + s * 0.42, o[1] + 0.02, o[2] + c * 0.42], 0.012, 0.012, 3, L.plain, IRON); }
+  for (const [t, len, n] of [[0.97, 0.72, 7], [0.76, 0.5, 4]]) { const Y = y + h * t; g.tube([x - s * len * 0.3, Y, z - c * len * 0.3], [x + s * len, Y, z + c * len], 0.014, 0.014, 3, L.plain, IRON); for (let i = 0; i < n; i++) { const q = -0.26 * len + (1.24 * len * i) / (n - 1), e = 0.34 - i * 0.026; D.tube([x + s * q - c * e, Y, z + c * q + s * e], [x + s * q + c * e, Y, z + c * q - s * e], 0.008, 0.008, 3, L.plain, IRON); } }
+}
+/** Alles auf dem Steildach eines Hauses */
+export function dressRoof(g: Geo, D: Geo, col: Collision, S: Slope[], H: number, rc: RGB, tile: number, seed: number, hist: boolean, special: boolean) {
+  const at = (s: Slope, u: number, v: number, up = 0): V3 => [s.A[0] + s.ux * u + s.dx * v, H + (s.rise * v) / s.run + up, s.A[2] + s.uz * u + s.dz * v], key = (p: V3) => `${Math.round(p[0] * 20)},${Math.round(p[2] * 20)}`, seen = new Set<string>();
+  for (const s of S) for (let i = 0; i < s.pts.length; i++) { // First und Grate; Kehlen bekommen ein Blech
+    const a = s.pts[i], b = s.pts[(i + 1) % s.pts.length]; if (a[1] - H < 0.02 && b[1] - H < 0.02) continue; const l = Math.hypot(a[0] - b[0], a[2] - b[2]), k = [key(a), key(b)].sort().join('|'); if (l < 0.6 || seen.has(k)) continue; seen.add(k);
+    let ex = -(b[2] - a[2]) / l, ez = (b[0] - a[0]) / l, mx = 0, mz = 0; for (const p of s.pts) { mx += p[0] / s.pts.length; mz += p[2] / s.pts.length; } if ((mx - a[0]) * ex + (mz - a[2]) * ez < 0) (ex = -ex), (ez = -ez); const convex = ex * s.dx + ez * s.dz < 0.02, c = mul(rc, 0.86);
+    if (convex) { const W = 0.13, up = 0.1, Q = (p: V3, o: number, y: number): V3 => [p[0] + ex * o, p[1] + y, p[2] + ez * o], sl = s.rise / s.run, dr = Math.min(0.1, sl * W); g.quad(Q(a, W, -dr + 0.03), Q(b, W, -dr + 0.03), Q(b, 0, up), Q(a, 0, up), tile, c, [0, 0, l / 2.4, 0.1]); g.quad(Q(b, W, -dr + 0.03), Q(a, W, -dr + 0.03), Q(a, 0, up), Q(b, 0, up), tile, c, [0, 0, l / 2.4, 0.1]); g.quad(Q(b, -W, -dr + 0.03), Q(a, -W, -dr + 0.03), Q(a, 0, up), Q(b, 0, up), tile, c, [0, 0, l / 2.4, 0.1]); g.quad(Q(a, -W, -dr + 0.03), Q(b, -W, -dr + 0.03), Q(b, 0, up), Q(a, 0, up), tile, c, [0, 0, l / 2.4, 0.1]); }
+  }
+  if (special) return; const h = (i: number) => hash2(seed * 913 + i, 7.7), win = h(1) < (hist ? 0.5 : 0.2), sky = !win && h(2) < 0.6; let masts = 0;
+  S.forEach((s, n) => {
+    if (s.l < 5 || s.run < 2.6 || s.rise < 1.4) return; const sl = s.rise / s.run, a = Math.atan2(-s.dx, -s.dz); // a: Blick zur Traufe
+    if (win && s.run > 3.4 && sl > 0.45) { // Gauben
+      const m = Math.min(5, Math.floor(s.l / 4.6)), W = 0.62, T = 1.25, d0 = s.run * 0.24, d1 = d0 + T / sl; for (let i = 0; i < m; i++) { const u = ((i + 0.5) * s.l) / m; if (![-1, 1].every((e) => within(s, u + e * 1.1, d0 - 0.3) && within(s, u + e * 1.1, Math.min(d1 + 0.6, s.run * 0.98)))) continue; const o = at(s, u, d0); if (busy(o[0], o[2], 2.4)) continue;
+        const y = o[1], q = (e: number, Y: number, v: number): V3 => [o[0] + s.ux * e + s.dx * v, y + Y, o[2] + s.uz * e + s.dz * v], f = (a0: V3, b0: V3, c0: V3, e0: V3, l: number, c: RGB, uv: [number, number, number, number] = [0, 0, 0.6, 0.6]) => g.quad(a0, b0, c0, e0, l, c, uv), flip = s.uz * -s.dx + s.ux * s.dz > 0 ? 1 : -1, w = W * flip, WC = hist ? rgb('#e3d8c0') : rgb('#cfcabd'), up = 0.5, over = 0.14;
+        f(q(w, -0.1, 0), q(-w, -0.1, 0), q(-w, T, 0), q(w, T, 0), L.plaster, WC); f(q(w, T, 0), q(-w, T, 0), q(0, T + up, 0), q(0, T + up, 0), L.plaster, WC); // Stirn und Giebel
+        for (const e of [w, -w]) { const p0 = q(e, 0, 0), p1 = q(e, T, 0), p2 = q(e, T, T / sl); if (e === w) f(p2, p0, p1, p1, L.plain, mul(ZINC, 0.8)); else f(p0, p2, p2, p1, L.plain, mul(ZINC, 0.8)); const back = (T + up) / sl, Y0 = T - 0.06, E = e * 1.24; if (e === w) f(q(E, Y0, T / sl + 0.1), q(E, Y0, -over), q(0, T + up + 0.05, -over), q(0, T + up + 0.05, back), tile, mul(rc, 0.95), [0, 0, 0.7, 0.35]); else f(q(E, Y0, -over), q(E, Y0, T / sl + 0.1), q(0, T + up + 0.05, back), q(0, T + up + 0.05, -over), tile, mul(rc, 0.95), [0, 0, 0.7, 0.35]); }
+        const id = 1 + Math.floor(h(20 + n * 7 + i) * 50); f(q(w * 0.66, 0.16, -0.02), q(-w * 0.66, 0.16, -0.02), q(-w * 0.66, T - 0.1, -0.02), q(w * 0.66, T - 0.1, -0.02), L.glass, WHITE, [id + 0.1, 3.1, id + 0.9, 3.9]); const F = rgb('#efe9dc'), bar = (e0: number, e1: number, y0: number, y1: number) => f(q(w * e0, y0, -0.045), q(w * e1, y0, -0.045), q(w * e1, y1, -0.045), q(w * e0, y1, -0.045), L.plain, F); bar(0.76, 0.62, 0.1, T - 0.04); bar(-0.62, -0.76, 0.1, T - 0.04); bar(0.05, -0.05, 0.1, T - 0.04); bar(0.76, -0.76, 0.06, 0.18); bar(0.76, -0.76, T - 0.12, T - 0.02);
+        const c = q(0, 0, (T / sl) * 0.5); col.box(c[0], c[2], W, (T / sl) * 0.5, a, y - 0.4, y + T + 0.15); }
+    } else if (sky) { const m = Math.min(4, Math.floor(s.l / 4)); for (let i = 0; i < m; i++) { if (h(40 + n * 5 + i) < 0.35) continue; const u = ((i + 0.5) * s.l) / m, v = s.run * 0.45, dv = 0.52, w = 0.38; if (![-1, 1].every((e) => within(s, u + e * 0.6, v - 0.7) && within(s, u + e * 0.6, v + 0.8))) continue; const flip = s.uz * -s.dx + s.ux * s.dz > 0 ? 1 : -1, q = (e: number, t: number, up: number) => at(s, u + e * flip, v + t, up), id = 1 + Math.floor(h(60 + i) * 50); g.quad(q(w + 0.09, -dv - 0.09, 0.07), q(-w - 0.09, -dv - 0.09, 0.07), q(-w - 0.09, dv + 0.09, 0.07), q(w + 0.09, dv + 0.09, 0.07), L.plain, rgb('#5b4a40')); g.quad(q(w, -dv, 0.09), q(-w, -dv, 0.09), q(-w, dv, 0.09), q(w, dv, 0.09), L.glass, WHITE, [id + 0.1, 0.1, id + 0.9, 0.9]); } }
+    if (s.l > 11) { const m = 1 + (s.l > 20 ? 1 : 0); for (let i = 0; i < m; i++) { if (h(80 + n * 3 + i) < 0.4) continue; const u = s.l * (m > 1 ? 0.3 + i * 0.4 : 0.35 + h(90 + n) * 0.3), v = s.run * 0.8, o = at(s, u, v); if (!within(s, u, v) || busy(o[0], o[2], 1.9)) continue; stack(g, D, col, o[0], o[1] - 0.3, o[2], a + Math.PI / 2, 0.27, 0.34 + 0.2 * h(95 + n), s.rise * 0.2 + 1.35, h(4)); } }
+    if (masts < 2 && s.l > 7 && h(70 + n) < 0.4) { const u = s.l * (0.25 + 0.5 * h(75 + n)), v = s.run * 0.9, o = at(s, u, v, -0.1); if (within(s, u, v) && !busy(o[0], o[2], 1.2)) { masts++; aerial(g, D, o[0], o[1], o[2], 2.2 + h(5) * 0.6, 1.9 + h(6) * 0.9, h(8) > 0.55); } }
+  });
+}
+/** Flachdach: Lüfter, Ausstieg, Antenne */
+export function dressFlat(g: Geo, D: Geo, col: Collision, r: number[], H: number, seed: number, tall: boolean) {
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < r.length; i += 2) { x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); z0 = Math.min(z0, r[i + 1]); z1 = Math.max(z1, r[i + 1]); } if ((x1 - x0) * (z1 - z0) < 90) return;
+  const inside = (x: number, z: number) => { let c = false; for (let i = 0, n = r.length; i < n; i += 2) { const j = (i + 2) % n; if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; } return c; }, a = Math.atan2(r[2] - r[0], r[3] - r[1]), h = (i: number) => hash2(seed * 717 + i, 3.1);
+  for (let i = 0, k = 0; i < 14 && k < 5; i++) { const x = x0 + (x1 - x0) * h(i * 2), z = z0 + (z1 - z0) * h(i * 2 + 1), R = k ? 1 : 2.4; if (![[R, 0], [-R, 0], [0, R], [0, -R]].every(([u, v]) => inside(x + u, z + v)) || busy(x, z, 2.5)) continue;
+    if (!k && tall) { g.box([x, H, z], a, -1.5, 1.5, 0, 2.3, -1.2, 1.2, L.concrete, rgb('#b9b7b0'), 2); g.box([x, H + 2.3, z], a, -1.62, 1.62, 0, 0.12, -1.32, 1.32, L.concrete, rgb('#94928c'), 2, false); col.box(x, z, 1.5, 1.2, a, H - 0.2, H + 2.42); aerial(g, D, x + 0.6, H + 2.4, z, 2.4, 2.4, h(50) > 0.5); }
+    else if (h(30 + i) < 0.5) { g.tube([x, H, z], [x, H + 0.75, z], 0.16, 0.16, 7, L.plain, ZINC); g.tube([x, H + 0.78, z], [x, H + 0.95, z], 0.27, 0.05, 7, L.plain, mul(ZINC, 0.9)); col.box(x, z, 0.16, 0.16, 0, H - 0.1, H + 0.9); }
+    else { g.box([x, H, z], a, -0.55, 0.55, 0, 0.7, -0.4, 0.4, L.plain, rgb('#a9adad'), 1); D.box([x, H + 0.12, z], a, -0.56, 0.56, 0, 0.42, -0.3, 0.3, L.plain, rgb('#6f7476'), 1); col.box(x, z, 0.55, 0.4, a, H - 0.1, H + 0.7); }
+    k++; }
+}
