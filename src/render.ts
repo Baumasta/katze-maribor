@@ -5,7 +5,7 @@ import { City } from './world/city';
 import { SHADE } from './world/field';
 /** Niedrig, Mittel, Hoch, Sehr hoch */
 export type Quality = 0 | 1 | 2 | 3;
-const DPR = [1, 1.35, 1.75, 2.25];
+const DPR = [0.95, 1.3, 1.64, 2.15];
 /** Renderer, Licht, Schatten und automatische Qualitätsanpassung */
 export class View {
   r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(60, 1, 0.03, 2600); sun = new THREE.DirectionalLight('#ffedd0', 3.0); q: Quality = 2; auto = true; hemi = new THREE.HemisphereLight('#ebeae6', '#b8ab92', 2.35);
@@ -43,7 +43,7 @@ export class View {
   render(city: City, fx: number, fz: number, fy = 0, inside = false) {
     const c = this.cam; c.updateMatrixWorld(); this.frustum.setFromProjectionMatrix(this.pm.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
     if (!inside) for (const f of city.fields) f.update(this.frustum, c.position, [0.5, 0.75, 1, 1.25][this.q]);
-    city.grass.density = [0.45, 0.75, 1, 1][this.q];
+    city.grass.density = [0.45, 0.75, 1, 1][this.q]; city.grass.near = this.q > 2 ? 4.4 : 3.3;
     // Schattenkamera auf Texel einrasten, damit Kanten nicht flimmern
     const e = this.sun.shadow.camera.right, tx = (2 * e) / this.sun.shadow.mapSize.x, R = new THREE.Vector3(0, 1, 0).cross(SUN).normalize(), U = new THREE.Vector3().crossVectors(SUN, R), v = new THREE.Vector3(fx, fy, fz), a = Math.round(v.dot(R) / tx) * tx, b = Math.round(v.dot(U) / tx) * tx, d = v.dot(SUN);
     if (!this.still && (++this.odd & 1 || this.sp.distanceToSquared(v) > 0.4)) { this.r.shadowMap.needsUpdate = true; this.sp.copy(v); }

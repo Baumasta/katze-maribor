@@ -74,12 +74,13 @@
 
 ## Regeln
 - Keine Google-Daten/-Bilder, kein CDN, keine API-Schlüssel. „© OpenStreetMap-Mitwirkende“ und „Höhendaten: Copernicus DEM (ESA)“ bleiben sichtbar im Menü.
-- Neue Stadtteile immer über das gemeinsame Weltmaterial und `Tiles`/`Field`, damit die Zahl der Draw Calls klein bleibt (derzeit max. ca. 274 / 1,2 Mio. Dreiecke auf „Hoch“, 284 / 1,3 Mio. auf „Sehr hoch“, 241 / 0,86 Mio. auf „Mittel“, 189 / 0,68 Mio. auf „Niedrig“; Menschen, Katzen und Verkehr schwanken um bis zu 10 %).
+- Neue Stadtteile immer über das gemeinsame Weltmaterial und `Tiles`/`Field`, damit die Zahl der Draw Calls klein bleibt (nach Etappe 11 max. ca. 279 / 1,64 Mio. Dreiecke auf „Sehr hoch“, 271 / 1,33 Mio. auf „Hoch“, 245 / 1,10 Mio. auf „Mittel“, 183 / 0,64 Mio. auf „Niedrig“; vor Etappe 11: 284 / 1,31, 274 / 1,2, 241 / 0,86, 189 / 0,68; Menschen, Katzen und Verkehr schwanken um bis zu 10 %).
 - Gangwerte hängen zusammen: Schrittlänge = 0,27 + 0,25·v; duty in `rig.ts` begrenzt den Bodenweg. Nach Änderungen Pfotenrutschen messen (Gehen/Trab max. ca. 2 mm je Bild).
 
 ## Offene Punkte
 - Pixel 10 Pro nach Etappe 7: Sehr hoch 40 fps, Hoch 60–90 fps. Etappe 8 dort noch nicht gemessen (im Container nur Software-Rendering).
 - Etappe 10 (App, Stadtkatzen, Winter, Adventmarkt, Geschichte) am Pixel noch nicht gemessen; Adventmarkt, Katzen und Geschichte sind frei erfunden. `pruef-spiele.js teil=versteck` scheitert selten, weil die Testkatze geradeaus läuft und an Hecken hängen bleibt.
+- Etappe 11 (Grafik) ist fertig, am Pixel noch nicht gemessen. Bildzeit alt/neu (Software): Niedrig und Hoch gleich; dafür `DPR` in `render.ts` 5–6 % kleiner und dichte Halme (`Grass.near`) auf Hoch nur 3,3 m. `pruef-hoehen.js` meldet „Feld 66“ = Weinlaub am Spalier, kein Fehler.
 - Menschen im Hindernis: `free` in `people.ts` setzt sie ungesehen auf ihren Gehweg zurück, sichtbare gehen hinaus.
 - Bus: `swing` in `traffic.ts` lässt ihn an engen Ecken ausholen (`pruef-bus.js`: 1 Berührpunkt, nur Startwert); ein Transporter streift selten 288/172. Ampeln folgen festen Phasen, Geschäfte haben erfundene Fronten und neutrale Schilder.
 - Hangkanten und Brückenköpfe (`EDGE`, `TOP_S`, `HEAD`), Brückenbauart und -farben, Fenster, Portale, Turmhelme und Farben der Wahrzeichen sind geschätzt; Marktstände und Boote erfunden.
