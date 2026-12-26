@@ -2,7 +2,7 @@
 
 Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am Spiel selbst ist nichts geändert, dieser Bericht ist die einzige neue Datei. Alle acht Bereiche sind fertig geprüft.
 
-**So wurde geprüft:** im Browser Chromium mit nachgebildeter Grafikkarte (Software-Rendering), dazu alle vorhandenen Prüfskripte und eigene Tests mit echten Klicks. Ein echtes Handy stand nicht zur Verfügung. Jeder Punkt mit der Art „Fehler“ ist selbst nachgestellt. Vermutungen stehen getrennt weiter unten.
+**So wurde geprüft:** im Browser Chromium mit nachgebildeter Grafikkarte (Software-Rendering), dazu alle Prüfskripte des Projekts und eigene Tests mit echten Klicks und Berührungen. Nur die reinen Bilderskripte sind durch eigene Bilder ersetzt. Ein echtes Handy stand nicht zur Verfügung. Jeder Punkt mit der Art „Fehler“ ist selbst nachgestellt. Vermutungen stehen getrennt weiter unten.
 
 **Zahlen aus Software-Rendering** taugen zum Vergleichen, nicht als Bildrate eines Handys.
 
@@ -24,51 +24,52 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 | 10 | Sehr langsame Geräte: Automatik schaltet nie herunter | Tempo | Fehler | klein | ja |
 | 11 | Zurück-Taste verlässt sofort das ganze Spiel | Bedienung | Verbesserung | klein bis mittel | ja |
 | 12 | Erstes Betreten von Nr. 24 und Kaffeehaus: 43 neue Shader hinter schwarzem Bild | Tempo | Verbesserung | klein bis mittel | ja |
-| 13 | Auf „Niedrig“ haben geparkte Autos hinten ein Loch | Bild | Fehler | klein | ja |
-| 14 | Kurze Meldungen überschreiben einander | Spielfehler | Fehler | klein | ja |
+| 13 | Zwei offene Fenster: Das ältere löscht den neueren Spielstand | Spielfehler | Fehler | klein | ja |
+| 14 | Auf „Niedrig“ haben geparkte Autos hinten ein Loch | Bild | Fehler | klein | ja |
 | 15 | Auf den Drau-Brücken glaubt das Spiel an sechs Stellen, unter den Pfoten sei Wasser | Spielfehler | Fehler | klein | ja |
-| 16 | Hügel hinter der Drau leuchten nachts mit hellen Flecken | Bild | Fehler | klein | ja |
-| 17 | Winter wirkt nicht wie Winter: grünes Schilf, grüner Teich, cremeweißes Laub, Schmetterlinge | Bild | Verbesserung | klein bis mittel | ja (Farbtöne kurz zeigen) |
-| 18 | Hochformat auf kleineren Handys: grüne Taste verdeckt die Katze | Bedienung | Verbesserung | klein | ja |
-| 19 | Blattbüschel schweben frei neben den Bäumen | Bild | Fehler | klein | ja |
-| 20 | Weiße Schrift auf den Tasten bei Schnee und Sonne schwach lesbar | Bedienung | Verbesserung | klein | nein |
-| 21 | Geht im laufenden Spiel etwas schief, bleibt es stumm | Code | Fehler | klein | ja |
-| 22 | Am iPhone kann der Spielstand nach sieben Tagen Pause weg sein | Code | Verbesserung | klein | ja |
-| 23 | Es regnet unter Dächern und Brücken | Bild | Fehler | klein | ja |
-| 24 | Vor dem Veröffentlichen prüft nichts, ob das Spiel startet | Code | Verbesserung | mittel | ja |
-| 25 | Infotafel Gerichtsturm: Der heutige Turm ist nicht der von 1310 | Texte | Fehler | klein | ja |
-| 26 | Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist | Bild | Verbesserung | klein | ja |
-| 27 | Start auf schwachen Handys: lange Rechenzeit ohne sichtbaren Fortschritt | Tempo | Verbesserung | mittel | ja |
-| 28 | „Hinausschauen“ passt nicht auf die Taste | Bedienung | Fehler | klein | ja |
-| 29 | Höhendaten: Der vorgeschriebene Hinweis fehlt | Recht | Fehler | klein | ja |
-| 30 | Spiegelung in der Drau mit harten senkrechten Kanten | Bild | Verbesserung | klein | ja |
-| 31 | Lizenztext von three.js fehlt im fertigen Spiel | Recht | Fehler | klein | ja |
-| 32 | 14 Prüfskripte übersehen etwas oder melden Falsches | Code | Verbesserung | mittel | ja |
-| 33 | Wettlauf mit Stadtkatzen ist selten zu gewinnen | Spielfehler | Geschmackssache | klein | nein |
-| 34 | Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante | Bild | Verbesserung | mittel | ja |
-| 35 | Tafeln und Schluss der Geschichten schließen mit „Los geht’s“ | Texte | Verbesserung | klein | ja |
-| 36 | Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar | Bild | Verbesserung | klein bis mittel | ja |
-| 37 | Einführung: „Weiter = schneller“ steht direkt über dem Knopf „Weiter“ | Texte | Verbesserung | klein | ja |
-| 38 | Keine Obergrenze bei 60 Bildern je Sekunde | Tempo | Geschmackssache | klein | nein |
-| 39 | Kirchenglocken läuten ein Drittel des Tages, nachts fast ohne Pause | Ton | Geschmackssache | klein | nein |
-| 40 | Kleine Unstimmigkeiten bei Figuren und Aussicht | Bild | Verbesserung | klein | ja |
-| 41 | Beim Verlassen eines Gebäudes schlägt die Kirche zur falschen Zeit | Ton | Fehler | klein | ja |
-| 42 | „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen | Bild | Verbesserung | klein | ja |
-| 43 | Schrift im Trickrad sehr klein | Bedienung | Verbesserung | klein | ja |
-| 44 | „1 Mäuse“ nach der Mäusejagd | Texte | Fehler | klein | ja |
-| 45 | GitHub warnt vor veralteten Bausteinen beim Veröffentlichen | Code | Verbesserung | klein | ja |
-| 46 | Die Alte Rebe heißt im deutschen Spiel zweimal verschieden | Texte | Verbesserung | klein | ja |
-| 47 | iPhone mit Stummschalter: kein Ton und kein Hinweis | Ton | Geschmackssache | klein | nein |
-| 48 | App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen | Tempo | Verbesserung | klein | ja |
-| 49 | Kein Hinweis, wo es die bearbeiteten Kartendaten gibt | Recht | Verbesserung | klein | nein |
-| 50 | „Neue Version … gilt ab dem nächsten Start“ erscheint, obwohl sie schon läuft | Code | Fehler | klein | ja |
-| 51 | Zusätzlicher Schutz: Inhaltsregel für die Seite | Recht | Verbesserung | klein | ja |
-| 52 | Kleine Reste im Code | Code | Verbesserung | klein | ja |
-| 53 | CLAUDE.md ist zur Hälfte Baugeschichte | Code | Geschmackssache | klein | nein |
-| 54 | Datenschutz: Zweck und Link zu GitHub ergänzen | Recht | Geschmackssache | klein | nein |
-| 55 | Autos sind nur so laut wie die eigenen Pfoten | Ton | Geschmackssache | klein | nein |
-| 56 | Englisch: „A tit sits at the blue bird box“ | Texte | Geschmackssache | klein | nein |
-| 57 | Öffentliches Projekt ohne Lizenzdatei | Recht | Geschmackssache | klein | nein |
+| 16 | Kurze Meldungen überschreiben einander | Spielfehler | Fehler | klein | ja |
+| 17 | Hügel hinter der Drau leuchten nachts mit hellen Flecken | Bild | Fehler | klein | ja |
+| 18 | Winter wirkt nicht wie Winter: grünes Schilf, grüner Teich, cremeweißes Laub, Schmetterlinge | Bild | Verbesserung | klein bis mittel | ja (Farbtöne kurz zeigen) |
+| 19 | Hochformat auf kleineren Handys: grüne Taste verdeckt die Katze | Bedienung | Verbesserung | klein | ja |
+| 20 | Blattbüschel schweben frei neben den Bäumen | Bild | Fehler | klein | ja |
+| 21 | Weiße Schrift auf den Tasten bei Schnee und Sonne schwach lesbar | Bedienung | Verbesserung | klein | nein |
+| 22 | Geht im laufenden Spiel etwas schief, bleibt es stumm | Code | Fehler | klein | ja |
+| 23 | Am iPhone kann der Spielstand nach sieben Tagen Pause weg sein | Code | Verbesserung | klein | ja |
+| 24 | Es regnet unter Dächern und Brücken | Bild | Fehler | klein | ja |
+| 25 | Vor dem Veröffentlichen prüft nichts, ob das Spiel startet | Code | Verbesserung | mittel | ja |
+| 26 | Infotafel Gerichtsturm: Der heutige Turm ist nicht der von 1310 | Texte | Fehler | klein | ja |
+| 27 | Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist | Bild | Verbesserung | klein | ja |
+| 28 | Start auf schwachen Handys: lange Rechenzeit ohne sichtbaren Fortschritt | Tempo | Verbesserung | mittel | ja |
+| 29 | „Hinausschauen“ passt nicht auf die Taste | Bedienung | Fehler | klein | ja |
+| 30 | Höhendaten: Der vorgeschriebene Hinweis fehlt | Recht | Fehler | klein | ja |
+| 31 | Spiegelung in der Drau mit harten senkrechten Kanten | Bild | Verbesserung | klein | ja |
+| 32 | Lizenztext von three.js fehlt im fertigen Spiel | Recht | Fehler | klein | ja |
+| 33 | 18 Prüfskripte übersehen etwas oder melden Falsches | Code | Verbesserung | mittel | ja |
+| 34 | Wettlauf mit Stadtkatzen ist selten zu gewinnen | Spielfehler | Geschmackssache | klein | nein |
+| 35 | Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante | Bild | Verbesserung | mittel | ja |
+| 36 | Tafeln und Schluss der Geschichten schließen mit „Los geht’s“ | Texte | Verbesserung | klein | ja |
+| 37 | Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar | Bild | Verbesserung | klein bis mittel | ja |
+| 38 | Einführung: „Weiter = schneller“ steht direkt über dem Knopf „Weiter“ | Texte | Verbesserung | klein | ja |
+| 39 | Keine Obergrenze bei 60 Bildern je Sekunde | Tempo | Geschmackssache | klein | nein |
+| 40 | Kirchenglocken läuten ein Drittel des Tages, nachts fast ohne Pause | Ton | Geschmackssache | klein | nein |
+| 41 | Kleine Unstimmigkeiten bei Figuren und Aussicht | Bild | Verbesserung | klein | ja |
+| 42 | Beim Verlassen eines Gebäudes schlägt die Kirche zur falschen Zeit | Ton | Fehler | klein | ja |
+| 43 | „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen | Bild | Verbesserung | klein | ja |
+| 44 | Schrift im Trickrad sehr klein | Bedienung | Verbesserung | klein | ja |
+| 45 | „1 Mäuse“ nach der Mäusejagd | Texte | Fehler | klein | ja |
+| 46 | GitHub warnt vor veralteten Bausteinen beim Veröffentlichen | Code | Verbesserung | klein | ja |
+| 47 | Die Alte Rebe heißt im deutschen Spiel zweimal verschieden | Texte | Verbesserung | klein | ja |
+| 48 | iPhone mit Stummschalter: kein Ton und kein Hinweis | Ton | Geschmackssache | klein | nein |
+| 49 | App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen | Tempo | Verbesserung | klein | ja |
+| 50 | Kein Hinweis, wo es die bearbeiteten Kartendaten gibt | Recht | Verbesserung | klein | nein |
+| 51 | „Neue Version … gilt ab dem nächsten Start“ erscheint, obwohl sie schon läuft | Code | Fehler | klein | ja |
+| 52 | Zusätzlicher Schutz: Inhaltsregel für die Seite | Recht | Verbesserung | klein | ja |
+| 53 | Kleine Reste im Code | Code | Verbesserung | klein | ja |
+| 54 | CLAUDE.md ist zur Hälfte Baugeschichte | Code | Geschmackssache | klein | nein |
+| 55 | Datenschutz: Zweck und Link zu GitHub ergänzen | Recht | Geschmackssache | klein | nein |
+| 56 | Autos sind nur so laut wie die eigenen Pfoten | Ton | Geschmackssache | klein | nein |
+| 57 | Englisch: „A tit sits at the blue bird box“ | Texte | Geschmackssache | klein | nein |
+| 58 | Öffentliches Projekt ohne Lizenzdatei | Recht | Geschmackssache | klein | nein |
 
 ## Funde im Einzelnen
 
@@ -80,7 +81,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Wo:** `src/collision.ts:97` (`ledge`) und `src/cat/cat.ts:54–57` (`launch`). Im Spiel überall, wo die Oberkante eines Gegenstands tiefer liegt als die Prešernova 24 (Höhe 0).
 - **Beleg:** `ledge` liefert die absolute Höhe, „nichts gefunden“ ist aber −1, und `launch` prüft `h > 0`. Unterhalb von Höhe 0 ist jede Kante negativ und gilt als „nichts da“. Eigener Test aus dem Stand: oben 14 von 14 Bänken, 12 von 13 Autos, 14 von 14 Mauern; unten 0 von 14, 0 von 14, 0 von 14. Gegenprobe mit dem Vorschlag unten, nur im Test-Browser eingesetzt: unten 42 von 42 Sprüngen gelungen, oben weiter 42 von 42. Mit dem echten Springen-Knopf: Parkbank bei −193/−2 → Katze sitzt 0,45 m höher; Bank in Lent bei −551/796 → 0,00 m. Betroffen sind 47 % der Landfläche, 1445 von 1871 geparkten Autos, 103 von 228 Parkbänken, 222 von 244 Ladenbänken und 586 von 2018 Mauern und Zäunen. Auch auf kein Geländer der Drau-Brücken kommt die Katze, 0 von 114 Sprüngen. Der Fehler besteht seit dem Höhenmodell (Etappe 2b, Commit `0b2501a`).
 - **Auswirkung:** Sehr deutlich: Wer in die Altstadt reist, erlebt, dass Springen dort „kaputt“ ist. Auch das Laufen über niedrige Zäune fällt dort aus.
-- **Vorschlag:** „Nichts gefunden“ als `null` (oder −∞) zurückgeben und an den drei Stellen in `launch` darauf prüfen statt auf `> 0`. Dazu einen Prüflauf für Sprünge unten in der Stadt, siehe Punkt 32.
+- **Vorschlag:** „Nichts gefunden“ als `null` (oder −∞) zurückgeben und an den drei Stellen in `launch` darauf prüfen statt auf `> 0`. Dazu einen Prüflauf für Sprünge unten in der Stadt, siehe Punkt 33.
 - **Aufwand:** klein · **Risiko:** gering (vier Stellen, danach Sprünge oben und unten prüfen). Eine Nebenwirkung: Die Katze kommt dann auf die Brückengeländer und auch darüber hinweg. Von 114 Testsprüngen endeten 58 oben auf dem Geländer und 32 in der Drau. Sie schwimmt dort und findet am Ufer hinaus · **Ohne Rückfrage:** ja, nur ob sie von der Brücke springen darf, ist Geschmackssache
 
 ### 2. Einführung aus einem Gebäude heraus gestartet: Katze steht am Kartenrand
@@ -204,7 +205,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Die Aufnahmen mit denselben Farbeinstellungen wie am Bildschirm machen (der ist gerade ohnehin schwarz) und als Textur übernehmen. Oder die zweite Fassung im Hintergrund vorbereiten, wenn die Katze näher als 32 m kommt; dort wird schon jetzt vorgeladen.
 - **Aufwand:** klein bis mittel · **Risiko:** gering bis mittel (Helligkeit der Fensterbilder danach vergleichen) · **Ohne Rückfrage:** ja
 
-### 13. Auf „Niedrig“ haben geparkte Autos hinten ein Loch
+### 13. Zwei offene Fenster: Das ältere löscht den neueren Spielstand
+
+*Spielfehler · Fehler*
+
+- **Was:** Ist das Spiel zweimal offen, etwa in einem alten Browser-Tab und als App, kennt jedes Fenster nur seinen eigenen Stand. Spielt man im älteren weiter, überschreiben schon die nächsten Punkte alles, was im neueren dazugekommen ist.
+- **Wo:** `keep()` in `src/game/quests.ts:28` und `src/game/progress.ts:17`, ebenso `src/game/story.ts:53` und `src/ui/boards.ts:14`: Gespeichert wird immer der ganze Stand aus dem Gedächtnis des Fensters. Ob inzwischen ein anderes Fenster gespeichert hat, prüft niemand.
+- **Beleg:** Zwei Fenster geöffnet. Im einen 250 Punkte, drei Pfoten und ein Fisch, alles gespeichert. Danach im anderen, schon länger offenen Fenster 5 Punkte und eine Pfote: Gespeichert sind nur noch 5 Punkte, eine Pfote und kein Fisch. Laut [web.dev](https://web.dev/articles/webapks) benutzen Chrome und die installierte App am Android-Handy denselben Speicher. Am iPhone sind sie getrennt ([WebKit](https://bugs.webkit.org/show_bug.cgi?id=181849)).
+- **Auswirkung:** Selten, dann aber schlimm: Punkte, Pfoten, Halsbänder und Geschichten sind endgültig weg.
+- **Vorschlag:** Wird ein Fenster wieder sichtbar, den gespeicherten Stand neu lesen, dazu das Browser-Ereignis `storage` nutzen. Beim Speichern mit einer Zeitangabe prüfen, ob ein neuerer Stand da ist.
+- **Aufwand:** klein · **Risiko:** gering (danach `speicher.mjs` laufen lassen und den Fall dort aufnehmen) · **Ohne Rückfrage:** ja
+
+### 14. Auf „Niedrig“ haben geparkte Autos hinten ein Loch
 
 *Bild · Fehler*
 
@@ -215,7 +227,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Heckplatte mit denselben Eckpunkten wie der erste Querschnitt schließen. Kostet keine Rechenzeit.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 14. Kurze Meldungen überschreiben einander
+### 15. Auf den Drau-Brücken glaubt das Spiel an sechs Stellen, unter den Pfoten sei Wasser
+
+*Spielfehler · Fehler*
+
+- **Was:** Auf den Brücken über die Drau gehen sechs Dinge schief: 1. Das Kätzchen, das am Schluss der ersten Geschichte mitläuft, bleibt am Ufer stehen, wird dann unter die Brücke ins Flussbett versetzt und ist erst am anderen Ufer wieder da. 2. Jeder Schritt patscht wie in einer Pfütze, auch bei Sonne. 3. Beim Moonwalk läuft die Katze vorwärts statt rückwärts, Buckelhopser und Rolle bleiben auf der Stelle. 4. Ein Ball fällt durch die Brücke in den Fluss. 5. Im Schnee entstehen keine Pfotenabdrücke. 6. Der Laserpunkt steht still.
+- **Wo:** Gemeinsame Ursache: `shore()` in `src/collision.ts:48` meldet Wasser, ohne die Brücke darüber zu beachten. Betroffen sind `src/life/kitten.ts:21` und `34`, `src/game/story.ts:137`, `src/audio.ts:129`, `shift()` in `src/cat/cat.ts:41`, `src/life/toys.ts:82` und `102` sowie `src/world/weather.ts:42`. Dieselbe Abfrage steht auch in `cat.ts:123` (Befreien) und `:161` (Sprungziel), dort ist im Test nichts aufgefallen.
+- **Beleg:** Zwei Brücken (305 und 255 m) ganz überquert: Das Kätzchen ist 83 und 79 % der Zeit mehr als 6 m weg, bis zu 60 m, und wird je fünfmal versetzt. Gegenprobe mit vier geänderten Zeilen: nie mehr als 2 m weg, keine Versetzung. Schrittklang auf sechs Brückenabschnitten: 1080 von 1080 Bildern „nass“, nach der Änderung 1080 von 1080 „Stein“. Moonwalk an zwei freien Plätzen an Land 3,97 m rückwärts, auf zwei Brücken 3,07 m vorwärts; Buckelhopser 0,58 gegen 0 m, Rolle 0,54 gegen 0 m zur Seite. Auf einer Brücke gemessen: Ball nach 4 s 14 m unter der Katze; Pfotenabdrücke bei 4 s Gehen im Schnee 0 statt 37 an Land; Weg des Laserpunkts in 8 s 0 m statt 8,8 m.
+- **Auswirkung:** Der Schrittklang fällt mit Ton sofort auf, gerade beim Balancieren auf der Alten Brücke. Wer mit dem Kätzchen über die Drau geht, verliert es aus den Augen. Der normale Heimweg der Geschichte braucht keine Brücke.
+- **Vorschlag:** Eine gemeinsame Abfrage „Ist hier in dieser Höhe Wasser?“ in `src/collision.ts`, die die Brückenplatte (`deck`) kennt, und sie an den genannten Stellen verwenden.
+- **Aufwand:** klein · **Risiko:** gering (danach `pruef-geschichte.js`, `pruef-tricks.js` und `wasser.mjs` laufen lassen) · **Ohne Rückfrage:** ja
+
+### 16. Kurze Meldungen überschreiben einander
 
 *Spielfehler · Fehler*
 
@@ -226,18 +249,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Meldungen nacheinander zeigen: kleine Warteschlange, höchstens drei, je rund 2 s.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 15. Auf den Drau-Brücken glaubt das Spiel an sechs Stellen, unter den Pfoten sei Wasser
-
-*Spielfehler · Fehler*
-
-- **Was:** Auf den Brücken über die Drau gehen sechs Dinge schief: 1. Das Kätzchen, das am Schluss der ersten Geschichte mitläuft, bleibt am Ufer stehen, wird dann unter die Brücke ins Flussbett versetzt und ist erst am anderen Ufer wieder da. 2. Jeder Schritt patscht wie in einer Pfütze, auch bei Sonne. 3. Beim Moonwalk läuft die Katze vorwärts statt rückwärts, Buckelhopser und Rolle bleiben auf der Stelle. 4. Ein Ball fällt durch die Brücke in den Fluss. 5. Im Schnee entstehen keine Pfotenabdrücke. 6. Der Laserpunkt steht still.
-- **Wo:** Gemeinsame Ursache: `shore()` in `src/collision.ts:48` meldet Wasser, ohne die Brücke darüber zu beachten. Betroffen sind `src/life/kitten.ts:21` und `34`, `src/game/story.ts:137`, `src/audio.ts:129`, `shift()` in `src/cat/cat.ts:41`, `src/life/toys.ts:82` und `102` sowie `src/world/weather.ts:42`.
-- **Beleg:** Zwei Brücken (305 und 255 m) ganz überquert: Das Kätzchen ist 83 und 79 % der Zeit mehr als 6 m weg, bis zu 60 m, und wird je fünfmal versetzt. Gegenprobe mit vier geänderten Zeilen: nie mehr als 2 m weg, keine Versetzung. Schrittklang auf sechs Brückenabschnitten: 1080 von 1080 Bildern „nass“, nach der Änderung 1080 von 1080 „Stein“. Moonwalk an zwei freien Plätzen an Land 3,97 m rückwärts, auf zwei Brücken 3,07 m vorwärts; Buckelhopser 0,58 gegen 0 m, Rolle 0,54 gegen 0 m zur Seite. Auf einer Brücke gemessen: Ball nach 4 s 14 m unter der Katze; Pfotenabdrücke bei 4 s Gehen im Schnee 0 statt 37 an Land; Weg des Laserpunkts in 8 s 0 m statt 8,8 m.
-- **Auswirkung:** Der Schrittklang fällt mit Ton sofort auf, gerade beim Balancieren auf der Alten Brücke. Wer mit dem Kätzchen über die Drau geht, verliert es aus den Augen. Der normale Heimweg der Geschichte braucht keine Brücke.
-- **Vorschlag:** Eine gemeinsame Abfrage „Ist hier in dieser Höhe Wasser?“ in `src/collision.ts`, die die Brückenplatte (`deck`) kennt, und sie an den genannten Stellen verwenden.
-- **Aufwand:** klein · **Risiko:** gering (danach `pruef-geschichte.js`, `pruef-tricks.js` und `wasser.mjs` laufen lassen) · **Ohne Rückfrage:** ja
-
-### 16. Hügel hinter der Drau leuchten nachts mit hellen Flecken
+### 17. Hügel hinter der Drau leuchten nachts mit hellen Flecken
 
 *Bild · Fehler*
 
@@ -248,7 +260,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Wiesenton mit der Materialfarbe malnehmen (ein Wort im Shader) und den Dunst der Hügel nachts und abends an die Himmelsfarbe hinter ihnen angleichen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 17. Winter wirkt nicht wie Winter: grünes Schilf, grüner Teich, cremeweißes Laub, Schmetterlinge
+### 18. Winter wirkt nicht wie Winter: grünes Schilf, grüner Teich, cremeweißes Laub, Schmetterlinge
 
 *Bild · Verbesserung*
 
@@ -259,7 +271,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Schilf im Winter strohfarben und nur an den Spitzen verschneit, Wasser im Winter dunkelgrau und mit heller Uferspiegelung bei Schnee, Laub im Winter noch weiter ausdünnen und bräunlicher. Schmetterlinge nur im Frühling und Sommer, Glühwürmchen nur im Sommer; die beiden Entdeckungen bleiben erreichbar, weil man die Jahreszeit in den Einstellungen wählen kann.
 - **Aufwand:** klein bis mittel · **Risiko:** gering · **Ohne Rückfrage:** ja (Farbtöne kurz zeigen)
 
-### 18. Hochformat auf kleineren Handys: grüne Taste verdeckt die Katze
+### 19. Hochformat auf kleineren Handys: grüne Taste verdeckt die Katze
 
 *Bedienung · Verbesserung*
 
@@ -270,7 +282,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Bei Höhen unter 760 px im Hochformat die Taste an den rechten Rand über „Miau“ setzen und den Stern nach links rücken.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 19. Blattbüschel schweben frei neben den Bäumen
+### 20. Blattbüschel schweben frei neben den Bäumen
 
 *Bild · Fehler*
 
@@ -281,7 +293,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Beim Bauen des Modells Karten weglassen oder zum nächsten Zweig rücken, die weder Ast noch Nachbarkarte berühren. Geschieht einmal beim Laden, spart sogar Dreiecke.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 20. Weiße Schrift auf den Tasten bei Schnee und Sonne schwach lesbar
+### 21. Weiße Schrift auf den Tasten bei Schnee und Sonne schwach lesbar
 
 *Bedienung · Verbesserung*
 
@@ -292,7 +304,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Deckkraft von 0,42 auf 0,6 erhöhen oder der Schrift einen weichen dunklen Schatten geben.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** nein, Geschmackssache (Tasten fallen etwas mehr auf)
 
-### 21. Geht im laufenden Spiel etwas schief, bleibt es stumm
+### 22. Geht im laufenden Spiel etwas schief, bleibt es stumm
 
 *Code · Fehler*
 
@@ -303,7 +315,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Vorhandene Texte nutzen: an der Tür eine kurze Meldung und 10 s Pause, `travel()` mit `try … finally` absichern, nach etwa 60 Fehlern in Folge den Fehlertext mit dem Knopf „Neu laden“ zeigen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 22. Am iPhone kann der Spielstand nach sieben Tagen Pause weg sein
+### 23. Am iPhone kann der Spielstand nach sieben Tagen Pause weg sein
 
 *Code · Verbesserung*
 
@@ -314,7 +326,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Nach der ersten gefundenen Pfote einmal `navigator.storage.persist()` aufrufen (Chrome und Safari entscheiden ohne Rückfrage). Im vorhandenen App-Hinweis ergänzen: „So bleibt dein Spielstand am sichersten erhalten.“
 - **Aufwand:** klein · **Risiko:** gering (Firefox fragt den Spieler) · **Ohne Rückfrage:** ja
 
-### 23. Es regnet unter Dächern und Brücken
+### 24. Es regnet unter Dächern und Brücken
 
 *Bild · Fehler*
 
@@ -325,7 +337,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Einmal je halbe Sekunde prüfen, ob über der Katze etwas ist (`col.above` gibt es schon). Dann Regen nahe der Kamera ausblenden, Nässe nicht steigen lassen und das Fell trocknen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 24. Vor dem Veröffentlichen prüft nichts, ob das Spiel startet
+### 25. Vor dem Veröffentlichen prüft nichts, ob das Spiel startet
 
 *Code · Verbesserung*
 
@@ -336,7 +348,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Nach dem Bau das fertige Spiel eine Minute im Browser starten: keine Fehlermeldung, Bild nicht schwarz, Katze läuft und springt an zwei Orten, `offline.mjs haupt`. Bei Misserfolg nicht veröffentlichen.
 - **Aufwand:** mittel · **Risiko:** gering (kann eine gute Veröffentlichung einmal zu Unrecht aufhalten) · **Ohne Rückfrage:** ja
 
-### 25. Infotafel Gerichtsturm: Der heutige Turm ist nicht der von 1310
+### 26. Infotafel Gerichtsturm: Der heutige Turm ist nicht der von 1310
 
 *Texte · Fehler*
 
@@ -347,7 +359,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** „Um 1310 stand hier ein erster Turm der Stadtmauer. 1540 wurde er neu gebaut, sein heutiges Aussehen stammt aus dem 19. Jahrhundert.“ Dazu Englisch und Slowenisch.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 26. Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist
+### 27. Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist
 
 *Bild · Verbesserung*
 
@@ -358,7 +370,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Körper unter Wasser mit der Tiefe in die Wasserfarbe abdunkeln, ab etwa 15 cm Tiefe kaum noch sichtbar.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 27. Start auf schwachen Handys: lange Rechenzeit ohne sichtbaren Fortschritt
+### 28. Start auf schwachen Handys: lange Rechenzeit ohne sichtbaren Fortschritt
 
 *Tempo · Verbesserung*
 
@@ -369,7 +381,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Fertig gerechnete Katze und Oberflächen nach dem ersten Start im Gerät ablegen und wiederverwenden (mit Kennung der Version). Dazu den vorhandenen Text mit einer Prozentzahl versehen.
 - **Aufwand:** mittel · **Risiko:** mittel (Ablage muss bei jeder neuen Version verfallen) · **Ohne Rückfrage:** ja
 
-### 28. „Hinausschauen“ passt nicht auf die Taste
+### 29. „Hinausschauen“ passt nicht auf die Taste
 
 *Bedienung · Fehler*
 
@@ -380,7 +392,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** „Aus dem Fenster schauen“ auf drei Zeilen oder kurz „Schauen“. Die Prüfung mit allen echten Beschriftungen füttern.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 29. Höhendaten: Der vorgeschriebene Hinweis fehlt
+### 30. Höhendaten: Der vorgeschriebene Hinweis fehlt
 
 *Recht · Fehler*
 
@@ -391,7 +403,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Die kurze Zeile im Menü lassen und auf der Seite „Info“ den vorgeschriebenen Satz samt „Abfrage über Open-Meteo.com“ ergänzen. Die Lizenz verlangt zusätzlich einen Satz, dass die Copernicus-Stellen nicht haften (gelesen bei der 30-m-Fassung, für 90 m vor dem Eintragen vergleichen).
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja, danach Markus zeigen (der Wortlaut der Info-Seite kommt von ihm)
 
-### 30. Spiegelung in der Drau mit harten senkrechten Kanten
+### 31. Spiegelung in der Drau mit harten senkrechten Kanten
 
 *Bild · Verbesserung*
 
@@ -402,7 +414,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Gespiegeltes Ufer ab etwa 250 m in die Dunstfarbe überblenden, wie es das echte Ufer im Bild auch tut.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 31. Lizenztext von three.js fehlt im fertigen Spiel
+### 32. Lizenztext von three.js fehlt im fertigen Spiel
 
 *Recht · Fehler*
 
@@ -413,7 +425,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Diese Einstellung setzen und auf der Seite „Info“ hinter „three.js (MIT-Lizenz)“ auf die Datei verlinken.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 32. 14 Prüfskripte übersehen etwas oder melden Falsches
+### 33. 18 Prüfskripte übersehen etwas oder melden Falsches
 
 *Code · Verbesserung*
 
@@ -424,7 +436,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Lücken laut Tabelle schließen, Sollwerte eintragen und bei Abweichung einen Fehlercode liefern.
 - **Aufwand:** mittel · **Risiko:** keines (nur Prüfskripte) · **Ohne Rückfrage:** ja
 
-### 33. Wettlauf mit Stadtkatzen ist selten zu gewinnen
+### 34. Wettlauf mit Stadtkatzen ist selten zu gewinnen
 
 *Spielfehler · Geschmackssache*
 
@@ -435,7 +447,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Tempo der anderen Katze auf 4,8 bis 5,6 m/s senken, dann sollte ein guter Lauf meist reichen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** nein, Geschmackssache
 
-### 34. Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante
+### 35. Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante
 
 *Bild · Verbesserung*
 
@@ -446,7 +458,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Dunstfarbe am Horizont genau auf die Himmelsfarbe derselben Blickrichtung setzen, auch bei Höhe über dem Tal.
 - **Aufwand:** mittel · **Risiko:** mittel (wirkt auf jedes Bild, Vergleich aller Wetterlagen nötig) · **Ohne Rückfrage:** ja
 
-### 35. Tafeln und Schluss der Geschichten schließen mit „Los geht’s“
+### 36. Tafeln und Schluss der Geschichten schließen mit „Los geht’s“
 
 *Texte · Verbesserung*
 
@@ -457,7 +469,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Eigener Text „Schließen“ (Close, Zapri) für Tafeln, Fundstücke und Schlusstexte.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 36. Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar
+### 37. Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar
 
 *Bild · Verbesserung*
 
@@ -468,7 +480,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Farbe und Helligkeit je Stein leicht verschieden rechnen, wie es die Putzwolken und Ziegelreihen schon tun, dazu die dunklen Haken im Foto abschwächen.
 - **Aufwand:** klein bis mittel · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 37. Einführung: „Weiter = schneller“ steht direkt über dem Knopf „Weiter“
+### 38. Einführung: „Weiter = schneller“ steht direkt über dem Knopf „Weiter“
 
 *Texte · Verbesserung*
 
@@ -479,7 +491,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** „… und schieb ihn. Je weiter du schiebst, desto schneller läuft die Katze.“ Ebenso auf der Hilfeseite (`help1`): „weiter schieben“ statt „weiter ausschlagen“, das kennt kein Kind.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 38. Keine Obergrenze bei 60 Bildern je Sekunde
+### 39. Keine Obergrenze bei 60 Bildern je Sekunde
 
 *Tempo · Geschmackssache*
 
@@ -490,7 +502,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Entweder so lassen oder bei 60 deckeln, sobald die Automatik ihre höchste Stufe erreicht hat. Am Pixel eine halbe Stunde mit beidem vergleichen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** nein, Geschmackssache
 
-### 39. Kirchenglocken läuten ein Drittel des Tages, nachts fast ohne Pause
+### 40. Kirchenglocken läuten ein Drittel des Tages, nachts fast ohne Pause
 
 *Ton · Geschmackssache*
 
@@ -501,18 +513,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Höchstens vier Schläge je Stunde und nachts (22 bis 6 Uhr) nur einer. Dass die volle Stunde läutet, bleibt so.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** nein, Geschmackssache (laut `CLAUDE.md` läutet die volle Stunde bewusst immer)
 
-### 40. Kleine Unstimmigkeiten bei Figuren und Aussicht
+### 41. Kleine Unstimmigkeiten bei Figuren und Aussicht
 
 *Bild · Verbesserung*
 
-- **Was:** Frauen im Rock gehen mit nackten Beinen und leichten Schuhen durch den Schnee. Die Fenster der Klassenzimmer zeigen auch im Winter eine grüne Sommerlandschaft (nachts wird sie richtig dunkel).
+- **Was:** Frauen im Rock gehen mit nackten Beinen und leichten Schuhen durch den Schnee. Die Fenster der Klassenzimmer zeigen auch im Winter eine grüne Sommerlandschaft (dass sie nachts dunkel wird, stimmt).
 - **Wo:** Kleidung: `src/life/people.ts` und `man.ts` (Winterkleidung über `COLD` gibt es bereits). Fenster: `view()` in `src/world/shell.ts:37`.
 - **Beleg:** Bilder der Figuren im Winter, Klassenzimmer an Sommertag, Winternacht und Wintertag.
 - **Auswirkung:** Klein, fällt aber auf, wenn es draußen schneit.
 - **Vorschlag:** Beine bei `COLD` als dunkle Strümpfe färben, Schuhe dunkel. Fensterbild im Winter weiß und grau einfärben.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 41. Beim Verlassen eines Gebäudes schlägt die Kirche zur falschen Zeit
+### 42. Beim Verlassen eines Gebäudes schlägt die Kirche zur falschen Zeit
 
 *Ton · Fehler*
 
@@ -523,7 +535,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Drinnen `this.hour` mitführen, ohne zu läuten.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 42. „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen
+### 43. „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen
 
 *Bild · Verbesserung*
 
@@ -534,7 +546,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Rasenfläche mit dem vorhandenen Splittkorn in Grün brechen, wie es beim Asphalt schon gelungen ist, Scheinwerfer als grauen Rand mit hellem Kern malen.
 - **Aufwand:** klein · **Risiko:** gering (Bildzeit auf Niedrig nachmessen) · **Ohne Rückfrage:** ja
 
-### 43. Schrift im Trickrad sehr klein
+### 44. Schrift im Trickrad sehr klein
 
 *Bedienung · Verbesserung*
 
@@ -545,7 +557,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Schrift auf 11 bis 12 px, dafür das Bild darüber kleiner; lange Namen in zwei Zeilen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 44. „1 Mäuse“ nach der Mäusejagd
+### 45. „1 Mäuse“ nach der Mäusejagd
 
 *Texte · Fehler*
 
@@ -556,7 +568,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Wie im Slowenischen: „Mäuse: 1“, „Mice: 1“, „Catches: 1“.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 45. GitHub warnt vor veralteten Bausteinen beim Veröffentlichen
+### 46. GitHub warnt vor veralteten Bausteinen beim Veröffentlichen
 
 *Code · Verbesserung*
 
@@ -567,7 +579,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Alle fünf auf die neueste Fassung für Node 24 heben und einmal veröffentlichen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 46. Die Alte Rebe heißt im deutschen Spiel zweimal verschieden
+### 47. Die Alte Rebe heißt im deutschen Spiel zweimal verschieden
 
 *Texte · Verbesserung*
 
@@ -578,7 +590,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** „Alte Rebe“, wie auf der Tafel.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 47. iPhone mit Stummschalter: kein Ton und kein Hinweis
+### 48. iPhone mit Stummschalter: kein Ton und kein Hinweis
 
 *Ton · Geschmackssache*
 
@@ -589,7 +601,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** So lassen und bei „Lautstärke“ einen Halbsatz ergänzen („am iPhone Stummschalter beachten“), oder `audioSession.type = "playback"` setzen, dann spielt der Ton trotzdem.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** nein, Geschmackssache
 
-### 48. App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen
+### 49. App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen
 
 *Tempo · Verbesserung*
 
@@ -600,7 +612,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Wenn der Browser „Datensparen“ meldet (`navigator.connection.saveData`), erst laden, wenn jemand „Als App“ antippt.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 49. Kein Hinweis, wo es die bearbeiteten Kartendaten gibt
+### 50. Kein Hinweis, wo es die bearbeiteten Kartendaten gibt
 
 *Recht · Verbesserung*
 
@@ -611,7 +623,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Ein Satz: „Die bearbeiteten Kartendaten liegen im GitHub-Projekt“, mit Link.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** nein, den Wortlaut der Info-Seite gibt Markus vor
 
-### 50. „Neue Version … gilt ab dem nächsten Start“ erscheint, obwohl sie schon läuft
+### 51. „Neue Version … gilt ab dem nächsten Start“ erscheint, obwohl sie schon läuft
 
 *Code · Fehler*
 
@@ -622,7 +634,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Nur melden, wenn das laufende Programm nicht das neu gespeicherte ist (Dateinamen vergleichen).
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 51. Zusätzlicher Schutz: Inhaltsregel für die Seite
+### 52. Zusätzlicher Schutz: Inhaltsregel für die Seite
 
 *Recht · Verbesserung*
 
@@ -633,7 +645,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Die getestete Regel in `vite.config.ts` beim Bau einfügen, im privaten Link weglassen.
 - **Aufwand:** klein · **Risiko:** gering (jede neue Art von Datei muss eingetragen werden) · **Ohne Rückfrage:** ja
 
-### 52. Kleine Reste im Code
+### 53. Kleine Reste im Code
 
 *Code · Verbesserung*
 
@@ -644,7 +656,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Beim nächsten Durchgang entfernen und die beiden Schalter in `tsconfig.json` dauerhaft einschalten.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 53. CLAUDE.md ist zur Hälfte Baugeschichte
+### 54. CLAUDE.md ist zur Hälfte Baugeschichte
 
 *Code · Geschmackssache*
 
@@ -655,7 +667,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Etappen in eine eigene Datei auslagern, die nur bei Bedarf gelesen wird. In CLAUDE.md bleiben Befehle, Aufbau und Regeln.
 - **Aufwand:** klein · **Risiko:** gering (Wichtiges könnte überlesen werden) · **Ohne Rückfrage:** nein, Entscheidung für Markus
 
-### 54. Datenschutz: Zweck und Link zu GitHub ergänzen
+### 55. Datenschutz: Zweck und Link zu GitHub ergänzen
 
 *Recht · Geschmackssache*
 
@@ -666,7 +678,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Zum Beispiel: „… protokolliert dabei IP-Adressen zur Sicherheit. Mehr dazu in der Datenschutzerklärung von GitHub.“, mit Link.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** nein, den Wortlaut der Info-Seite gibt Markus vor
 
-### 55. Autos sind nur so laut wie die eigenen Pfoten
+### 56. Autos sind nur so laut wie die eigenen Pfoten
 
 *Ton · Geschmackssache*
 
@@ -677,7 +689,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Autos etwa doppelt so laut (+6 dB), nur im Umkreis von 15 m.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** nein, Geschmackssache
 
-### 56. Englisch: „A tit sits at the blue bird box“
+### 57. Englisch: „A tit sits at the blue bird box“
 
 *Texte · Geschmackssache*
 
@@ -688,7 +700,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** „A blue tit sits at the blue bird box.“
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** nein, Geschmackssache
 
-### 57. Öffentliches Projekt ohne Lizenzdatei
+### 58. Öffentliches Projekt ohne Lizenzdatei
 
 *Recht · Geschmackssache*
 
@@ -705,7 +717,7 @@ Diese Dinge sind aufgefallen, ließen sich aber nicht sicher nachstellen oder ni
 
 - **Kurz in der Luft hängen geblieben:** In einem Zufallslauf stand die Katze einmal 4,3 s still, obwohl das Spiel „springt“ meldete (Vorplatz der Schule, 26,65 / −58,20). Beim Wiederholen nicht mehr aufgetreten.
 - **Safari und Firefox nach einem Netzausfall:** Diese Browser könnten sich einen misslungenen Ladeversuch merken. Dann bliebe die Stadt leer, bis man neu lädt (siehe Punkt 4). In Chrome ist es nicht so.
-- **Lang offene Seite nach einer Veröffentlichung:** Ist die App noch nicht fertig gespeichert, gibt es die alten Raumdateien am Server nicht mehr. Haus, Kaffeehaus und Schule ließen sich dann nicht betreten (siehe Punkt 21).
+- **Lang offene Seite nach einer Veröffentlichung:** Ist die App noch nicht fertig gespeichert, gibt es die alten Raumdateien am Server nicht mehr. Haus, Kaffeehaus und Schule ließen sich dann nicht betreten (siehe Punkt 22).
 - **Suche nach einer neuen Fassung:** Solange das Spiel offen war, suchte der Testbrowser bis zu 140 s lang nicht danach, sondern erst nach dem Schließen. Wahrscheinlich eine Eigenheit des Testbrowsers. Ein Aufruf von `update()` nach dem Anmelden in `src/ui/app.ts:15` würde es sicherstellen, im Test wirkte er sofort.
 - **Kameraruck:** An der Prešernova bewegt sich die Kamera rund zwölfmal je Minute um mehr als 12 cm in einem Bild (höchstens 28 cm). Meist weicht sie damit einem Hindernis aus. Ob es stört, zeigt nur das Gerät.
 - **Rechenspitzen beim Laufen:** Einzelne Bilder brauchen 11 bis 21 ms Rechenzeit statt rund 5. Ursache nicht gefunden.
@@ -722,7 +734,7 @@ Diese Dinge sind aufgefallen, ließen sich aber nicht sicher nachstellen oder ni
 - **Bewegung:** in rund 20 Minuten Zufallslauf durch das ganze Gebiet kein Steckenbleiben, kein Versinken, nie im Haus. Ausstieg aus dem Wasser an 60 von 60 Stellen.
 - **Klettern:** 35 von 35 Bäumen bis oben, 78 von 78 gezielten Sprüngen vom Baum getroffen, auch unten in der Stadt 21 von 22 Bäumen.
 - **Verkehr:** kein einziger Treffer der Katze, keine Fahrzeuge ineinander, keine Staus.
-- **Speichern:** übersteht App-Wechsel, defekte Spielstände und den Verlust des Grafikkontexts.
+- **Speichern:** übersteht App-Wechsel, defekte Spielstände und den Verlust des Grafikkontexts. Die eine Lücke steht in Punkt 13.
 - **Fotomodus und Teilen:** alle Werkzeuge, Rahmen, Speichern, Teilen und die Ersatzwege funktionieren.
 - **Katze aus der Nähe:** Fell, Gesicht, Gang und Blick sind das Beste am Spiel (bis auf die Hinterknie, Punkt 5).
 - **Menschen, Tiere, Fahrzeuge:** Gesichter, Kleidung, Hocken beim Streicheln, Bus, Rad, Tauben, Schwäne und Mäuse überzeugen, Menschen sogar auf „Niedrig“.
@@ -763,7 +775,7 @@ Diese Dinge sind aufgefallen, ließen sich aber nicht sicher nachstellen oder ni
 - **Wischen vom linken Rand** am iPhone in Safari: Der linke Daumen liegt genau dort, wo Safari „eine Seite zurück“ auslöst. Ob das beim Laufen passiert, zeigt nur das Gerät (hängt mit Punkt 11 zusammen).
 - **Gefühl der Steuerung:** Druckpunkt, Trefferquote mit echten Daumen, Lesbarkeit in der Sonne.
 - **Schwarzes Bild beim ersten Betreten** von Haus und Kaffeehaus (Punkt 12): wie lange es am Handy wirklich dauert.
-- **iPhone:** ob der Spielstand nach sieben Tagen Pause noch da ist (Punkt 22), Verhalten mit Stummschalter, App am Startbildschirm.
+- **iPhone:** ob der Spielstand nach sieben Tagen Pause noch da ist (Punkt 23), Verhalten mit Stummschalter, App am Startbildschirm.
 - **Lange Spielzeit:** ob nach einer Stunde Tempo, Ton und Speicher gleich bleiben. Hier geprüft sind nur rund 20 Minuten.
 - **Klang** über echte Handylautsprecher und Kopfhörer.
 - **Slowenisch:** Die Texte sind mit Wörterbuch geprüft, ein Muttersprachler hat sie nicht gelesen.
@@ -771,7 +783,7 @@ Diese Dinge sind aufgefallen, ließen sich aber nicht sicher nachstellen oder ni
 
 ## Quellen zu den Tafeln
 
-Neun von zehn Tafeln stimmen mit den Quellen überein, beim Gerichtsturm siehe Punkt 25. Gelesen wurden Suchergebnisse mit Auszügen, nicht die ganzen Seiten.
+Neun von zehn Tafeln stimmen mit den Quellen überein, beim Gerichtsturm siehe Punkt 26. Gelesen wurden Suchergebnisse mit Auszügen, nicht die ganzen Seiten.
 
 | Tafel | bestätigt | Quelle |
 |---|---|---|
@@ -788,7 +800,7 @@ Neun von zehn Tafeln stimmen mit den Quellen überein, beim Gerichtsturm siehe P
 
 ## Prüfskripte mit Lücken
 
-Zu Punkt 32.
+Zu Punkt 33.
 
 | Skript | Was es übersieht | Abhilfe |
 |---|---|---|
@@ -797,7 +809,7 @@ Zu Punkt 32.
 | `pruef-gang.js` | misst Becken, Brust und Kopf, nicht die Knie (Punkt 5) | alle Beingelenke mitmessen |
 | `offline.mjs` | Fall „Startseite kommt, Programm nicht“ fehlt (Punkt 9) | aufnehmen |
 | `pruef-automatik.mjs` | kein Fall unter 4 Bildern je Sekunde (Punkt 10) | aufnehmen |
-| `texte.mjs` | prüft die grüne Taste nur leer (Punkt 28) | alle Beschriftungen der Taste durchgehen |
+| `texte.mjs` | prüft die grüne Taste nur leer (Punkt 29) | alle Beschriftungen der Taste durchgehen |
 | `oberflaeche.mjs` | meldet „tip/bAct“ als überdeckt, wertet es aber nicht (Punkt 6) | als Fehler zählen |
 | `wechsel.js` | sieht am voreingestellten Ort gar keine Wechsel | Ort auf den Park stellen |
 | `pruef-spiele.js teil=ziele` | „Fische 0 in 0 Versuchen“, weil es in der Drau sucht | Teich fest vorgeben |
@@ -806,6 +818,9 @@ Zu Punkt 32.
 | `dauer.js` | betritt nur die Schule | Haus und Kaffeehaus ergänzen |
 | `pruef-raeume.js` | „Truhe false“ und die dritte Stufe am Kratzbaum sind Schwächen des Skripts | anpassen |
 | `pruef-hoehen.js` | meldet immer „Feld 94“ (Weinlaub, kein Fehler) | Ausnahme eintragen, damit Echtes auffällt |
+| `pruef-tricks.js`, `pruef-geschichte.js` | prüfen nie auf einer Brücke (Punkt 15) | je einen Durchgang auf der Alten Brücke ergänzen |
+| `speicher.mjs` | Fall „zwei offene Fenster“ fehlt (Punkt 13) | aufnehmen |
+| `kosten.js` | streut zu stark: In zwei Läufen war das Bild ohne Gras angeblich 11 % und ohne Schaufenster und Feinheiten 30 % langsamer | jede Messung mehrmals im Wechsel mit dem vollen Bild |
 
 ## Durchgeführte Prüfungen
 
@@ -819,14 +834,17 @@ Zu Punkt 32.
 | 1 | `speicher.mjs`, `pruef-foto` (quer, hoch, klein, posen), `pruef-teilen` (seite, rahmen, ohne), `pruef-einstieg` | in Ordnung |
 | 1 | eigene Tests: Sprünge oben und unten, Zäune, Einführung und Verstecken in Gebäuden, Netzausfall, Fische, Brücken zu Fuß, Wettlauf, Kratzbaum, Text der Geschichten | siehe Funde |
 | 1 | eigene Tests auf drei Drau-Brücken: Kätzchen, Tricks, Ball, Laserpunkt, Pfotenabdrücke, Fischfang, 114 Sprünge aufs Geländer mit und ohne Korrektur, 30-mal schräg gegen das Geländer | siehe Funde; schräg gedrückt läuft die Katze am Geländer entlang, Fische lassen sich von oben nicht fangen |
+| 1 | zwei Fenster mit demselben Speicher | siehe Funde |
 | 1 | neun Zufallsläufe mit echten Klicks (Menü, Knöpfe, Laufen, Foto), zusammen 717 Handlungen | 0 Auffälligkeiten, 0 Fehlermeldungen |
 | 2 | 52 Stellen auf Niedrig, Hoch und Sehr hoch (156 Bilder), davon 49 brauchbar: Prešernova, Schule, Stadtpark, Drei Teiche, Piramida, Weinberg, Dom, Burg, Rathaus, Hauptplatz, Lent, Brücken, Südufer, Osten, Höfe, Gassen, Dach, Wald, Fluss; bei Tag, Abend, Nacht, Regen, Schnee, Nebel, Herbst und Frühling | siehe Funde |
+| 2 | `shots cat` (Pfotenrutschen), `pruef-foto bild` (fünf Rahmen) | höchstens 1,6 mm je Bild, erlaubt sind 2; Rahmen in Ordnung |
 | 2 | Nahbilder von Katze, Menschen, Tieren, Fahrzeugen, Innenräumen, Schule und Adventmarkt | siehe Funde |
 | 2 | eigene Messungen: Gelenksprünge bei 34 Handlungen und 8 Bewegungen, Löcher in Autos, freie Blattbüschel, Farben von Himmel und Hügeln, Regen unter Dächern | siehe Funde |
-| 3 | `leistung` (4 Stufen), `iphone`, `akku`, `dauer`, `ruckler` (2 Stufen), `stufenwechsel`, `wechsel`, `pruef-automatik` | in den bekannten Grenzen: höchstens 296 Zeichenaufrufe und 1,8 Mio. Dreiecke auf „Sehr hoch“ |
+| 3 | `leistung` (4 Stufen), `iphone`, `akku`, `dauer`, `ruckler` (2 Stufen), `stufenwechsel`, `wechsel`, `kosten`, `pruef-automatik` | in den bekannten Grenzen: höchstens 296 Zeichenaufrufe und 1,8 Mio. Dreiecke auf „Sehr hoch“ |
 | 3 | eigene Messungen: Rechenzeit und Speicher je Funktion, Shader im Spiel, Lecksuche (Stadt, Räume, Foto, Netze), Grafikspeicher, Startzeit bei 3 und 10 Mbit/s, Startzeit mit gebremstem Rechenkern, Automatik mit sehr langsamen Geräten, erste Berührung und Klänge | siehe Funde |
 | 4 | `oberflaeche` (auch `reise`), `texte` (132 Ansichten), `sprachen` | keine Auffälligkeit |
 | 4 | eigene Messungen: Lage und Größe aller Tasten auf 8 Displays, Verdeckung auf 12 Displays, Kontrast an 7 Orten, Breite aller Beschriftungen in 3 Sprachen, Zurück-Taste, Bilder von Einführung, Tafel, Tricks, Minispiel, Foto bei 640 × 360 und 360 × 640 | siehe Funde |
+| 4 | mehrere Finger zugleich (laufen, Kamera, Springen, Schleichen), Abbruch durch das System, Menü öffnen und Handy drehen mit liegendem Finger | in Ordnung |
 | 5 | alle 588 Texte in drei Sprachen gelesen, dazu Rechtschreibprüfung mit den Wörterbüchern de-AT, en-GB und sl-SI | kein Schreibfehler, unbekannt sind nur Namen und Kindersprache; Slowenisch hat kein Muttersprachler gelesen |
 | 5 | Knopfnamen in Hinweisen mit den echten Beschriftungen verglichen, Mehrzahl mit 0, 1, 2 und 5 geprüft, ungenutzte Texte gesucht | siehe Funde, nichts ungenutzt bis auf „Höhe“ (`altA`) |
 | 5 | zehn Infotafeln mit 15 Suchen gegen Quellen geprüft | neun richtig, eine irreführend |
