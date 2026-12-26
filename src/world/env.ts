@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-/** Gemeinsame Umgebungswerte für ALLE Materialien: E[0] = Nacht, Nässe, Schnee, Regen; E[1] = Himmel oben; E[2] = Himmel am Horizont;
+/** Gemeinsame Umgebungswerte für ALLE Materialien: E[0] = Nacht, Nässe, Schnee, Regen; E[1] = Himmel oben; E[2] = Himmel am Horizont; E[1].w = Sturm, E[2].w = Schwaden über der Drau;
  *  E[3] = Nebeldichte, Helligkeit, Zeit, Zahl der Lampen; E[4..11] = nächste Lampen (Weltlage, Stärke); E[12] = Lage der Katze, Laubdurchblick; E[13] = Richtung zur Sonne, Dämmerung (0..1); E[14] = Frühling, Herbst, Winter (season.ts). Ein flaches Feld, weil three.js Vektoren je Material kopieren würde. */
 export const E = new Float32Array(60); E[12] = 0.0021; E[13] = 1;
 export const setE = (i: number, x: number, y: number, z: number, w: number) => { E[i * 4] = x; E[i * 4 + 1] = y; E[i * 4 + 2] = z; E[i * 4 + 3] = w; };
@@ -35,7 +35,7 @@ S.fog_vertex = S.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = 
 S.fog_pars_fragment = S.fog_pars_fragment.replace('varying float vFogDepth;', 'varying float vFogDepth; varying vec3 vFd;');
 S.fog_fragment = `
 #ifdef USE_FOG
- { float fd=length(vFd), fq=fogDensity*fd*(1.+.35*exp(-max(cameraPosition.y+vFd.y+26.,0.)*.03)), ff=1.-exp(-fq*fq); if(ff>.003){ vec3 fv=vFd/fd; float fs=max(dot(fv,uE[13].xyz),0.); vec3 fc=fogColor*(1.-.10*fs)*(1.-.62*uE[0].x)+vec3(.030,.018,.010)*uE[0].x+vec3(1.,.70,.36)*uE[13].w*fs*fs*fs*.42*(1.-uE[0].x);
+ { float fd=length(vFd), fq=fogDensity*fd*(1.+.35*exp(-max(cameraPosition.y+vFd.y+26.,0.)*.03)), ff; if(uE[2].w>.01) fq+=uE[2].w*.021*min(fd,130.)*exp(-max(cameraPosition.y+vFd.y+26.,0.)*.17); ff=1.-exp(-fq*fq); if(ff>.003){ vec3 fv=vFd/fd; float fs=max(dot(fv,uE[13].xyz),0.); vec3 fc=fogColor*(1.-.10*fs)*(1.-.62*uE[0].x)+vec3(.030,.018,.010)*uE[0].x+vec3(1.,.70,.36)*uE[13].w*fs*fs*fs*.42*(1.-uE[0].x);
  #ifdef TONE_MAPPING
   fc=toneMapping(fc);
  #endif
