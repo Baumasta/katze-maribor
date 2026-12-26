@@ -2,7 +2,7 @@
 
 Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am Spiel selbst ist nichts geändert, dieser Bericht ist die einzige neue Datei.
 
-**In Arbeit:** Der Bericht wird nach jedem Prüfbereich ergänzt. Bisher fertig: Bereich 1 (Fehler, die ein Spieler merkt), Bereich 2 (Bild aus Katzenhöhe), Bereich 3 (Tempo), Bereich 4 (Bedienung) und Bereich 5 (Texte und Infotafeln).
+**In Arbeit:** Der Bericht wird nach jedem Prüfbereich ergänzt. Bisher fertig: Bereich 1 (Fehler, die ein Spieler merkt), Bereich 2 (Bild aus Katzenhöhe), Bereich 3 (Tempo), Bereich 4 (Bedienung), Bereich 5 (Texte und Infotafeln) und Bereich 6 (Ton).
 
 **So wurde geprüft:** im Browser Chromium mit nachgebildeter Grafikkarte (Software-Rendering), dazu alle vorhandenen Prüfskripte und eigene Tests mit echten Klicks. Ein echtes Handy stand nicht zur Verfügung. Jeder Punkt mit der Art „Fehler“ ist selbst nachgestellt. Vermutungen stehen getrennt weiter unten.
 
@@ -30,25 +30,30 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 | 16 | Hochformat auf kleineren Handys: grüne Taste verdeckt die Katze | Bedienung | Verbesserung | klein | ja |
 | 17 | Blattbüschel schweben frei neben den Bäumen | Bild | Fehler | klein | ja |
 | 18 | Weiße Schrift auf den Tasten bei Schnee und Sonne schwach lesbar | Bedienung | Verbesserung | klein | nein |
-| 19 | Es regnet unter Dächern und Brücken | Bild | Fehler | klein | ja |
-| 20 | Infotafel Gerichtsturm: Der heutige Turm ist nicht der von 1310 | Texte | Fehler | klein | ja |
-| 21 | Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist | Bild | Verbesserung | klein | ja |
-| 22 | Start auf schwachen Handys: lange Rechenzeit ohne sichtbaren Fortschritt | Tempo | Verbesserung | mittel | ja |
-| 23 | „Hinausschauen“ passt nicht auf die Taste | Bedienung | Fehler | klein | ja |
-| 24 | Spiegelung in der Drau mit harten senkrechten Kanten | Bild | Verbesserung | klein | ja |
-| 25 | Wettlauf mit Stadtkatzen ist selten zu gewinnen | Spielfehler | Geschmackssache | klein | nein |
-| 26 | Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante | Bild | Verbesserung | mittel | ja |
-| 27 | Tafeln und Schluss der Geschichten schließen mit „Los geht’s“ | Texte | Verbesserung | klein | ja |
-| 28 | Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar | Bild | Verbesserung | klein bis mittel | ja |
-| 29 | Einführung: „Weiter = schneller“ steht direkt über dem Knopf „Weiter“ | Texte | Verbesserung | klein | ja |
-| 30 | Keine Obergrenze bei 60 Bildern je Sekunde | Tempo | Geschmackssache | klein | nein |
-| 31 | Kleine Unstimmigkeiten bei Figuren und Aussicht | Bild | Verbesserung | klein | ja |
-| 32 | „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen | Bild | Verbesserung | klein | ja |
-| 33 | Schrift im Trickrad sehr klein | Bedienung | Verbesserung | klein | ja |
-| 34 | „1 Mäuse“ nach der Mäusejagd | Texte | Fehler | klein | ja |
-| 35 | Die Alte Rebe heißt im deutschen Spiel zweimal verschieden | Texte | Verbesserung | klein | ja |
-| 36 | App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen | Tempo | Verbesserung | klein | ja |
-| 37 | Englisch: „A tit sits at the blue bird box“ | Texte | Geschmackssache | klein | nein |
+| 19 | Auf allen Brücken klingt jeder Schritt wie in einer Pfütze | Ton | Fehler | klein | ja |
+| 20 | Es regnet unter Dächern und Brücken | Bild | Fehler | klein | ja |
+| 21 | Infotafel Gerichtsturm: Der heutige Turm ist nicht der von 1310 | Texte | Fehler | klein | ja |
+| 22 | Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist | Bild | Verbesserung | klein | ja |
+| 23 | Start auf schwachen Handys: lange Rechenzeit ohne sichtbaren Fortschritt | Tempo | Verbesserung | mittel | ja |
+| 24 | „Hinausschauen“ passt nicht auf die Taste | Bedienung | Fehler | klein | ja |
+| 25 | Spiegelung in der Drau mit harten senkrechten Kanten | Bild | Verbesserung | klein | ja |
+| 26 | Wettlauf mit Stadtkatzen ist selten zu gewinnen | Spielfehler | Geschmackssache | klein | nein |
+| 27 | Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante | Bild | Verbesserung | mittel | ja |
+| 28 | Tafeln und Schluss der Geschichten schließen mit „Los geht’s“ | Texte | Verbesserung | klein | ja |
+| 29 | Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar | Bild | Verbesserung | klein bis mittel | ja |
+| 30 | Einführung: „Weiter = schneller“ steht direkt über dem Knopf „Weiter“ | Texte | Verbesserung | klein | ja |
+| 31 | Keine Obergrenze bei 60 Bildern je Sekunde | Tempo | Geschmackssache | klein | nein |
+| 32 | Kirchenglocken läuten ein Drittel des Tages, nachts fast ohne Pause | Ton | Geschmackssache | klein | nein |
+| 33 | Kleine Unstimmigkeiten bei Figuren und Aussicht | Bild | Verbesserung | klein | ja |
+| 34 | Beim Verlassen eines Gebäudes schlägt die Kirche zur falschen Zeit | Ton | Fehler | klein | ja |
+| 35 | „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen | Bild | Verbesserung | klein | ja |
+| 36 | Schrift im Trickrad sehr klein | Bedienung | Verbesserung | klein | ja |
+| 37 | „1 Mäuse“ nach der Mäusejagd | Texte | Fehler | klein | ja |
+| 38 | Die Alte Rebe heißt im deutschen Spiel zweimal verschieden | Texte | Verbesserung | klein | ja |
+| 39 | iPhone mit Stummschalter: kein Ton und kein Hinweis | Ton | Geschmackssache | klein | nein |
+| 40 | App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen | Tempo | Verbesserung | klein | ja |
+| 41 | Autos sind nur so laut wie die eigenen Pfoten | Ton | Geschmackssache | klein | nein |
+| 42 | Englisch: „A tit sits at the blue bird box“ | Texte | Geschmackssache | klein | nein |
 
 ## Funde im Einzelnen
 
@@ -250,7 +255,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Deckkraft von 0,42 auf 0,6 erhöhen oder der Schrift einen weichen dunklen Schatten geben.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** nein, Geschmackssache (Tasten fallen etwas mehr auf)
 
-### 19. Es regnet unter Dächern und Brücken
+### 19. Auf allen Brücken klingt jeder Schritt wie in einer Pfütze
+
+*Ton · Fehler*
+
+- **Was:** Auf der Alten Brücke und den anderen Brücken über die Drau patscht es bei jedem Schritt, auch bei Sonne und 17 m über dem Fluss.
+- **Wo:** `under()` in `src/audio.ts:129`: Gefragt wird, ob an dieser Stelle Wasser ist, nicht ob die Katze darüber auf einer Brücke geht.
+- **Beleg:** Katze auf sechs Brückenabschnitten je 3 s gehen lassen: 1080 von 1080 Bildern melden „nass“. Gegenprobe mit der Änderung unten: 1080 von 1080 „Stein“.
+- **Auswirkung:** Fällt mit Ton sofort auf, gerade beim Balancieren auf der Alten Brücke.
+- **Vorschlag:** Vor der Wasserabfrage prüfen, ob die Katze auf einer Brückenplatte steht (`C.deck`), dann „Stein“ zurückgeben.
+- **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
+
+### 20. Es regnet unter Dächern und Brücken
 
 *Bild · Fehler*
 
@@ -261,7 +277,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Einmal je halbe Sekunde prüfen, ob über der Katze etwas ist (`col.above` gibt es schon). Dann Regen nahe der Kamera ausblenden, Nässe nicht steigen lassen und das Fell trocknen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 20. Infotafel Gerichtsturm: Der heutige Turm ist nicht der von 1310
+### 21. Infotafel Gerichtsturm: Der heutige Turm ist nicht der von 1310
 
 *Texte · Fehler*
 
@@ -272,7 +288,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** „Um 1310 stand hier ein erster Turm der Stadtmauer. 1540 wurde er neu gebaut, sein heutiges Aussehen stammt aus dem 19. Jahrhundert.“ Dazu Englisch und Slowenisch.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 21. Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist
+### 22. Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist
 
 *Bild · Verbesserung*
 
@@ -283,7 +299,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Körper unter Wasser mit der Tiefe in die Wasserfarbe abdunkeln, ab etwa 15 cm Tiefe kaum noch sichtbar.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 22. Start auf schwachen Handys: lange Rechenzeit ohne sichtbaren Fortschritt
+### 23. Start auf schwachen Handys: lange Rechenzeit ohne sichtbaren Fortschritt
 
 *Tempo · Verbesserung*
 
@@ -294,7 +310,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Fertig gerechnete Katze und Oberflächen nach dem ersten Start im Gerät ablegen und wiederverwenden (mit Kennung der Version). Dazu den vorhandenen Text mit einer Prozentzahl versehen.
 - **Aufwand:** mittel · **Risiko:** mittel (Ablage muss bei jeder neuen Version verfallen) · **Ohne Rückfrage:** ja
 
-### 23. „Hinausschauen“ passt nicht auf die Taste
+### 24. „Hinausschauen“ passt nicht auf die Taste
 
 *Bedienung · Fehler*
 
@@ -305,7 +321,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** „Aus dem Fenster schauen“ auf drei Zeilen oder kurz „Schauen“. Die Prüfung mit allen echten Beschriftungen füttern.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 24. Spiegelung in der Drau mit harten senkrechten Kanten
+### 25. Spiegelung in der Drau mit harten senkrechten Kanten
 
 *Bild · Verbesserung*
 
@@ -316,7 +332,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Gespiegeltes Ufer ab etwa 250 m in die Dunstfarbe überblenden, wie es das echte Ufer im Bild auch tut.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 25. Wettlauf mit Stadtkatzen ist selten zu gewinnen
+### 26. Wettlauf mit Stadtkatzen ist selten zu gewinnen
 
 *Spielfehler · Geschmackssache*
 
@@ -327,7 +343,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Tempo der anderen Katze auf 4,8 bis 5,6 m/s senken, dann sollte ein guter Lauf meist reichen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** nein, Geschmackssache
 
-### 26. Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante
+### 27. Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante
 
 *Bild · Verbesserung*
 
@@ -338,7 +354,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Dunstfarbe am Horizont genau auf die Himmelsfarbe derselben Blickrichtung setzen, auch bei Höhe über dem Tal.
 - **Aufwand:** mittel · **Risiko:** mittel (wirkt auf jedes Bild, Vergleich aller Wetterlagen nötig) · **Ohne Rückfrage:** ja
 
-### 27. Tafeln und Schluss der Geschichten schließen mit „Los geht’s“
+### 28. Tafeln und Schluss der Geschichten schließen mit „Los geht’s“
 
 *Texte · Verbesserung*
 
@@ -349,7 +365,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Eigener Text „Schließen“ (Close, Zapri) für Tafeln, Fundstücke und Schlusstexte.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 28. Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar
+### 29. Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar
 
 *Bild · Verbesserung*
 
@@ -360,7 +376,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Farbe und Helligkeit je Stein leicht verschieden rechnen, wie es die Putzwolken und Ziegelreihen schon tun, dazu die dunklen Haken im Foto abschwächen.
 - **Aufwand:** klein bis mittel · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 29. Einführung: „Weiter = schneller“ steht direkt über dem Knopf „Weiter“
+### 30. Einführung: „Weiter = schneller“ steht direkt über dem Knopf „Weiter“
 
 *Texte · Verbesserung*
 
@@ -371,7 +387,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** „… und schieb ihn. Je weiter du schiebst, desto schneller läuft die Katze.“ Ebenso auf der Hilfeseite (`help1`): „weiter schieben“ statt „weiter ausschlagen“, das kennt kein Kind.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 30. Keine Obergrenze bei 60 Bildern je Sekunde
+### 31. Keine Obergrenze bei 60 Bildern je Sekunde
 
 *Tempo · Geschmackssache*
 
@@ -382,7 +398,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Entweder so lassen oder bei 60 deckeln, sobald die Automatik ihre höchste Stufe erreicht hat. Am Pixel eine halbe Stunde mit beidem vergleichen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** nein, Geschmackssache
 
-### 31. Kleine Unstimmigkeiten bei Figuren und Aussicht
+### 32. Kirchenglocken läuten ein Drittel des Tages, nachts fast ohne Pause
+
+*Ton · Geschmackssache*
+
+- **Was:** Eine Spielstunde dauert 60 s, nachts 33 s, geschlagen wird die volle Stundenzahl im Abstand von 2,1 s. Um Mitternacht sind das 25 s Läuten in 33 s.
+- **Wo:** Aufruf von `ring()` in `src/audio.ts:147`.
+- **Beleg:** Mit den Regeln des Spiels gerechnet: ganzer Tag 35 % der Zeit, 9 bis 12:30 Uhr 49 %, 22 bis 1 Uhr 82 %.
+- **Auswirkung:** Rund um Dom und Hauptplatz auf Dauer lästig, die Musik in Lent und die Nachtstimmung leiden.
+- **Vorschlag:** Höchstens vier Schläge je Stunde und nachts (22 bis 6 Uhr) nur einer. Dass die volle Stunde läutet, bleibt so.
+- **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** nein, Geschmackssache (laut `CLAUDE.md` läutet die volle Stunde bewusst immer)
+
+### 33. Kleine Unstimmigkeiten bei Figuren und Aussicht
 
 *Bild · Verbesserung*
 
@@ -393,7 +420,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Beine bei `COLD` als dunkle Strümpfe färben, Schuhe dunkel. Fensterbild im Winter weiß und grau einfärben.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 32. „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen
+### 34. Beim Verlassen eines Gebäudes schlägt die Kirche zur falschen Zeit
+
+*Ton · Fehler*
+
+- **Was:** Wer um 10:21 aus dem Haus kommt, hört sofort zehn Schläge.
+- **Wo:** `update()` in `src/audio.ts:140` und `147`: Drinnen wird die Uhrzeit nicht mitgeführt, draußen gilt die alte Stunde als eben vergangen.
+- **Beleg:** Im Spiel nachgestellt: um 9 Uhr hinein, um 10:21 hinaus, Meldung „10 Schläge bei 10:22“.
+- **Auswirkung:** Klein, aber nach jedem längeren Besuch in Schule, Haus oder Kaffeehaus.
+- **Vorschlag:** Drinnen `this.hour` mitführen, ohne zu läuten.
+- **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
+
+### 35. „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen
 
 *Bild · Verbesserung*
 
@@ -404,7 +442,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Rasenfläche mit dem vorhandenen Splittkorn in Grün brechen, wie es beim Asphalt schon gelungen ist, Scheinwerfer als grauen Rand mit hellem Kern malen.
 - **Aufwand:** klein · **Risiko:** gering (Bildzeit auf Niedrig nachmessen) · **Ohne Rückfrage:** ja
 
-### 33. Schrift im Trickrad sehr klein
+### 36. Schrift im Trickrad sehr klein
 
 *Bedienung · Verbesserung*
 
@@ -415,7 +453,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Schrift auf 11 bis 12 px, dafür das Bild darüber kleiner; lange Namen in zwei Zeilen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 34. „1 Mäuse“ nach der Mäusejagd
+### 37. „1 Mäuse“ nach der Mäusejagd
 
 *Texte · Fehler*
 
@@ -426,7 +464,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Wie im Slowenischen: „Mäuse: 1“, „Mice: 1“, „Catches: 1“.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 35. Die Alte Rebe heißt im deutschen Spiel zweimal verschieden
+### 38. Die Alte Rebe heißt im deutschen Spiel zweimal verschieden
 
 *Texte · Verbesserung*
 
@@ -437,7 +475,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** „Alte Rebe“, wie auf der Tafel.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 36. App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen
+### 39. iPhone mit Stummschalter: kein Ton und kein Hinweis
+
+*Ton · Geschmackssache*
+
+- **Was:** Steht der Schalter an der Seite auf „lautlos“, bleibt das Spiel stumm, obwohl die Lautstärke im Spiel aufgedreht ist.
+- **Wo:** `unlock()` in `src/audio.ts:127`, die Einstellung `navigator.audioSession` wird nicht verwendet.
+- **Beleg:** Code gelesen, Verhalten laut [WebKit-Meldung 237322](https://bugs.webkit.org/show_bug.cgi?id=237322). Am Gerät nicht geprüft.
+- **Auswirkung:** Spieler halten den Ton für kaputt. Andererseits erwarten viele, dass „lautlos“ gilt.
+- **Vorschlag:** So lassen und bei „Lautstärke“ einen Halbsatz ergänzen („am iPhone Stummschalter beachten“), oder `audioSession.type = "playback"` setzen, dann spielt der Ton trotzdem.
+- **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** nein, Geschmackssache
+
+### 40. App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen
 
 *Tempo · Verbesserung*
 
@@ -448,7 +497,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Wenn der Browser „Datensparen“ meldet (`navigator.connection.saveData`), erst laden, wenn jemand „Als App“ antippt.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 37. Englisch: „A tit sits at the blue bird box“
+### 41. Autos sind nur so laut wie die eigenen Pfoten
+
+*Ton · Geschmackssache*
+
+- **Was:** Ein Auto mit 36 km/h in 5 m Entfernung ist gleich laut wie die Katze im Trab auf Stein.
+- **Wo:** Kanal `car` in `src/audio.ts:142`.
+- **Beleg:** Einzeln gerechnet, auch durch einen nachgestellten Handylautsprecher: −40 dB gegen −39 dB.
+- **Auswirkung:** Der Verkehr wirkt weit weg, man hört ein Auto erst, wenn es da ist.
+- **Vorschlag:** Autos etwa doppelt so laut (+6 dB), nur im Umkreis von 15 m.
+- **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** nein, Geschmackssache
+
+### 42. Englisch: „A tit sits at the blue bird box“
 
 *Texte · Geschmackssache*
 
@@ -487,6 +547,8 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Fotomodus** passt auch auf 640 × 360 vollständig auf den Bildschirm.
 - **Texte:** Alle 588 Texte sind in drei Sprachen vorhanden, Rechtschreibung ohne Fund. Knöpfe heißen in den Erklärungen genau so wie auf dem Bildschirm. Der Ton ist freundlich und für Kinder verständlich, die österreichischen Wörter (Masche, Polster, Kluppen, Stiegenhaus) passen.
 - **Infotafeln:** neun von zehn stimmen mit den Quellen überein (Tabelle weiter unten).
+- **Klang:** Alle 38 Bausteine laufen ohne Übersteuern, Aufnahmen und errechnete Klänge sind gleich laut abgestimmt. Durch einen nachgestellten Handylautsprecher geht nur das ferne Stadtrauschen verloren, Schnurren, Regen, Vögel und Schritte bleiben. Miauen kommt von der richtigen Seite.
+- **Ton nach Unterbrechung:** Start erst nach Berührung, Pause im Hintergrund und Wiederaufnahme nach einem Anruf sind im Code vorgesehen und nachgestellt geprüft.
 
 ## Ohne echtes Gerät nicht prüfbar
 
@@ -497,7 +559,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 
 ## Quellen zu den Tafeln
 
-Neun von zehn Tafeln stimmen mit den Quellen überein, beim Gerichtsturm siehe Punkt 20. Gelesen wurden Suchergebnisse mit Auszügen, nicht die ganzen Seiten.
+Neun von zehn Tafeln stimmen mit den Quellen überein, beim Gerichtsturm siehe Punkt 21. Gelesen wurden Suchergebnisse mit Auszügen, nicht die ganzen Seiten.
 
 | Tafel | bestätigt | Quelle |
 |---|---|---|
@@ -534,3 +596,5 @@ Neun von zehn Tafeln stimmen mit den Quellen überein, beim Gerichtsturm siehe P
 | 5 | alle 588 Texte in drei Sprachen gelesen, dazu Rechtschreibprüfung mit den Wörterbüchern de-AT, en-GB und sl-SI | kein Schreibfehler, unbekannt sind nur Namen und Kindersprache; Slowenisch hat kein Muttersprachler gelesen |
 | 5 | Knopfnamen in Hinweisen mit den echten Beschriftungen verglichen, Mehrzahl mit 0, 1, 2 und 5 geprüft, ungenutzte Texte gesucht | siehe Funde, nichts ungenutzt bis auf „Höhe“ (`altA`) |
 | 5 | zehn Infotafeln mit 15 Suchen gegen Quellen geprüft | neun richtig, eine irreführend |
+| 6 | `ton.mjs` (38 Klänge offline gerechnet) | keine Übersteuerung, keine stummen Klänge |
+| 6 | eigene Messungen: Pegel mit nachgestelltem Handylautsprecher, Mischung an 5 Orten im laufenden Spiel, Schrittklang auf Brücken und in Räumen bei Regen und Schnee, Läutzeiten, Glocke nach dem Hinausgehen | siehe Funde, in Räumen stimmt der Schrittklang |
