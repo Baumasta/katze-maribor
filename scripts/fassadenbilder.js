@@ -1,0 +1,5 @@
+// Fassaden aus Katzenhöhe, gleiche Stellen: URL=…?debug&name=vor&q=3[&nur=f1,f2]
+async (g, H) => {
+  const P = new URLSearchParams(location.search), N = P.get('name') || 'neu', q = +(P.get('q') ?? 3), only = P.get('nur')?.split(','); g.view.auto = false; g.view.setQuality(q); g.weather.set('day', 'sun'); g.city.look(q, true); g.city.since = 1; g.city.look(q, true); for (let i = 0; i < 200 && !g.surf.ready; i++) await new Promise((r) => setTimeout(r, 100)); for (let i = 0; i < 40; i++) g.city.look(q, true);
+  for (const [n, p, t, f, w] of [['f1', [7.6, 0.6, -13.5], [15, 3.2, -19], 62], ['f2', [9.8, 0.5, -10.2], [13.5, 0.9, -13.5], 52], ['f3', [6, 0.6, -25], [14, 3, -29], 62], ['f4', [-14, 0.6, -50], [-24, 4, -60], 62], ['f5', [-478, 0.5, 668], [-486, 4, 652], 62], ['f6', [-560, 0.5, 772], [-572, 3, 757], 60], ['f7', [8.4, 0.6, -28.5], [14, 1.6, -31.5], 45], ['f8', [7.6, 0.6, -13.5], [15, 3.2, -19], 62, 'night']]) { if (only && !only.includes(n)) continue; g.weather.set(w ?? 'day', 'sun'); await H.go(p[0], p[2], 0, 130); H.run(w ? 200 : 40); g.rig.group.visible = false; H.view(`${N}-${n}`, p, t, f); }
+}

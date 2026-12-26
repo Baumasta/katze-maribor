@@ -77,6 +77,8 @@ export class Collision {
   private o: [number, number] = [0, 0];
   /** Höchste begehbare Fläche unter (x,z) bis yMax; r verbreitert die Auflage etwas */
   support(x: number, z: number, yMax: number, r = 0.02) { let h = this.ground(x, z); this.each(x, z, r, (s) => { if ((s.k === 'poly' && s.roof ? s.e! : s.t) <= yMax && s.t > h && this.dist(s, x, z, this.o) < r) { const t = this.top(s, x, z); if (t <= yMax && t > h) h = t; } }); return h; }
+  /** Unterkante des nächsten Hindernisses über der Höhe y (Podest, Tischplatte), sonst unendlich */
+  above(x: number, z: number, y: number, r = 0.1) { let h = Infinity; this.each(x, z, r, (s) => { if (s.b >= y && s.b < h && this.dist(s, x, z, this.o) < r) h = s.b; }); return h; }
   /** Schiebt einen Kreis aus allen Hindernissen, die höher als y+step sind */
   push(p: { x: number; z: number }, r: number, y: number, step: number, height = 0.28) {
     let hit = false; for (let it = 0; it < 3; it++) { let any = false; this.each(p.x, p.z, r, (s) => { if (s.t <= y + step || s.b >= y + height) return; const d = this.dist(s, p.x, p.z, this.o); if (d < r - 1e-4 && (s.k !== 'poly' || !s.roof || this.top(s, p.x, p.z) > y + step)) { p.x += this.o[0] * (r - d); p.z += this.o[1] * (r - d); any = hit = true; } }); if (!any) break; } return hit;

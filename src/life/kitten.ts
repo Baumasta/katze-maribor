@@ -9,7 +9,7 @@ const K = 0.54;
 export class Kitten {
   group = new THREE.Group(); rig: CatRig; x = 0; y = 0; z = 0; yaw = 0; v = 0; vx = 0; vz = 0; st: 'off' | 'hide' | 'follow' | 'go' = 'off'; private rate = 0; private sit = 1; private way: number[] = []; private stuck = 0; private to = [0, 0, 0]; call = 2;
   constructor(private col: Collision, private near: (x: number, z: number) => { x: number; z: number } | null) {
-    const proxy = { support: (x: number, z: number, y: number, r: number) => col.support(x * K, z * K, y * K, r * K) / K } as unknown as Collision; this.rig = new CatRig(proxy, buildCatGeometry(0.0066)); this.group.scale.setScalar(K); this.group.add(this.rig.group); this.group.visible = false; this.dress(false);
+    const proxy = { support: (x: number, z: number, y: number, r: number) => col.support(x * K, z * K, y * K, r * K) / K } as unknown as Collision; this.rig = new CatRig(proxy, buildCatGeometry(0.0079)); this.group.scale.setScalar(K); this.group.add(this.rig.group); this.group.visible = false; this.dress(false);
   }
   dress(collar: boolean) { this.rig.setLook({ name: '', coat: 'red', eyes: 'blue', collar: collar ? 'blue' : 'none' }); }
   private inp(look: number): RigIn { return { x: this.x / K, y: this.y / K, z: this.z / K, yaw: this.yaw, v: this.v / K, vy: 0, yawRate: this.rate, mode: 'ground', modeT: 1, sneak: 0, sit: this.sit, lookYaw: look, lookPitch: 0.1, swim: 0, shake: 0 }; }

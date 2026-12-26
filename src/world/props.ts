@@ -23,6 +23,7 @@ const defs: Record<string, Def> = {
   fountain: { b: (g) => { g.tube([0, 0, 0], [0, 0.8, 0], 0.16, 0.12, 12, L.concrete, WHITE); g.tube([0, 0.8, 0], [0, 0.92, 0], 0.16, 0.26, 12, L.concrete, WHITE, true); }, c: (c, x, z) => c.cyl(x, z, 0.2, 0, CURB + 0.92), max: 70 },
 };
 /** Leuchtenköpfe der geladenen Kacheln */
+/** Lampen je Schlüssel: x, y, z und wahlweise Stärke */
 export const lamps = new Map<string, number[][]>();
 export function propKit(mat: THREE.Material): Kit {
   const F: Record<string, Field> = {}; for (const k in defs) { const g = new Geo(); defs[k].b(g); F[k] = new Field([{ geo: g.build(), mat, max: defs[k].max ?? 130 }], k === 'lamp' ? 3 : defs[k].r ?? 1.3, k === 'lamp' ? 2.4 : 0.6, 22); }

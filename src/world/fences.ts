@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { Geo, L, rgb, WHITE } from './geo';
 import { Field, Item, Kit, Lod } from './field';
 import { Collision, CURB } from '../collision';
-import { hash2 } from '../util';
+import { hash2, rng } from '../util';
+import { leafMat, leafTexture } from './trees';
 import { relief } from './relief';
 const P = 1.6, W = WHITE, HW: Record<string, number> = { hedge: 0.32, wall: 0.16, sockel: 0.1, metal: 0.035, mesh: 0.035, wood: 0.04 };
 /** Maschendraht: durchsichtige Rautentextur, eine Fläche je Feld */
@@ -26,6 +27,13 @@ function hedge(g: Geo, n: number) { // gewölbter Querschnitt mit Beulen
   for (let i = 0; i < n; i++) for (let q = 0; q < 7; q++) g.quad(at(i, q), at(i + 1, q), at(i + 1, q + 1), at(i, q + 1), L.hedge, W, [i * 0.45, q * 0.35, (i + 1) * 0.45, (q + 1) * 0.35], q < 2 || q > 5 ? rgb('#c4cdb8') : W);
   for (const [i, s] of [[0, 1], [n, -1]]) { const c = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => at(i, q)); if (s < 0) for (const [a, b, d, e] of [[0, 1, 6, 7], [1, 2, 5, 6], [2, 3, 4, 5]]) g.quad(c[a], c[e], c[d], c[b], L.hedge, W, [0, 0, 0.5, 0.4]); else for (const [a, b, d, e] of [[0, 1, 6, 7], [1, 2, 5, 6], [2, 3, 4, 5]]) g.quad(c[e], c[a], c[b], c[d], L.hedge, W, [0, 0, 0.5, 0.4]); }
 }
+/** Laubkarten auf der Hecke, damit der Rand nicht glatt wirkt */
+function hedgeLeaves() {
+  const r = rng(77), p: number[] = [], n: number[] = [], u: number[] = [], c: number[] = [], ix: number[] = [], q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3();
+  for (let i = 0; i < 64; i++) { const top = i % 4 === 0, s = i % 2 ? 1 : -1, x = ((i * 0.618) % 1) * P, y = top ? 0.99 + r() * 0.05 : 0.1 + r() * 0.85, z = top ? (r() - 0.5) * 0.4 : s * (0.325 + r() * 0.05), S = 0.16 + r() * 0.06, N = top ? [0, 1, z] : [0, 0.35, s], l = Math.hypot(...N), g = top ? 0.3 : 0.13 + y * 0.13, k = p.length / 3; q.setFromEuler(e.set(top ? -1.45 + r() * 0.5 : (r() - 0.5) * 0.45, (s < 0 ? Math.PI : 0) + (r() - 0.5) * 0.45, r() * 6.28));
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { v.set(a * S, b * S, 0).applyQuaternion(q); p.push(x + v.x, Math.max(0.02, y + v.y), z + v.z); n.push(N[0] / l, N[1] / l, N[2] / l); u.push((a + 1) / 2, (b + 1) / 2); c.push(g, g, g); } ix.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+  const g = new THREE.BufferGeometry(); for (const [k, a, m] of [['position', p, 3], ['normal', n, 3], ['uv', u, 2], ['color', c, 3]] as [string, number[], number][]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, m)); g.setIndex(ix); return g;
+}
 const far: Record<string, (g: Geo) => void> = {
   metal: (g) => { for (const y of [0.1, 0.86]) for (const s of [1, -1]) g.box([s > 0 ? 0 : P, 0, 0], s > 0 ? 0 : Math.PI, 0, P, y, y + 0.035, -0.012, 0.012, L.plain, W); for (let i = 0; i < 6; i++) g.tube([(i * P) / 6, 0, 0], [(i * P) / 6, 1, 0], 0.013, 0.012, 3, L.plain, W); },
   wood: (g) => g.box([0, 0, 0], 0, 0, P, 0.05, 0.97, -0.012, 0.022, L.wood, rgb('#d5d0c8'), 0.55),
@@ -38,7 +46,7 @@ export function fenceKit(mat: THREE.Material): Kit {
   const F: Record<string, Field> = {}; for (const k in near) {
     const g = new Geo(); near[k](g); const lods: Lod[] = [];
     if (k === 'mesh') { const g2 = new Geo(); g2.tube([0, 0, 0], [0, 1.03, 0], 0.028, 0.028, 3, L.plain, rgb('#5a6b5e')); lods.push({ geo: g.build(), mat, max: 30 }, { geo: ng, mat: net, max: 30, cast: false }, { geo: g2.build(), mat, max: 110, cast: false }, { geo: ng, mat: net, max: 110, cast: false }); }
-    else { const f = new Geo(); far[k](f); lods.push({ geo: g.build(), mat, max: 26, tint: true }, { geo: f.build(), mat, max: k === 'hedge' || k === 'wall' ? 220 : 130, cast: false, tint: true }); }
+    else { if (k === 'hedge') lods.push({ geo: hedgeLeaves(), mat: Object.assign(leafMat(leafTexture(4)).m, { emissiveIntensity: 0.03 }), max: 26, cast: false, tint: true, fine: true }); const f = new Geo(); far[k](f); lods.push({ geo: g.build(), mat, max: 26, tint: true }, { geo: f.build(), mat, max: k === 'hedge' || k === 'wall' ? 220 : 130, cast: false, tint: true }); }
     F[k] = new Field(lods, 1.4, 0.6, 20); F[k].drape = -P;
   }
   return { fields: Object.values(F), place(map, col: Collision, key) {

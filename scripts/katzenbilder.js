@@ -1,0 +1,3 @@
+async (g,H)=>{const P=new URLSearchParams(location.search),N=P.get('name')||'neu';g.view.auto=false;g.view.setQuality(+(P.get('q')??3));g.weather.set('day','sun');await H.go(7.7,-13.2,2.25,90);H.run(120);const c=g.cat;
+const S=(n,a,d,h,ty,f,fz=0)=>{const w=c.yaw+a;H.snap(N+'-'+n,[c.x+Math.sin(w)*d,c.y+h,c.z+Math.cos(w)*d],[c.x+Math.sin(c.yaw)*fz,c.y+ty,c.z+Math.cos(c.yaw)*fz],f)};
+S('k1',1.35,1.0,.32,.17,38);S('k2',.45,.62,.32,.25,30,.2);S('k6',0,.62,.3,.25,24,.2);S('k7',.35,.42,.06,.04,34,.1);S('k3',Math.PI-.25,1.15,.62,.17,38,-.05);H.run(40,{y:1});S('k4',1.5,1.0,.28,.16,42);H.run(400);S('k5',.7,.85,.3,.18,38)}

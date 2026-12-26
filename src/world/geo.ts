@@ -9,7 +9,7 @@ export const WHITE: RGB = [1, 1, 1];
 
 /** Sammelt Dreiecke für das gemeinsame Weltmaterial */
 export class Geo {
-  /** Gelände, dem jeder Punkt folgt */ H: Relief | null = null; /** feste Zusatzhöhe (Haus auf seiner Grundhöhe) */ lift = 0;
+  /** Gelände, dem jeder Punkt folgt */ H: Relief | null = null; /** feste Zusatzhöhe (Haus auf seiner Grundhöhe) */ lift = 0; /** Feinnetz auf „Niedrig“: ohne Gewände, Konsolen und runde Rinnen */ lite = false;
   p: number[] = []; n: number[] = []; u: number[] = []; c: number[] = []; i: number[] = [];
   v(p: V3, n: V3, u: number, v: number, l: number, c: RGB) { this.p.push(p[0], p[1] + this.lift + (this.H ? this.H.h(p[0], p[2]) : 0), p[2]); this.n.push(n[0], n[1], n[2]); this.u.push(u, v, l + (p[1] > -1 && p[1] < 58 ? 0.4 - Math.max(0, p[1]) / 150 : 0)); /* Nachkomma = Höhe über dem Boden, für Schmutz am Sockel */ this.c.push(c[0], c[1], c[2]); return this.p.length / 3 - 1; }
   /** Viereck a,b,c,d gegen den Uhrzeigersinn; uv von (u0,v0) bis (u1,v1) */
@@ -76,3 +76,5 @@ export class Tiles {
   meshes(mat: THREE.Material, cast = true) { return [...this.m.values()].map((g) => { const o = new THREE.Mesh(g.build(), mat); o.castShadow = cast; o.receiveShadow = true; o.matrixAutoUpdate = false; return o; }); }
 }
 export { L };
+/** nimmt alles an und behält nichts: für Baugänge, die nur das Grob- oder nur das Feinnetz brauchen */
+export class Void extends Geo { v() { return 0; } quad() {} box() {} tube() {} pipe() {} poly() {} }
