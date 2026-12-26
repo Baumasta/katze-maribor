@@ -2,7 +2,7 @@
 
 Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am Spiel selbst ist nichts geändert, dieser Bericht ist die einzige neue Datei.
 
-**In Arbeit:** Der Bericht wird nach jedem Prüfbereich ergänzt. Bisher fertig: Bereich 1 (Fehler, die ein Spieler merkt), Bereich 2 (Bild aus Katzenhöhe), Bereich 3 (Tempo) und Bereich 4 (Bedienung).
+**In Arbeit:** Der Bericht wird nach jedem Prüfbereich ergänzt. Bisher fertig: Bereich 1 (Fehler, die ein Spieler merkt), Bereich 2 (Bild aus Katzenhöhe), Bereich 3 (Tempo), Bereich 4 (Bedienung) und Bereich 5 (Texte und Infotafeln).
 
 **So wurde geprüft:** im Browser Chromium mit nachgebildeter Grafikkarte (Software-Rendering), dazu alle vorhandenen Prüfskripte und eigene Tests mit echten Klicks. Ein echtes Handy stand nicht zur Verfügung. Jeder Punkt mit der Art „Fehler“ ist selbst nachgestellt. Vermutungen stehen getrennt weiter unten.
 
@@ -31,18 +31,24 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 | 17 | Blattbüschel schweben frei neben den Bäumen | Bild | Fehler | klein | ja |
 | 18 | Weiße Schrift auf den Tasten bei Schnee und Sonne schwach lesbar | Bedienung | Verbesserung | klein | nein |
 | 19 | Es regnet unter Dächern und Brücken | Bild | Fehler | klein | ja |
-| 20 | Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist | Bild | Verbesserung | klein | ja |
-| 21 | Start auf schwachen Handys: lange Rechenzeit ohne sichtbaren Fortschritt | Tempo | Verbesserung | mittel | ja |
-| 22 | „Hinausschauen“ passt nicht auf die Taste | Bedienung | Fehler | klein | ja |
-| 23 | Spiegelung in der Drau mit harten senkrechten Kanten | Bild | Verbesserung | klein | ja |
-| 24 | Wettlauf mit Stadtkatzen ist selten zu gewinnen | Spielfehler | Geschmackssache | klein | nein |
-| 25 | Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante | Bild | Verbesserung | mittel | ja |
-| 26 | Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar | Bild | Verbesserung | klein bis mittel | ja |
-| 27 | Keine Obergrenze bei 60 Bildern je Sekunde | Tempo | Geschmackssache | klein | nein |
-| 28 | Kleine Unstimmigkeiten bei Figuren und Aussicht | Bild | Verbesserung | klein | ja |
-| 29 | „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen | Bild | Verbesserung | klein | ja |
-| 30 | Schrift im Trickrad sehr klein | Bedienung | Verbesserung | klein | ja |
-| 31 | App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen | Tempo | Verbesserung | klein | ja |
+| 20 | Infotafel Gerichtsturm: Der heutige Turm ist nicht der von 1310 | Texte | Fehler | klein | ja |
+| 21 | Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist | Bild | Verbesserung | klein | ja |
+| 22 | Start auf schwachen Handys: lange Rechenzeit ohne sichtbaren Fortschritt | Tempo | Verbesserung | mittel | ja |
+| 23 | „Hinausschauen“ passt nicht auf die Taste | Bedienung | Fehler | klein | ja |
+| 24 | Spiegelung in der Drau mit harten senkrechten Kanten | Bild | Verbesserung | klein | ja |
+| 25 | Wettlauf mit Stadtkatzen ist selten zu gewinnen | Spielfehler | Geschmackssache | klein | nein |
+| 26 | Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante | Bild | Verbesserung | mittel | ja |
+| 27 | Tafeln und Schluss der Geschichten schließen mit „Los geht’s“ | Texte | Verbesserung | klein | ja |
+| 28 | Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar | Bild | Verbesserung | klein bis mittel | ja |
+| 29 | Einführung: „Weiter = schneller“ steht direkt über dem Knopf „Weiter“ | Texte | Verbesserung | klein | ja |
+| 30 | Keine Obergrenze bei 60 Bildern je Sekunde | Tempo | Geschmackssache | klein | nein |
+| 31 | Kleine Unstimmigkeiten bei Figuren und Aussicht | Bild | Verbesserung | klein | ja |
+| 32 | „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen | Bild | Verbesserung | klein | ja |
+| 33 | Schrift im Trickrad sehr klein | Bedienung | Verbesserung | klein | ja |
+| 34 | „1 Mäuse“ nach der Mäusejagd | Texte | Fehler | klein | ja |
+| 35 | Die Alte Rebe heißt im deutschen Spiel zweimal verschieden | Texte | Verbesserung | klein | ja |
+| 36 | App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen | Tempo | Verbesserung | klein | ja |
+| 37 | Englisch: „A tit sits at the blue bird box“ | Texte | Geschmackssache | klein | nein |
 
 ## Funde im Einzelnen
 
@@ -255,7 +261,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Einmal je halbe Sekunde prüfen, ob über der Katze etwas ist (`col.above` gibt es schon). Dann Regen nahe der Kamera ausblenden, Nässe nicht steigen lassen und das Fell trocknen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 20. Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist
+### 20. Infotafel Gerichtsturm: Der heutige Turm ist nicht der von 1310
+
+*Texte · Fehler*
+
+- **Was:** Auf der Tafel steht: „Der runde Turm stammt aus dem frühen 14. Jahrhundert, als Baujahr gilt 1310.“ Laut den Quellen stand 1310 ein Vorgänger an dieser Stelle.
+- **Wo:** Text `x_sod` in `src/i18n.ts` (alle drei Sprachen), Tafel am Sodni stolp in Lent, Sammelbuch.
+- **Beleg:** Drei Suchen, Auszüge aus Wikipedia und culture.si: ein gedrungener, eher eckiger Turm von 1310, völliger Neubau 1540, im 19. Jahrhundert aufgestockt, heutiges Aussehen von 1830, nach dem Teilbrand von 1937 in den 1950er-Jahren wiederhergestellt. Einzelne Jahreszahlen schwanken je Quelle, dass der heutige Turm nicht der von 1310 ist, sagen aber alle ausführlichen (siehe „Quellen zu den Tafeln“).
+- **Auswirkung:** Falsche Angabe auf einer Tafel, die ausdrücklich nur Geprüftes nennen soll.
+- **Vorschlag:** „Um 1310 stand hier ein erster Turm der Stadtmauer. 1540 wurde er neu gebaut, sein heutiges Aussehen stammt aus dem 19. Jahrhundert.“ Dazu Englisch und Slowenisch.
+- **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
+
+### 21. Schwimmende Katze: Beine unter Wasser wie ein blassblauer Geist
 
 *Bild · Verbesserung*
 
@@ -266,7 +283,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Körper unter Wasser mit der Tiefe in die Wasserfarbe abdunkeln, ab etwa 15 cm Tiefe kaum noch sichtbar.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 21. Start auf schwachen Handys: lange Rechenzeit ohne sichtbaren Fortschritt
+### 22. Start auf schwachen Handys: lange Rechenzeit ohne sichtbaren Fortschritt
 
 *Tempo · Verbesserung*
 
@@ -277,7 +294,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Fertig gerechnete Katze und Oberflächen nach dem ersten Start im Gerät ablegen und wiederverwenden (mit Kennung der Version). Dazu den vorhandenen Text mit einer Prozentzahl versehen.
 - **Aufwand:** mittel · **Risiko:** mittel (Ablage muss bei jeder neuen Version verfallen) · **Ohne Rückfrage:** ja
 
-### 22. „Hinausschauen“ passt nicht auf die Taste
+### 23. „Hinausschauen“ passt nicht auf die Taste
 
 *Bedienung · Fehler*
 
@@ -288,7 +305,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** „Aus dem Fenster schauen“ auf drei Zeilen oder kurz „Schauen“. Die Prüfung mit allen echten Beschriftungen füttern.
 - **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
 
-### 23. Spiegelung in der Drau mit harten senkrechten Kanten
+### 24. Spiegelung in der Drau mit harten senkrechten Kanten
 
 *Bild · Verbesserung*
 
@@ -299,7 +316,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Gespiegeltes Ufer ab etwa 250 m in die Dunstfarbe überblenden, wie es das echte Ufer im Bild auch tut.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 24. Wettlauf mit Stadtkatzen ist selten zu gewinnen
+### 25. Wettlauf mit Stadtkatzen ist selten zu gewinnen
 
 *Spielfehler · Geschmackssache*
 
@@ -310,7 +327,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Tempo der anderen Katze auf 4,8 bis 5,6 m/s senken, dann sollte ein guter Lauf meist reichen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** nein, Geschmackssache
 
-### 25. Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante
+### 26. Von der Piramida wirkt die Ebene heller als der Himmel, mit harter Kante
 
 *Bild · Verbesserung*
 
@@ -321,7 +338,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Dunstfarbe am Horizont genau auf die Himmelsfarbe derselben Blickrichtung setzen, auch bei Höhe über dem Tal.
 - **Aufwand:** mittel · **Risiko:** mittel (wirkt auf jedes Bild, Vergleich aller Wetterlagen nötig) · **Ohne Rückfrage:** ja
 
-### 26. Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar
+### 27. Tafeln und Schluss der Geschichten schließen mit „Los geht’s“
+
+*Texte · Verbesserung*
+
+- **Was:** Der Knopf unter einer Infotafel heißt „Los geht’s“, ebenso unter dem letzten Text jeder Geschichte.
+- **Wo:** `#sOk` in `index.html`, Text `gotIt` in `src/i18n.ts`; Englisch „Let’s go“, Slowenisch „Gremo“.
+- **Beleg:** Bild der Tafel „Stolnica – Dom“ und Textliste. In der Einführung passt „Los geht’s“, bei einer Tafel erwartet man danach etwas, das nicht kommt.
+- **Auswirkung:** Kleine Verwirrung, wirkt unfertig.
+- **Vorschlag:** Eigener Text „Schließen“ (Close, Zapri) für Tafeln, Fundstücke und Schlusstexte.
+- **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
+
+### 28. Mauerwerk von Wasserturm und Brückenpfeilern wiederholt sich sichtbar
 
 *Bild · Verbesserung*
 
@@ -332,7 +360,18 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Farbe und Helligkeit je Stein leicht verschieden rechnen, wie es die Putzwolken und Ziegelreihen schon tun, dazu die dunklen Haken im Foto abschwächen.
 - **Aufwand:** klein bis mittel · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 27. Keine Obergrenze bei 60 Bildern je Sekunde
+### 29. Einführung: „Weiter = schneller“ steht direkt über dem Knopf „Weiter“
+
+*Texte · Verbesserung*
+
+- **Was:** Schritt 1 sagt: „Leg den linken Daumen auf den Bildschirm und schieb ihn. Weiter = schneller.“ Darunter ist ein großer Knopf „Weiter“.
+- **Wo:** Text `i_walk` in `src/i18n.ts`, nur Deutsch (Englisch: „Further“ und „Next“).
+- **Beleg:** Bild der Einführung auf zwei Displays.
+- **Auswirkung:** Kinder können es so lesen, dass der Knopf „Weiter“ die Katze schneller macht, und überspringen damit das Üben.
+- **Vorschlag:** „… und schieb ihn. Je weiter du schiebst, desto schneller läuft die Katze.“ Ebenso auf der Hilfeseite (`help1`): „weiter schieben“ statt „weiter ausschlagen“, das kennt kein Kind.
+- **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
+
+### 30. Keine Obergrenze bei 60 Bildern je Sekunde
 
 *Tempo · Geschmackssache*
 
@@ -343,7 +382,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Entweder so lassen oder bei 60 deckeln, sobald die Automatik ihre höchste Stufe erreicht hat. Am Pixel eine halbe Stunde mit beidem vergleichen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** nein, Geschmackssache
 
-### 28. Kleine Unstimmigkeiten bei Figuren und Aussicht
+### 31. Kleine Unstimmigkeiten bei Figuren und Aussicht
 
 *Bild · Verbesserung*
 
@@ -354,7 +393,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Beine bei `COLD` als dunkle Strümpfe färben, Schuhe dunkel. Fensterbild im Winter weiß und grau einfärben.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 29. „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen
+### 32. „Niedrig“: Rasen verschmiert, Scheinwerfer als weiße Kästchen
 
 *Bild · Verbesserung*
 
@@ -365,7 +404,7 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Rasenfläche mit dem vorhandenen Splittkorn in Grün brechen, wie es beim Asphalt schon gelungen ist, Scheinwerfer als grauen Rand mit hellem Kern malen.
 - **Aufwand:** klein · **Risiko:** gering (Bildzeit auf Niedrig nachmessen) · **Ohne Rückfrage:** ja
 
-### 30. Schrift im Trickrad sehr klein
+### 33. Schrift im Trickrad sehr klein
 
 *Bedienung · Verbesserung*
 
@@ -376,7 +415,29 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Vorschlag:** Schrift auf 11 bis 12 px, dafür das Bild darüber kleiner; lange Namen in zwei Zeilen.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
 
-### 31. App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen
+### 34. „1 Mäuse“ nach der Mäusejagd
+
+*Texte · Fehler*
+
+- **Was:** Wer genau eine Maus fängt, liest „1 Mäuse“, Englisch „1 mice“. Bei Schneebällen, Laub und Schmetterlingen auf Englisch „1 catches“.
+- **Wo:** `fmt()` in `src/game/mini.ts:23`, Ergebnisseite, Bestwert und geteilter Text.
+- **Beleg:** Funktion mit 0, 1, 2 und 5 aufgerufen. Slowenisch ist richtig gelöst („Miši: 1“).
+- **Auswirkung:** Kleiner Sprachfehler an einer Stelle, die Kinder oft sehen.
+- **Vorschlag:** Wie im Slowenischen: „Mäuse: 1“, „Mice: 1“, „Catches: 1“.
+- **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
+
+### 35. Die Alte Rebe heißt im deutschen Spiel zweimal verschieden
+
+*Texte · Verbesserung*
+
+- **Was:** Die Fischgeschichte sagt: „Felix wartet bei der Alten Rebe.“ In der Ortsliste, im Sammelbuch und beim Entdecken steht auf Deutsch aber „Stara trta“. Dom, Burg und Alte Brücke sind dort übersetzt.
+- **Wo:** Text `sVine` in `src/i18n.ts:35`, erste Spalte. Englisch ist es mit „Old Vine“ richtig.
+- **Beleg:** Textliste und Fundstelle in `src/game/quests.ts:14`.
+- **Auswirkung:** Wer die Alte Rebe in der Liste sucht, findet sie nicht.
+- **Vorschlag:** „Alte Rebe“, wie auf der Tafel.
+- **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** ja
+
+### 36. App lädt 7,6 MB im Hintergrund, auch bei eingeschaltetem Datensparen
 
 *Tempo · Verbesserung*
 
@@ -386,6 +447,17 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Auswirkung:** Für die meisten egal, bei knappem Datenpaket unerwartet.
 - **Vorschlag:** Wenn der Browser „Datensparen“ meldet (`navigator.connection.saveData`), erst laden, wenn jemand „Als App“ antippt.
 - **Aufwand:** klein · **Risiko:** gering · **Ohne Rückfrage:** ja
+
+### 37. Englisch: „A tit sits at the blue bird box“
+
+*Texte · Geschmackssache*
+
+- **Was:** Richtig, aber ohne Zusatz auch ein derbes Wort. Im Vogelspiel heißen die Arten „Great tit“ und „Blue tit“.
+- **Wo:** Text `z_nest` in `src/i18n.ts`, Fundstück Vogelhaus.
+- **Beleg:** Textliste gelesen.
+- **Auswirkung:** Gekicher bei englischen Lesern.
+- **Vorschlag:** „A blue tit sits at the blue bird box.“
+- **Aufwand:** klein · **Risiko:** keines · **Ohne Rückfrage:** nein, Geschmackssache
 
 ## Gut, so lassen
 
@@ -413,6 +485,8 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Menüseiten:** große Flächen, klare Beschriftung, bleiben auch bei 320 px Breite sauber lesbar. `texte` und `oberflaeche` ohne Fehler.
 - **Zurücksetzen** fragt nach und braucht zwei Tipper.
 - **Fotomodus** passt auch auf 640 × 360 vollständig auf den Bildschirm.
+- **Texte:** Alle 588 Texte sind in drei Sprachen vorhanden, Rechtschreibung ohne Fund. Knöpfe heißen in den Erklärungen genau so wie auf dem Bildschirm. Der Ton ist freundlich und für Kinder verständlich, die österreichischen Wörter (Masche, Polster, Kluppen, Stiegenhaus) passen.
+- **Infotafeln:** neun von zehn stimmen mit den Quellen überein (Tabelle weiter unten).
 
 ## Ohne echtes Gerät nicht prüfbar
 
@@ -420,6 +494,23 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 - **Speichergrenze von Safari** am iPhone: wann das Handy die Seite beendet.
 - **Wischen vom linken Rand** am iPhone in Safari: Der linke Daumen liegt genau dort, wo Safari „eine Seite zurück“ auslöst. Ob das beim Laufen passiert, zeigt nur das Gerät (hängt mit Punkt 10 zusammen).
 - **Gefühl der Steuerung:** Druckpunkt, Trefferquote mit echten Daumen, Lesbarkeit in der Sonne.
+
+## Quellen zu den Tafeln
+
+Neun von zehn Tafeln stimmen mit den Quellen überein, beim Gerichtsturm siehe Punkt 20. Gelesen wurden Suchergebnisse mit Auszügen, nicht die ganzen Seiten.
+
+| Tafel | bestätigt | Quelle |
+|---|---|---|
+| Dom | 12. Jahrhundert, gotischer Chor, Bischofssitz seit 1859 durch Slomšek | [Wikipedia](https://en.wikipedia.org/wiki/Maribor_Cathedral), [Visit Maribor](https://visitmaribor.si/en/what-to-do/sights/4986-) |
+| Burg | ab 1478 unter Friedrich III., Museum seit 1938, Stiegenhaus, Loretokapelle | [Delo](https://www.delo.si/kultura/razno/od-utrdbe-prek-rezidence-do-muzeja), [culture.si](https://culture.si/en/Maribor_Regional_Museum) |
+| Rathaus | 1515 spätgotisch, 1563 bis 1565 umgebaut, Relief 1565 mit zwei Löwen | [Visit Maribor](https://www.visitmaribor.si/en/what-to-do/sights/4982-city-hall-rotovz), [Delo](https://www.delo.si/kultura/razno/mariborski-rotovz-praznuje-500-let) |
+| Pestsäule | Pest 1680, Säule 1743 von Joseph Straub, sechs Heilige | [Wikipedia](https://en.wikipedia.org/wiki/Plague_Column_(Maribor)), [kraji.eu](https://kraji.eu/slovenija/maribor_kuzno_znamenje/eng) |
+| Alte Rebe | über 400 Jahre, Guinness, Žametovka, Museum | [Regierung Sloweniens](https://www.gov.si/en/news/2020-12-02-worlds-oldest-vine/), [slovenia.info](https://www.slovenia.info/en/places-to-go/attractions/world-s-oldest-vine) |
+| Wasserturm | 1555, Mauer zum Judenturm | [Wikipedia](https://en.wikipedia.org/wiki/Maribor_Water_Tower), [Narodni dom](https://www.nd-mb.si/en/information/venues/water-tower) |
+| Gerichtsturm | Turm von 1310, aber Neubau 1540 und heutiges Aussehen 19. Jahrhundert | [Wikipedia](https://en.wikipedia.org/wiki/Judgement_Tower), [culture.si](https://culture.si/en/Judgement_Tower_Maribor) |
+| Synagoge | 1429 erwähnt, 1501 Allerheiligenkirche. Eine Arbeit nennt schon 1354, der Satz bleibt trotzdem richtig | [Wikipedia](https://en.wikipedia.org/wiki/Maribor_Synagogue) |
+| Franziskanerkirche | 1900 fertig, Richard Jordan aus Wien, Ziegel, zwei Türme | [In Your Pocket](https://inyourpocket.com/maribor/franciscan-church_43614v) |
+| Alte Brücke | 23. August 1913, drei Stahlbögen, Holzbrücke flussaufwärts | [Wikipedia](https://en.wikipedia.org/wiki/Old_Bridge_(Maribor)), [Structurae](https://structurae.net/en/structures/maribor-old-bridge) |
 
 ## Durchgeführte Prüfungen
 
@@ -440,3 +531,6 @@ Stand: 26. 12. 2026, geprüft wurde `main` bei Commit `47a4632` (Etappe 16). Am 
 | 3 | eigene Messungen: Rechenzeit und Speicher je Funktion, Shader im Spiel, Lecksuche (Stadt, Räume, Foto, Netze), Grafikspeicher, Startzeit bei 3 und 10 Mbit/s, Startzeit mit gebremstem Rechenkern, Automatik mit sehr langsamen Geräten, erste Berührung und Klänge | siehe Funde |
 | 4 | `oberflaeche` (auch `reise`), `texte` (132 Ansichten), `sprachen` | keine Auffälligkeit |
 | 4 | eigene Messungen: Lage und Größe aller Tasten auf 8 Displays, Verdeckung auf 12 Displays, Kontrast an 7 Orten, Breite aller Beschriftungen in 3 Sprachen, Zurück-Taste, Bilder von Einführung, Tafel, Tricks, Minispiel, Foto bei 640 × 360 und 360 × 640 | siehe Funde |
+| 5 | alle 588 Texte in drei Sprachen gelesen, dazu Rechtschreibprüfung mit den Wörterbüchern de-AT, en-GB und sl-SI | kein Schreibfehler, unbekannt sind nur Namen und Kindersprache; Slowenisch hat kein Muttersprachler gelesen |
+| 5 | Knopfnamen in Hinweisen mit den echten Beschriftungen verglichen, Mehrzahl mit 0, 1, 2 und 5 geprüft, ungenutzte Texte gesucht | siehe Funde, nichts ungenutzt bis auf „Höhe“ (`altA`) |
+| 5 | zehn Infotafeln mit 15 Suchen gegen Quellen geprüft | neun richtig, eine irreführend |
