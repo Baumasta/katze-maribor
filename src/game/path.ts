@@ -6,6 +6,7 @@ import { hyp } from '../util';
 const CELL = 12, key = (x: number, z: number) => Math.floor(x / CELL) * 4096 + Math.floor(z / CELL);
 export class Way {
   private X: number[] = []; private Z: number[] = []; /** Höhe: auf der Brücke oder am Boden darunter */ private Y: number[] = []; private L: number[][] = []; private grid = new Map<number, number[]>(); private D: Float64Array | null = null; private job: Generator | null = null; private gx = 1e9; private gz = 1e9; private wait = 0; private ready = false; private to: { x: number; z: number; m: number } | null = null;
+  /** Spur seit der letzten Stelle mit freier Sicht auf den Weg */ private trail: { x: number; y: number; z: number }[] = [];
   constructor(private city: City) {}
   private near(x: number, z: number, r: number, f: (i: number, d: number) => void) { const n = Math.ceil(r / CELL); for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) for (const i of this.grid.get(key(x + a * CELL, z + b * CELL)) ?? []) { const d = hyp(this.X[i] - x, this.Z[i] - z); if (d <= r) f(i, d); } }
   private *build(): Generator {
@@ -26,8 +27,10 @@ export class Way {
     if (hyp(x - this.gx, z - this.gz) > 3) { this.gx = x; this.gz = z; this.D = null; this.to = null; this.job = this.solve(x, z); }
     if (this.job) { const e = performance.now() + 1; do if (this.job.next().done) { this.job = null; this.wait = 0; } while (this.job && performance.now() < e); return this.to; }
     if ((this.wait -= dt) > 0 || !this.D) return this.to; this.wait = 0.35; const C = this.city.col, dyn = C.dyn, D = this.D, d0 = hyp(x - c.x, z - c.z); C.dyn = [];
-    try { if (d0 < 28 && this.clear(c.x, c.y, c.z, x, z)) return (this.to = { x, z, m: d0 }); const L: [number, number][] = []; this.near(c.x, c.z, 26, (i, d) => { if (d > 1.2) L.push([i, D[i] + d * 1.05]); }); L.sort((a, b) => a[1] - b[1]); let s = 0; for (const [i, m] of L) { if (m > 1e8) break; if (this.clear(c.x, c.y, c.z, this.X[i], this.Z[i], this.Y[i])) return (this.to = { x: this.X[i], z: this.Z[i], m }); if (++s > 14) break; }
-      /* nichts Freies unter den besten: nächster sichtbarer Knoten überhaupt */ L.sort((a, b) => hyp(this.X[a[0]] - c.x, this.Z[a[0]] - c.z) - hyp(this.X[b[0]] - c.x, this.Z[b[0]] - c.z)); s = 0; for (const [i, m] of L) { if (this.clear(c.x, c.y, c.z, this.X[i], this.Z[i], this.Y[i])) return (this.to = { x: this.X[i], z: this.Z[i], m }); if (++s > 14) break; } return this.to;
+    try { const T = this.trail, mark = () => { T.length = 0; T.push({ x: c.x, y: c.y, z: c.z }); }, e = T[T.length - 1]; if (d0 < 28 && this.clear(c.x, c.y, c.z, x, z)) { mark(); return (this.to = { x, z, m: d0 }); } const L: [number, number][] = []; this.near(c.x, c.z, 26, (i, d) => { if (d > 1.2) L.push([i, D[i] + d * 1.05]); }); L.sort((a, b) => a[1] - b[1]); let s = 0; for (const [i, m] of L) { if (m > 1e8) break; if (this.clear(c.x, c.y, c.z, this.X[i], this.Z[i], this.Y[i])) { mark(); return (this.to = { x: this.X[i], z: this.Z[i], m }); } if (++s > 14) break; }
+      /* nichts Freies unter den besten: nächster sichtbarer Knoten überhaupt */ L.sort((a, b) => hyp(this.X[a[0]] - c.x, this.Z[a[0]] - c.z) - hyp(this.X[b[0]] - c.x, this.Z[b[0]] - c.z)); s = 0; for (const [i, m] of L) { if (this.clear(c.x, c.y, c.z, this.X[i], this.Z[i], this.Y[i])) { mark(); return (this.to = { x: this.X[i], z: this.Z[i], m }); } if (++s > 14) break; }
+      /* hinter einem Haus ohne Sicht auf irgendeinen Weg: auf der eigenen Spur zurück, bis wieder einer frei ist */ if (e && hyp(e.x - c.x, e.z - c.z) > 8) T.length = 0; else if (e && hyp(e.x - c.x, e.z - c.z) > 1.2 && T.length < 80) T.push({ x: c.x, y: c.y, z: c.z });
+      s = 0; for (const p of T) { const d = hyp(p.x - c.x, p.z - c.z); if (d < 26 && d > 0.7 && this.clear(c.x, c.y, c.z, p.x, p.z, p.y)) return (this.to = { x: p.x, z: p.z, m: this.to?.m ?? d0 }); if (++s > 30) break; } return this.to;
     } finally { C.dyn = dyn; }
   }
 }
