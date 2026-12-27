@@ -45,7 +45,7 @@ export class View {
   render(city: City, fx: number, fz: number, fy = 0, inside = false) {
     const c = this.cam; c.updateMatrixWorld(); this.frustum.setFromProjectionMatrix(this.pm.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
     if (!inside) { const sc = [0.5, 0.75, 1, 1.15][this.q] * this.of(EASE.lod), M = c.matrixWorld.elements, t = ++this.turn, pe = c.projectionMatrix.elements, zoom = pe[0] + pe[5] * 7; city.fields.forEach((f, i) => f.pick(this.frustum, c.position, M, sc, (t + i) % 3 === 0, zoom)); } FINE.value = this.of(EASE.fine);
-    city.grass.density = [0.45, 0.75, 1, 1][this.q]; city.grass.near = (this.q > 2 ? 3.7 : 3.3) * this.of(EASE.grass);
+    { const d = [0.45, 0.75, 1, 1][this.q]; if (d !== city.grass.density) { city.grass.density = d; city.grass.refresh(); } } city.grass.near = (this.q > 2 ? 3.7 : 3.3) * this.of(EASE.grass);
     // Schattenkamera auf Texel einrasten, damit Kanten nicht flimmern
     const e = this.sun.shadow.camera.right, tx = (2 * e) / this.sun.shadow.mapSize.x, R = new THREE.Vector3(0, 1, 0).cross(SUN).normalize(), U = new THREE.Vector3().crossVectors(SUN, R), v = new THREE.Vector3(fx, fy, fz), a = Math.round(v.dot(R) / tx) * tx, b = Math.round(v.dot(U) / tx) * tx, d = v.dot(SUN);
     if (!this.still && (++this.odd >= EASE.shade[Math.round(this.ease)] || this.sp.distanceToSquared(v) > 0.4)) { this.odd = 0; this.r.shadowMap.needsUpdate = true; this.sp.copy(v); }
