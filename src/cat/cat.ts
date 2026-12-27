@@ -132,7 +132,7 @@ export class Cat {
     else if (!now) { const r = this.sky[0] * 0.5; this.wet = this.wet < r ? Math.min(r, this.wet + dt / 22) : Math.max(r, this.wet - dt / 45); }
     // Schnee bleibt auf Rücken und Kopf liegen; Laufen, Springen, Schütteln und Wasser werfen ihn ab
     { const f = this.sky[1], o = this.snow; if (now) this.snow = 0; else if (f > 0.1) this.snow = Math.min(1, this.snow + (dt * f) / (this.v < 0.3 ? 26 : 50)); else this.snow = Math.max(0, this.snow - dt / (this.col.room ? 14 : 70)); if (this.v > 3) this.snow = Math.max(0, this.snow - dt / 9); if (this.mode === 'land' && this.t < 0.03 && this.vy <= 0) this.snow *= 0.6; if (this.snow > 0.92 && this.idle > 5 && this.mode === 'ground' && this.shake <= 0 && !this.sit) this.shake = 1.25; if (this.shake > 0.2 && this.shake < 1) this.snow = Math.max(0, this.snow - dt * 1.3); if (o - this.snow > 0.012 && !now && (this.shake > 0 || this.v > 3 || this.mode === 'land')) this.onSnow?.(this.x, this.vis + 0.22, this.z); }
-    catUniforms.uWet.value = this.wet; catUniforms.uSnow.value = this.snow;
+    catUniforms.uWet.value = this.wet; catUniforms.uLev.value = now ? this.level + LEVEL : -999; catUniforms.uSnow.value = this.snow;
   }
   private tick = 0;
   /** passender Stamm vor der Katze */

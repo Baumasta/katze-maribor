@@ -31,8 +31,10 @@ export class Quests {
   private n(k: Id) { const v = this.s[k]; return typeof v === 'number' ? v : v.length; }
   private keep() { save('ziele', this.s); this.list(); }
   list() { $('goals').replaceChildren(...IDS.map((k) => { const n = Math.min(this.n(k), GOAL[k]), li = document.createElement('li'), a = document.createElement('b'), c = document.createElement('span'), h = document.createElement('small'), p = document.createElement('i'); li.className = n >= GOAL[k] ? 'done' : ''; a.textContent = t(TXT[k][0]); c.textContent = `${n} / ${GOAL[k]}`; h.textContent = k === 'spot' ? SPOTS.map((s, i) => (this.s.spot.includes(i) ? '✓ ' : '· ') + t(s.id)).join('  ') : t(TXT[k][1]); p.style.setProperty('--w', (n / GOAL[k]) * 100 + '%'); li.append(a, c, p, h); return li; })); }
-  note(s: string) { $('note').textContent = s; $('note').style.opacity = '1'; this.noteT = 3.2; }
-  private got(k: Id, txt: string) { const n = this.n(k), full = n === GOAL[k]; this.keep(); if (n <= GOAL[k]) this.note(`${txt}  ${n} / ${GOAL[k]}`); if (full) this.note(`${t(TXT[k][0])}: ${t('gFull')}`); this.audio.s?.chime(true, full); }
+  /** Meldungen nacheinander: höchstens drei in der Reihe, je rund 2 s, die letzte 3,2 s */ private line: string[] = [];
+  note(s: string) { if (this.noteT > 0 && s !== this.said) { const L = this.line; if (L.at(-1) === s) return; if (L.length > 1) L.shift(); L.push(s); this.noteT = Math.min(this.noteT, Math.max(0.05, 2 - (3.2 - this.noteT))); return; } this.said = s; $('note').textContent = s; $('note').style.opacity = '1'; this.noteT = 3.2; }
+  private said = '';
+  private got(k: Id, txt: string) { const n = this.n(k), full = n === GOAL[k]; this.keep(); if (k === 'paw' && n === 1) navigator.storage?.persist?.().catch(() => {}); /* den Browser bitten, den Spielstand nicht zu löschen (Safari: nach 7 Tagen Pause) */ if (n <= GOAL[k]) this.note(`${txt}  ${n} / ${GOAL[k]}`); if (full) this.note(`${t(TXT[k][0])}: ${t('gFull')}`); this.audio.s?.chime(true, full); }
   /** Taste „Fangen“ */
   grab(cat: Cat) { const p = this.life.ponds.find((q) => q.pond.shore(cat.x, cat.z) > -0.6); if (!p) return; const hit = p.grab(cat.x + Math.sin(cat.yaw) * 0.2, cat.z + Math.cos(cat.yaw) * 0.2); this.city.spray.burst(cat.x + Math.sin(cat.yaw) * 0.3, p.pond.y + LEVEL, cat.z + Math.cos(cat.yaw) * 0.3, 26, 0.9, 1.4); this.audio.s?.splash(0.5); cat.rig.meow(); if (hit) { this.s.fish++; this.got('fish', t('gFishOk')); } else this.note(t('gFishNo')); }
   onReset = () => {};
@@ -40,7 +42,7 @@ export class Quests {
   /** Punkte für die Karte */
   get marks() { return { paws: PAWS.filter((_, i) => this.found(i)), spots: SPOTS.map((s, i) => ({ ...s, on: this.s.spot.includes(i) })) }; }
   update(dt: number, cat: Cat) {
-    this.time += dt; if (this.noteT > 0 && (this.noteT -= dt) <= 0) $('note').style.opacity = '0'; const C = this.city.col;
+    this.time += dt; if (this.noteT > 0 && (this.noteT -= dt) <= 0) { const s = this.line.shift(); if (s === undefined) $('note').style.opacity = '0'; else { this.noteT = 0; this.said = ''; this.note(s); if (this.line.length) this.noteT = 2; } } const C = this.city.col;
     const near = this.life.ponds.some((p) => p.near < 1.05) && !cat.aloft && cat.mode === 'ground'; if (near !== this.canCatch) $('bCatch').hidden = !(this.canCatch = near);
     const dv = this.life.doves.scared; if (dv > this.doves) { this.s.dove += dv - this.doves; this.doves = dv; this.got('dove', t('gDoveOk')); }
     let close = 1e9, ci = -1; PAWS.forEach(([x, z, h = 0], i) => { const o = this.paws[i], d = hyp(x - cat.x, z - cat.z), on = d < 90 && !this.found(i); o.visible = on; if (!on) return; const y = (C.deck(x, z) ?? C.ground(x, z)) + h; o.position.y = y + 0.22 + Math.sin(this.time * 2 + i) * 0.025; o.rotation.y = this.time * 1.4 + i; o.scale.setScalar(1.15); if (d < 0.42 && Math.abs(cat.y - y) < 0.7) { this.s.paw.push(i); o.visible = false; this.got('paw', t('gPawOk')); } else if (d < close) { close = d; ci = i; } });

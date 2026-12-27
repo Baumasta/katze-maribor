@@ -4,7 +4,6 @@ import { relief } from './relief';
 import { GLOW } from './env';
 import { lamps } from './props';
 import { hash2 } from '../util';
-import type { Key } from '../i18n';
 /** Feinere Bauteile der Wahrzeichen: Eckquader, Gesimse, Rundbogenfries, Fensterrosette, Strebepfeiler, Reliefs. Lage und Form geschätzt */
 export interface Wall { k: string; h: number; tower: boolean; len: number; N: V3; P: (s: number, y: number, d: number) => V3; yT: number; occ: number; trim: RGB; wall: RGB }
 const mul = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
@@ -46,7 +45,6 @@ export function lions(g: Geo, x: number, y: number, z: number) {
 export const BOARDS: { id: string; x: number; z: number; a: number }[] = [
   { id: 'dom', x: -508.6, z: 521.2, a: 0 }, { id: 'burg', x: -205, z: 309, a: 1.6 }, { id: 'rat', x: -461, z: 654, a: 0 }, { id: 'pest', x: -479, z: 672, a: 1.2 }, { id: 'trta', x: -563, z: 777, a: 0 }, { id: 'vod', x: -248, z: 794.5, a: 3.1 }, { id: 'sod', x: -781, z: 745, a: 1.6 }, { id: 'syn', x: -317.2, z: 750.4, a: -2.9 }, { id: 'frz', x: -99, z: 385, a: 1.6 }, { id: 'most', x: -422, z: 716, a: 3.14 },
 ];
-export const boardTitle = (id: string) => `v_${id}` as Key, boardText = (id: string) => `x_${id}` as Key;
 export function buildBoards(g: Geo, col: Collision) {
   const S = rgb('#4a5055'), W = rgb('#f3efe4'), B = rgb('#1f5fa8'), T = rgb('#8b8f92'); for (const { x, z, a } of BOARDS) { const y = relief.h(x, z) + CURB, s = Math.sin(a), c = Math.cos(a), Q = (u: number, v: number, d: number): V3 => [x + c * u + s * d, v, z - s * u + c * d]; g.lift = y; for (const e of [-0.36, 0.36]) g.tube(Q(e, -0.5, -0.03), Q(e, 0.98, -0.12), 0.024, 0.024, 7, L.plain, S);
     const pan = (u0: number, u1: number, t0: number, t1: number, d: number, q: RGB) => { const p = (u: number, t: number): V3 => Q(u, 0.62 + t * 0.52, 0.07 - t * 0.24 + d); g.quad(p(u0, t0), p(u1, t0), p(u1, t1), p(u0, t1), L.plain, q); g.quad(p(u1, t0), p(u0, t0), p(u0, t1), p(u1, t1), L.plain, S); }; pan(-0.47, 0.47, -0.04, 1.04, 0, S); pan(-0.44, 0.44, 0, 1, 0.012, W); pan(-0.44, 0.44, 0.8, 1, 0.016, B); pan(-0.38, 0.1, 0.87, 0.93, 0.02, W); pan(0.06, 0.38, 0.12, 0.68, 0.016, rgb('#c9b893')); pan(0.13, 0.31, 0.12, 0.44, 0.02, rgb('#8d5a3c')); pan(0.18, 0.26, 0.44, 0.6, 0.02, rgb('#6d7f78')); for (let i = 0; i < 7; i++) pan(-0.38, 0.0 - (i === 6 ? 0.16 : (i % 3) * 0.03), 0.64 - i * 0.08, 0.67 - i * 0.08, 0.016, T);

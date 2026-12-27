@@ -22,7 +22,7 @@ import { CURB } from '../collision';
 const SPOT = { x: -150, z: 60, yaw: 0.6 }, /** Wiese im Park, weit weg von Straßen */ LAWN = { x: -204, z: 18, yaw: 2 }, WAIT = 3.2, $ = (id: string) => document.getElementById(id)!;
 export const fmt = (g: Game, v: number) => (COUNT.has(g) ? t(g === 'mice' ? 'nMice' : 'nHits').replace('{n}', String(v)) : `${v.toFixed(1).replace('.', lang === 'en' ? '.' : ',')} s`);
 export class MiniGames {
-  on: Game | null = null; group = new THREE.Group(); private ready = 0; time = 0; score = 0; private step = 0; private base: [number, number, number][] = []; private rings: THREE.Mesh[] = []; private at = { x: 0, z: 0 }; private call = 0; private back = { x: 0, z: 0, yaw: 0 }; private last: { g: Game; v: number; best: boolean } | null = null; private seen = 0;
+  on: Game | null = null; group = new THREE.Group(); private ready = 0; time = 0; score = 0; private step = 0; private base: [number, number, number][] = []; private rings: THREE.Mesh[] = []; private at = { x: 0, z: 0 }; private call = 0;  private last: { g: Game; v: number; best: boolean } | null = null; private seen = 0;
   /** von main.ts belegt */ go = async (_x: number, _z: number, _yaw: number, _y?: number) => {}; show = (_page: string) => {}; play = () => {}; bell = (_big: boolean) => {}; meow = (_x: number, _z: number) => {};
   constructor(private city: City, private cat: Cat, private life: Life, private prog: Progress, private camYaw: () => number, private name: () => string) {
     for (let i = 0; i < 2; i++) { const m = new THREE.MeshBasicMaterial({ color: i ? '#c98a2a' : '#ffc53a', transparent: true, opacity: i ? 0.4 : 0.95, depthWrite: !i }); m.defines = { GLOWS: '', NOSNOW: '' }; const r = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.045, 10, 36), m); r.visible = false; this.rings.push(r); this.group.add(r); }
@@ -61,7 +61,7 @@ export class MiniGames {
     ar.hidden = false; ar.style.transform = `rotate(${wrapPi(this.camYaw() - Math.atan2(ax - c.x, az - c.z))}rad)`; this.hud();
   }
   async start(g: Game) {
-    this.stop(); const c = this.cat; this.back = { x: c.x, z: c.z, yaw: c.yaw };
+    this.stop(); const c = this.cat; 
     if (g === 'mice') { await this.go(SPOT.x, SPOT.z, SPOT.yaw); this.life.mice.clear(); this.life.mice.rush = true; }
     if (g === 'roof' || g === 'old') { const W = RUN(g), [a, b] = W as [number[], number[]], yaw = Math.atan2(b[0] - a[0], b[1] - a[1]), C = this.city.col; await this.go(a[0] + Math.sin(yaw) * -0.2, a[1] - Math.cos(yaw) * 0.2, yaw, 400); this.base = W.map(([x, z]) => [x, C.support(x, z, 400, 0.05), z]); }
     if (g === 'hide') { if (this.city.col.room || c.y > this.city.col.terrain(c.x, c.z) + 1 || c.inWater) /* im Haus, oben oder im Wasser: zum Park */ await this.go(SPOT.x, SPOT.z, SPOT.yaw); else this.play(); }

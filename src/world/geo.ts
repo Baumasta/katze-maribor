@@ -72,13 +72,6 @@ export class Geo {
 const KEEP = location.search.includes('debug') && !location.search.includes('frei');
 /** Netz nach dem Hochladen aus dem Arbeitsspeicher nehmen (die Grafikkarte hat es); nach Verlust des Grafikkontexts baut die Stadt neu. Tests brauchen die Daten: ?debug behält sie, &frei nicht */
 export const release = (g: THREE.BufferGeometry) => { if (KEEP) return; if (!g.boundingSphere) g.computeBoundingSphere(); for (const a of [...Object.values(g.attributes), g.index]) if (a && (a as THREE.BufferAttribute).isBufferAttribute) (a as THREE.BufferAttribute).onUpload(function (this: any) { this.array = new this.array.constructor(0); }); };
-/** Mehrere Geo-Eimer nach Kacheln, damit außerhalb des Bildes nichts gezeichnet wird */
-export class Tiles {
-  m = new Map<string, Geo>();
-  constructor(public size = 70) {}
-  at(x: number, z: number) { const k = Math.floor(x / this.size) + ',' + Math.floor(z / this.size); let g = this.m.get(k); if (!g) this.m.set(k, (g = new Geo())); return g; }
-  meshes(mat: THREE.Material, cast = true) { return [...this.m.values()].map((g) => { const o = new THREE.Mesh(g.build(), mat); o.castShadow = cast; o.receiveShadow = true; o.matrixAutoUpdate = false; return o; }); }
-}
 export { L };
 /** nimmt alles an und behält nichts: für Baugänge, die nur das Grob- oder nur das Feinnetz brauchen */
 export class Void extends Geo { v() { return 0; } quad() {} box() {} tube() {} pipe() {} poly() {} }
