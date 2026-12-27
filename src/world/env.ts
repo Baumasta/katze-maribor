@@ -13,7 +13,10 @@ S.project_vertex = S.project_vertex.replace(/mvPosition = instanceMatrix \* mvPo
 #if defined( USE_INSTANCING ) && !defined( KIND )
 	if ( instanceMatrix[0].w > 0. && projectionMatrix[2][3] < -.5 ) mvPosition.xyz *= 1. + instanceMatrix[0].w / length( mvPosition.xyz );
 #endif
-gl_Position = `); /* Rand der Schattenkarte: Schatten laufen weich aus statt an einer Kante zu enden */ S.shadowmap_pars_fragment = S.shadowmap_pars_fragment.replace('return mix( 1.0, shadow, shadowIntensity );', 'vec2 rim = abs( shadowCoord.xy - .5 ); return mix( 1.0, shadow, shadowIntensity * ( 1. - smoothstep( .4, .49, max( rim.x, rim.y ) ) ) );');
+gl_Position = `);
+  /* Weicher Schatten mit fünf festen Punkten (gedrehtes Quadrat und Mitte, in beiden Richtungen gleich weit auseinander): three.js verdreht die Punkte je Bildpunkt nach einem regelmäßigen Muster, das lag als feines Gewebe auf Boden und Wänden. Ohne Rauschen und Winkelfunktionen, daher auch billiger */
+  { const P = S.shadowmap_pars_fragment, i = P.indexOf('float phi = interleavedGradientNoise( gl_FragCoord.xy )'), j = P.indexOf(') * 0.2;', i), T = (x: number, y: number) => `texture( shadowMap, vec3( shadowCoord.xy + vec2( ${x.toFixed(2)}, ${y.toFixed(2)} ) * radius, shadowCoord.z ) )`; if (i > 0 && j > i) S.shadowmap_pars_fragment = `${P.slice(0, i)}shadow = ( ${[T(0, 0), T(0.62, 0.31), T(-0.31, 0.62), T(-0.62, -0.31), T(0.31, -0.62)].join(' + ')} ${P.slice(j)}`; }
+  /* Rand der Schattenkarte: Schatten laufen weich aus statt an einer Kante zu enden */ S.shadowmap_pars_fragment = S.shadowmap_pars_fragment.replace('return mix( 1.0, shadow, shadowIntensity );', 'vec2 rim = abs( shadowCoord.xy - .5 ); return mix( 1.0, shadow, shadowIntensity * ( 1. - smoothstep( .4, .49, max( rim.x, rim.y ) ) ) );');
 S.worldpos_vertex = S.worldpos_vertex.replace('worldPosition = instanceMatrix * worldPosition;', 'worldPosition = instanceMatrix * worldPosition; worldPosition.w = 1.0;');
 S.common = V + S.common;
 // Weltlage und Weltnormale aus den Blickwerten; so braucht kein Material eigene Zusatzdaten
