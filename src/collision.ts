@@ -47,6 +47,12 @@ export class Collision {
   ponds: Pond[] = [];
   /** Uferabstand im Teich, sonst -1 */
   shore(x: number, z: number) { for (const p of this.ponds) { const d = p.shore(x, z); if (d >= 0) return d; } return -1; }
+  /** Steht jemand in Höhe y auf der Platte einer Brücke? */
+  over(x: number, y: number, z: number) { const d = this.deck(x, z); return d !== null && y > d - 1; }
+  /** Uferabstand, wenn in Höhe y wirklich Wasser ist (auf Brücken nicht), sonst -1 */
+  wet(x: number, y: number, z: number) { const d = this.shore(x, z); return d >= 0 && this.over(x, y, z) ? -1 : d; }
+  /** Boden für jemanden in Höhe y: Brückenplatte oder Grund */
+  floor(x: number, y: number, z: number) { return this.over(x, y, z) ? this.support(x, z, y + 0.3) : this.ground(x, z); }
   /** Wasserspiegel-Grundhöhe des Gewässers an dieser Stelle */
   level(x: number, z: number) { for (const p of this.ponds) if (p.shore(x, z) >= 0) return p.y; return 0; }
   ground(x: number, z: number) { if (this.room && x > 2000) return this.room.floor(x, z); for (const p of this.ponds) { const d = p.shore(x, z); if (d >= 0) return bedAt(d, p.deep) + (this.flat ? 0 : p.y); } return (this.flat ? 0 : relief.h(x, z)) + (this.road.has(x, z) ? 0 : CURB); }
