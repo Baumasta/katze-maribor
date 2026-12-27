@@ -5,7 +5,7 @@ import type { Progress } from './progress';
 import type { ActName } from '../cat/acts';
 import { Key, onLang, t } from '../i18n';
 import { load, save } from '../store';
-import { clamp, damp, wrapPi } from '../util';
+import { clamp, damp, wrapPi, hyp } from '../util';
 /** Tricks: Kreismenü, Freischalten durch Aufgaben, Ablauf der Bewegungen, Kombos mit Punkten und kurzer Zeitlupe */
 export const TRICKS = ['beg', 'roll', 'hop', 'paw', 'twist', 'zoom', 'five', 'bal', 'slide', 'flip', 'moon', 'dance'] as const; export type Trick = (typeof TRICKS)[number];
 const ICON: Record<Trick, string> = { beg: '🙏', roll: '🔄', hop: '↔️', paw: '🐾', twist: '🌀', zoom: '💨', five: '✋', bal: '⚖️', slide: '🛝', flip: '🤸', moon: '🌙', dance: '🎵' }, PTS: Record<Trick, number> = { beg: 5, roll: 5, hop: 5, paw: 5, twist: 10, zoom: 5, five: 15, bal: 15, slide: 20, flip: 20, moon: 10, dance: 15 }, ACT: Record<Trick, ActName> = { beg: 'tBeg', roll: 'tRoll', hop: 'tHop', paw: 'tPaw', twist: 'tTwist', zoom: 'tRev', five: 'tFive', bal: 'tBal', slide: 'tSlide', flip: 'tFlip', moon: 'tMoon', dance: 'tDance' };
@@ -60,7 +60,7 @@ export class Tricks {
     else if (k === 'roll') { if (T > 0.15 && T < 1.2) c.shift(-cz * 0.52 * dt, sx * 0.52 * dt); if (T > 0.6 && !this.flag) { this.flag = true; this.snd('soft'); dust(5); } }
     else if (k === 'zoom') { if (T > 0.7 && !this.flag) { this.flag = true; c.zoom = 9; dust(16); this.snd('rasp'); } else if (!this.flag && (this.beat -= dt) < 0) { this.beat = 0.09; dust(1); } }
     else if (k === 'five') { const w = this.life.people.guest; if (w) c.yaw = wrapPi(c.yaw + clamp(wrapPi(Math.atan2(w.x - c.x, w.z - c.z) - c.yaw), -4 * dt, 4 * dt)); if (A.k === 'tFive' && this.life.people.hand && T > 0.5) { A.start('tClap'); this.flag = true; this.T = 0; this.snd('pop'); fx.burst('star', 12, c.x + sx * 0.22, c.vis + 0.45, c.z + cz * 0.22, { c: [1, 0.82, 0.3], s: 0.1, v: 0.9, r: 0.08, T: 0.9 }); } }
-    else if (k === 'bal') { if (Math.hypot(m.x, m.y) > 0.2 && T > 0.5 && m.y < -0.3) return this.done(this.way > 1.2); if (m.jump) { const w = this.way; A.start(null); c.hop(2.4, 1.2); return this.done(w > 1.2); } }
+    else if (k === 'bal') { if (hyp(m.x, m.y) > 0.2 && T > 0.5 && m.y < -0.3) return this.done(this.way > 1.2); if (m.jump) { const w = this.way; A.start(null); c.hop(2.4, 1.2); return this.done(w > 1.2); } }
     else if (k === 'slide') { c.held = true; if (T > 0.25) { const h0 = c.y; this.vel = damp(this.vel, clamp(1.9 + this.slip * 2.2, 1.2, 3.4), 2.5, dt); if (m.jump || !this.along(this.vel * dt)) { A.start(null); c.hop(2.3, Math.max(1.4, this.vel * 0.8)); return this.done(this.way > 0.8); } if (dt > 0) this.slip = damp(this.slip, (h0 - c.y) / dt / Math.max(0.5, this.vel), 9, dt); A.tilt = -Math.atan(clamp(this.slip, -0.8, 0.8)); if ((this.beat -= dt) < 0) { this.beat = 0.07; fx.emit('spark', c.x - sx * 0.12, c.vis + 0.02, c.z - cz * 0.12, { c: [1, 0.85, 0.4], s: 0.05, T: 0.4, v: [(Math.random() - 0.5) * 0.4, 0.4, (Math.random() - 0.5) * 0.4], g: 2 }); } } }
     else if (k === 'dance') { if ((this.beat -= dt) < 0) { this.beat = 0.5; fx.emit('note', c.x + (Math.random() - 0.5) * 0.5, c.vis + 0.35, c.z + (Math.random() - 0.5) * 0.5, { c: ([[0.95, 0.4, 0.5], [0.4, 0.65, 1], [1, 0.8, 0.3], [0.5, 0.85, 0.5]] as [number, number, number][])[Math.floor(Math.random() * 4)], s: 0.11, T: 1.4, v: [0, 0.35, 0] }); } }
     this.stop.x = c.x; this.stop.z = c.z; this.stop.y = c.y;
@@ -69,7 +69,7 @@ export class Tricks {
   after(dt: number) {
     const c = this.cat, A = c.actor, k = this.on;
     if (k === 'moon' && A.k === 'tMoon') { const dx = c.x - this.stop.x, dz = c.z - this.stop.z; if (!c.shift(-2.3 * dx, -2.3 * dz)) this.lost += dt; }
-    if (k === 'bal' && A.k === 'tBal') { const s = Math.hypot(c.x - this.stop.x, c.z - this.stop.z); c.x = this.stop.x; c.z = this.stop.z; c.y = this.stop.y; if (c.mode !== 'ground') c.mode = 'ground'; if (!this.along(s)) { A.start(null); c.hop(2.2, 1.3); this.done(this.way > 1.2); return; } if (this.way > 6) { this.done(true); return; } }
+    if (k === 'bal' && A.k === 'tBal') { const s = hyp(c.x - this.stop.x, c.z - this.stop.z); c.x = this.stop.x; c.z = this.stop.z; c.y = this.stop.y; if (c.mode !== 'ground') c.mode = 'ground'; if (!this.along(s)) { A.start(null); c.hop(2.2, 1.3); this.done(this.way > 1.2); return; } if (this.way > 6) { this.done(true); return; } }
     if ((k === 'flip' || k === 'twist') && this.flag && this.was === 'air' && c.mode === 'land') { c.v = 0; this.snd('soft'); this.life.fx.burst('dust', 8, c.x, c.y + 0.03, c.z, { c: [0.78, 0.74, 0.66], s: 0.15, v: 0.4, r: 0.14, T: 0.6, a: 0.45 }); } this.was = c.mode;
     if (k && !A.k && this.on) { const ok = k === 'five' || k === 'flip' || k === 'zoom' ? this.flag : k === 'slide' || k === 'bal' ? this.way > 1 : this.T > 0.8; if (c.mode !== 'air') this.done(ok); }
     if (!this.on && this.next && !A.lock) { if (c.mode === 'ground') { const n = this.next; this.next = null; this.start(n); } else if ((this.lost -= dt) < -3) this.next = null; }

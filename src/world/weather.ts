@@ -7,7 +7,7 @@ import type { Mood } from '../audio';
 import { E, NLAMP, setE, uE } from './env';
 import { CLOUD, HAZE, SUN } from './sky';
 import { lamps } from './props';
-import { clamp, damp, smooth } from '../util';
+import { clamp, damp, smooth, hyp } from '../util';
 import { load, save } from '../store';
 /** Tageszeit und Wetter: rechnet Sonnenstand, Licht, Himmel, Nebel, Nässe und Schneedecke; Automatik wechselt langsam */
 export type Clock = 'auto' | 'morning' | 'day' | 'evening' | 'night'; export type Sky = 'auto' | 'sun' | 'rain' | 'storm' | 'bow' | 'fog' | 'mist' | 'wind' | 'snow';
@@ -75,9 +75,9 @@ export class Weather {
   /** nächste Laternen und Scheinwerfer als Lichter, alle anderen nur als Schein */
   private light(dt: number, N: number, dens: number, lum: number) {
     this.halo.visible = N > 0.02; if (N <= 0.02) { setE(3, dens, lum, this.time, 0); return; } const x = this.cat.x, z = this.cat.z, g = this.halo.geometry, P = g.attributes.position.array as Float32Array, K = g.attributes.c.array as Float32Array; let n = 0; const put = (a: number, b: number, c: number, r: number, gr: number, bl: number, s: number) => { if (n >= 400) return; P[n * 3] = a; P[n * 3 + 1] = b; P[n * 3 + 2] = c; K[n * 4] = r; K[n * 4 + 1] = gr; K[n * 4 + 2] = bl; K[n++ * 4 + 3] = s; };
-    if ((this.slow -= dt) <= 0) { this.slow = 0.3; const all: { p: number[]; d: number }[] = []; for (const L of lamps.values()) for (const p of L) all.push({ p, d: Math.hypot(p[0] - x, p[2] - z) }); all.sort((a, b) => a.d - b.d); this.all = all.slice(0, 340).map((a) => a.p); }
-    const near = this.all.slice(0, NLAMP - 1).map((p) => ({ p, d: Math.hypot(p[0] - x, p[2] - z) })).sort((a, b) => a.d - b.d), last = Math.min(near[NLAMP - 2]?.d ?? 60, 60); let k = 0; const cars: { p: number[]; d: number }[] = [];
-    for (const p of this.all) put(p[0], p[1] - 0.03, p[2], 1, 0.74, 0.42, (2.1 + 2.5 * this.fog) * (p[3] ? 0.6 : 1)); for (const m of this.life.traffic.movers) { const s = Math.sin(m.yaw), c = Math.cos(m.yaw), y = m.y + (m.kind === 3 ? 0.75 : 0.62), w = m.hw * 0.72; if (m.kind === 4) { put(m.x + s * 0.5, m.y + 0.85, m.z + c * 0.5, 0.9, 0.95, 1, 0.5); continue; } for (const e of [-1, 1]) { put(m.x + s * (m.hl + 0.03) + c * w * e, y, m.z + c * (m.hl + 0.03) - s * w * e, 1, 0.95, 0.8, 1.0); put(m.x - s * (m.hl + 0.03) + c * w * e, y + 0.12, m.z - c * (m.hl + 0.03) - s * w * e, 1, 0.08, 0.04, 0.6); } const f = m.hl + 2.6, a = m.x + s * f, b = m.z + c * f; cars.push({ p: [a, m.y + 1.1, b], d: Math.hypot(a - x, b - z) }); }
+    if ((this.slow -= dt) <= 0) { this.slow = 0.3; const all: { p: number[]; d: number }[] = []; for (const L of lamps.values()) for (const p of L) all.push({ p, d: hyp(p[0] - x, p[2] - z) }); all.sort((a, b) => a.d - b.d); this.all = all.slice(0, 340).map((a) => a.p); }
+    const near = this.all.slice(0, NLAMP - 1).map((p) => ({ p, d: hyp(p[0] - x, p[2] - z) })).sort((a, b) => a.d - b.d), last = Math.min(near[NLAMP - 2]?.d ?? 60, 60); let k = 0; const cars: { p: number[]; d: number }[] = [];
+    for (const p of this.all) put(p[0], p[1] - 0.03, p[2], 1, 0.74, 0.42, (2.1 + 2.5 * this.fog) * (p[3] ? 0.6 : 1)); for (const m of this.life.traffic.movers) { const s = Math.sin(m.yaw), c = Math.cos(m.yaw), y = m.y + (m.kind === 3 ? 0.75 : 0.62), w = m.hw * 0.72; if (m.kind === 4) { put(m.x + s * 0.5, m.y + 0.85, m.z + c * 0.5, 0.9, 0.95, 1, 0.5); continue; } for (const e of [-1, 1]) { put(m.x + s * (m.hl + 0.03) + c * w * e, y, m.z + c * (m.hl + 0.03) - s * w * e, 1, 0.95, 0.8, 1.0); put(m.x - s * (m.hl + 0.03) + c * w * e, y + 0.12, m.z - c * (m.hl + 0.03) - s * w * e, 1, 0.08, 0.04, 0.6); } const f = m.hl + 2.6, a = m.x + s * f, b = m.z + c * f; cars.push({ p: [a, m.y + 1.1, b], d: hyp(a - x, b - z) }); }
     cars.sort((a, b) => a.d - b.d); for (const q of near.slice(0, this.view.q ? NLAMP - 2 : 3)) { if (q.d < 60) setE(4 + k++, q.p[0], q.p[1], q.p[2], (q.p[3] ?? 1) * smooth(last, last * 0.75, q.d)); } for (const q of cars.slice(0, this.view.q ? 2 : 1)) if (q.d < 32) setE(4 + k++, q.p[0], q.p[1], q.p[2], 0.42 * smooth(32, 22, q.d)); setE(3, dens, lum, this.time, k); g.setDrawRange(0, n); for (const a of ['position', 'c']) g.attributes[a].needsUpdate = true; (this.halo.material as any).uniforms.uH.value = this.view.r.domElement.height;
   }
   private all: number[][] = [];

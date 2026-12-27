@@ -1,9 +1,10 @@
+import { hyp } from '../util';
 import { loadPhotos, photoGrain, photo } from './photo';
 import './env';
 import { lamps } from './props';
 import * as THREE from 'three';
 import base from '../data/base.json';
-import { buildTextures, sinkMaterial, worldMaterial } from './textures';
+import { buildTextures, kin, sinkMaterial, soilMaterial, worldMaterial } from './textures';
 import { Geo, Void, release } from './geo';
 import { FADE, Shade } from './shade';
 import { buildGround, buildMarks } from './ground';
@@ -15,7 +16,7 @@ import { buildYard } from './school';
 import { bitKit, buildShops } from './details';
 import { StreetSigns } from './streets';
 import { fenceKit, gateKit } from './fences';
-import { buildPark, plantKit } from './park';
+import { buildPark, plantKit, jetMat } from './park';
 import { buildHills, buildSky } from './sky';
 import { Grass } from './grass';
 import { device } from '../device';
@@ -42,7 +43,7 @@ export class City {
   /** Shader übersetzen, ohne das Bild anzuhalten (setzt main.ts) */ compile: ((o: THREE.Object3D) => Promise<unknown>) | null = null; private pre = -1;
   /** Stufenwechsel im Spiel: die neuen Shader entstehen im Hintergrund an Kopien, erst dann schalten die Materialien um (sonst steht das Bild) */
   private async swap(d: number, on: boolean) {
-    this.pre = d; const M = [this.mat, this.mark, this.fineMat, this.markFine], tmp: THREE.Material[] = [];
+    this.pre = d; const M = [this.mat, this.soil, this.mark, this.fineMat, this.markFine].flatMap((m) => [m, ...kin(m)]), tmp: THREE.Material[] = [];
     if (on && this.compile) { const G = new THREE.Group(), C = new Map<THREE.Material, THREE.Material>(), seen = new Set<string>(); for (const m of M) { const k = m.clone(); k.defines = { ...m.defines, DETAIL: d }; k.onBeforeCompile = m.onBeforeCompile; C.set(m, k); tmp.push(k); }
       this.group.parent!.traverse((o) => { const e = o as THREE.InstancedMesh, k = C.get(e.material as THREE.Material); if (!k || !e.geometry) return; const id = k.id + (e.isInstancedMesh ? 'i' : '') + (e.instanceColor ? 'c' : ''); if (seen.has(id)) return; seen.add(id); const t = e.isInstancedMesh ? new THREE.InstancedMesh(e.geometry, k, 1) : new THREE.Mesh(e.geometry, k); if (e.instanceColor) (t as THREE.InstancedMesh).instanceColor = e.instanceColor; t.receiveShadow = true; G.add(t); });
       try { await Promise.race([this.compile(G), new Promise((r) => setTimeout(r, 8000))]); } catch { /* dann eben mit kurzem Halt */ } if (this.pre !== d) { for (const m of tmp) m.dispose(); return; } }
@@ -57,7 +58,7 @@ export class City {
   plates = new StreetSigns();
   async revive(x: number, z: number) { this.plates.reset(); this.fgen = undefined; for (const t of this.tiles) { if (t.state === 3 || t.gen) this.drop(t); } if (!(this.tex.image.data as unknown as Uint8Array | null)?.length) { const n = buildTextures(this.aniso); (this.tex.image as any).data = n.image.data; this.tex.needsUpdate = true; } this.since = 0; await this.ready(x, z, 90); }
   constructor(aniso: number) {
-    const mat = (this.mat = worldMaterial((this.tex = buildTextures((this.aniso = aniso))))), mm = (this.mark = mat.clone()); mm.onBeforeCompile = mat.onBeforeCompile; mm.defines = { ...mat.defines }; mm.polygonOffset = true; mm.polygonOffsetFactor = -2; mm.polygonOffsetUnits = -4; this.fineMat = sinkMaterial(mat, this.show); this.markFine = sinkMaterial(mat, this.showB); { const g = new Geo(); g.box([0, -99, 0], 0, -0.1, 0.1, 0, 0.1, -0.1, 0.1, 0, [1, 1, 1]); const o = new THREE.Mesh(g.build(), this.fineMat); o.visible = false; this.group.add(o); /* damit warm() den Shader kennt, auch wenn gerade kein Feinnetz da ist */ }
+    const mat = (this.mat = worldMaterial((this.tex = buildTextures((this.aniso = aniso))))), mm = (this.mark = soilMaterial(mat)); this.soil = soilMaterial(mat); mm.polygonOffset = true; mm.polygonOffsetFactor = -2; mm.polygonOffsetUnits = -4; this.fineMat = sinkMaterial(mat, this.show); this.markFine = sinkMaterial(mat, this.showB); { const g = new Geo(); g.box([0, -99, 0], 0, -0.1, 0.1, 0, 0.1, -0.1, 0.1, 0, [1, 1, 1]); const o = new THREE.Mesh(g.build(), this.fineMat); o.visible = false; this.group.add(o); for (const m of [jetMat(), waterMat(), this.soil]) { const e = m === jetMat() ? new THREE.Points(new THREE.BufferGeometry().setAttribute('position', o.geometry.attributes.position).setAttribute('k', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 4), 4)), m) : new THREE.Mesh(o.geometry, m); e.visible = false; e.receiveShadow = m === this.soil; this.group.add(e); } /* damit warm() den Shader kennt, auch wenn gerade kein Feinnetz da ist */ }
     this.park = new PolyIndex(base.park.map((p) => p.map((r) => r.map((v) => v / 100)))); this.streets = base.streets.map((s: any[]) => ({ name: s[0], p: s.slice(1) }));
     this.kits = [treeKit(mat), carKit(mat), propKit(mat), bitKit(mat, mm), fenceKit(mat), gateKit(mat), plantKit(mat)]; this.fields = this.kits.flatMap((k) => k.fields); for (const f of this.fields) this.group.add(...f.meshes);
     this.grass = new Grass(this.col, this.park); this.group.add(this.plates.mesh, this.sky, this.hills, this.grass.mesh, this.grass.flowers);
@@ -68,10 +69,10 @@ export class City {
   private *mesh(g: Geo, mat: THREE.Material, cast: boolean, to: THREE.Object3D[]) { if (!g.i.length) return; const o = new THREE.Mesh(yield* g.steps(), mat); release(o.geometry); o.castShadow = cast; o.receiveShadow = true; o.matrixAutoUpdate = false; to.push(o); }
   /** Kachel an dieser Stelle fertig aufgebaut? */
   ringAt(x: number, z: number) { const i = Math.floor(x / base.tile), j = Math.floor(z / base.tile); return this.tiles.some((t) => t.i === i && t.j === j && t.state === 3); }
-  private dist(t: Tile, x: number, z: number) { const s = base.tile, dx = Math.max(t.i * s - x, 0, x - (t.i + 1) * s), dz = Math.max(t.j * s - z, 0, z - (t.j + 1) * s); return Math.hypot(dx, dz); }
+  private dist(t: Tile, x: number, z: number) { const s = base.tile, dx = Math.max(t.i * s - x, 0, x - (t.i + 1) * s), dz = Math.max(t.j * s - z, 0, z - (t.j + 1) * s); return hyp(dx, dz); }
   private *build(t: Tile): Generator {
     const m = t.data, col = this.col, gg = new Geo(), sg = new Geo(), mg = new Geo(), dg = new Void(); for (const g of [gg, sg, mg, dg]) g.H = relief; m.ground ??= {}; for (const k of LISTS) m[k] ??= [];
-    /* st = laufender Bauschritt, nur für scripts/ruckler.js */ this.st = 'Boden'; const cg = new Geo(); cg.H = gg.H; yield* buildGround(m, col, gg, cg, dg, t.key, base.tile, t.i, t.j); this.st = 'Bodennetz'; yield* this.mesh(gg, this.mat, false, t.objs); yield* this.mesh(cg, waterMat(), false, t.objs); yield; this.st = 'Striche'; buildMarks(m, mg); if (t.key === '-1_-1') buildYard(sg, dg, mg, col, m.trees); yield* this.mesh(mg, this.mark, false, t.objs); yield;
+    /* st = laufender Bauschritt, nur für scripts/ruckler.js */ this.st = 'Boden'; const cg = new Geo(); cg.H = gg.H; yield* buildGround(m, col, gg, cg, dg, t.key, base.tile, t.i, t.j); this.st = 'Bodennetz'; yield* this.mesh(gg, this.soil, false, t.objs); yield* this.mesh(cg, waterMat(), false, t.objs); yield; this.st = 'Striche'; buildMarks(m, mg); if (t.key === '-1_-1') buildYard(sg, dg, mg, col, m.trees); yield* this.mesh(mg, this.mark, false, t.objs); yield;
     this.st = 'Haus'; const sh = new Shade(); seats.length = 0; yield* buildBuildings(m.buildings, col, sg, dg, m.shops, sh); for (const [x, z, , s] of m.trees) sh.spot(x / 100, z / 100, 0.75 + (s > 3 ? s / 100 : s) * 0.6, 0.85); yield; if (sh.i.length) t.objs.push((t.foot = sh.build())); this.st = 'Geschäfte'; buildShops(m.shops, sg, dg, seats); yield; this.st = 'Park'; t.objs.push(...buildPark(m, col, sg)); yield; this.st = 'Hausnetz'; yield* this.mesh(sg, this.mat, true, t.objs); yield;
     for (const [i, k] of this.kits.entries()) { this.st = 'Ausstattung ' + i; k.place(m, col, t.key); yield; }
     for (const o of t.objs) { this.group.add(o); yield 'bild'; } // je Bild ein Netz auf die Grafikkarte
@@ -95,13 +96,13 @@ export class City {
   private fetch(t: Tile) { t.state = 1; this.wait++; return (t.job = t.load().then((d) => { t.data = structuredClone(d.default); t.state = 2; this.miss(true); }, () => { t.state = 0; this.miss(false); }).finally(() => { this.wait--; })); }
   private drop(t: Tile) { for (const o of t.objs) { this.group.remove(o); (o as THREE.Mesh).geometry?.dispose(); } t.objs = []; OPEN.delete(t.key); this.strip(t); t.foot = undefined; for (const f of this.fields) f.remove(t.key); this.col.drop(t.key); lamps.delete(t.key); t.state = 0; t.data = t.near = undefined; }
   /** je Bild: nächste Kachel holen und höchstens ms Millisekunden weiterbauen */
-  /** Grafikstufe: bestimmt den Laderadius */ level = 2; private show = { value: 50 }; private showB = { value: 100 }; private fineMat!: THREE.MeshLambertMaterial; private markFine!: THREE.MeshLambertMaterial;
+  /** Grafikstufe: bestimmt den Laderadius */ level = 2; private show = { value: 50 }; private showB = { value: 100 }; private fineMat!: THREE.MeshLambertMaterial; private soil!: THREE.MeshLambertMaterial; private markFine!: THREE.MeshLambertMaterial;
   update(x: number, z: number, ms = 3) { this.plates.update(x, z);
     const near = NEAR[this.level], drop = near + SLACK;
     const now = performance.now(), until = now + ms; if (this.fq !== this.level) { if (!this.fq !== !this.level) for (const t of this.tiles) this.strip(t); this.fq = this.level; } let fine: Tile | undefined, fd = 1e9, gap = 1e9, next: Tile | undefined, nd = 1e9, job: Tile | undefined, jd = 1e9;
     for (const t of this.tiles) { const d = this.dist(t, x, z); if (t.fine) t.fine.visible = d < SHOW[this.level]; if (t.state === 3) { if (!t.fineAt && now >= this.rest && d < SHOW[this.level] + 55) void this.source(t); else if (t.fineAt && d > SHOW[this.level] + 115) this.strip(t); if (t.src && t.fineAt === 1 && this.fgen?.t !== t && d < fd) { fd = d; fine = t; } } if (t.foot) t.foot.visible = d < FADE.value; if (t.state !== 3) gap = Math.min(gap, d); if (t.state === 0 && d < near && d < nd) { nd = d; next = t; } if (t.state === 2 && (t.gen ? -1 : d) < jd) { jd = t.gen ? -1 : d; job = t; } if (t.state === 3 && d > drop && !this.keep) this.drop(t); }
-    for (const o of this.marks) { const q = o.userData.near; o.visible = Math.hypot(q.x - x, q.z - z) < q.r + [35, 70, 100, 130][this.level]; }
-    for (const o of this.rails) { const d = o.userData.deck, e = Math.max(0, Math.min(d.len, (x - d.d.a[0]) * d.dx + (z - d.d.a[1]) * d.dz)), p = d.pos(e, 0); o.visible = Math.hypot(p[0] - x, p[1] - z) < 160; }
+    for (const o of this.marks) { const q = o.userData.near; o.visible = hyp(q.x - x, q.z - z) < q.r + [35, 70, 100, 130][this.level]; }
+    for (const o of this.rails) { const d = o.userData.deck, e = Math.max(0, Math.min(d.len, (x - d.d.a[0]) * d.dx + (z - d.d.a[1]) * d.dz)), p = d.pos(e, 0); o.visible = hyp(p[0] - x, p[1] - z) < 160; }
     this.far.hide(x, z, gap); if (next && this.wait < 3 && now >= this.rest) this.fetch(next); if (this.fgen) this.polish(until); else if (job && !(fine && fd < SHOW[this.level] && jd > fd)) this.run(job, until); else if (fine) { this.fgen = { t: fine, g: this.detail(fine) }; this.polish(until); }
   }
   /** alles im Umkreis sofort fertigstellen (Start, Tests) */

@@ -1,13 +1,14 @@
+import { boned } from '../world/textures';
 import * as THREE from 'three';
 import { boneIndex as B, BONES, buildCatGeometry, EYE, catMaterial, catUniforms, newUniforms, REST, restSegments, TAIL_N, TAIL_L } from './model';
-import { clamp, damp, fract, lerp, smooth, wrapPi } from '../util';
+import { clamp, damp, fract, lerp, smooth, wrapPi, hyp } from '../util';
 import { noPose, Pose } from './acts';
 import { COAT, COLLAR, EYES, Look } from './look';
 import { Limb, limbAt, limbNear, OnLimb } from '../world/limbs';
 import { E } from '../world/env';
 import { Collision, Trunk, trunkR } from '../collision';
 const V = THREE.Vector3, v3 = (a: number[]) => new V(a[0], a[1], a[2]), X = new V(1, 0, 0), Y = new V(0, 1, 0), ZA = new V(0, 0, 1);
-const len = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const len = (a: number[], b: number[]) => hyp(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const R = REST, LF = { u: len(R.sho, R.elb), l: len(R.elb, R.wri), m: len(R.wri, R.fball) }, LH = { u: len(R.hip, R.knee), l: len(R.knee, R.hock), m: len(R.hock, R.hball) };
 const m4 = new THREE.Matrix4(), t1 = new V(), t2 = new V(), t3 = new V();
 /** Orientierung mit z entlang der Strecke, x möglichst seitlich */
@@ -21,6 +22,12 @@ export interface RigIn { x: number; y: number; z: number; yaw: number; v: number
 export function trunkFrame(t: Trunk, a: number, h: number, p: THREE.Vector3, q: THREE.Quaternion) { const R = trunkR(t, h), up = Math.max(0, h - 0.35), s = Math.sin(a), c = Math.cos(a); p.set(t.x + t.lx * up + s * R, (t.y ?? 0) + h + 0.12, t.z + t.lz * up + c * R); return q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-c, 0, s), new THREE.Vector3(s, 0, c), new THREE.Vector3(0, 1, 0))); }
 
 const FLAT = noPose(), PIV = 0.15;
+const IRIS = new Map<string, THREE.CanvasTexture>();
+function iris(c: Look['eyes']) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const k = cv.getContext('2d')!, e = EYES[c], gr = k.createRadialGradient(128, 128, 12, 128, 128, 124); gr.addColorStop(0, e[0]); gr.addColorStop(0.55, e[1]); gr.addColorStop(0.84, e[2]); gr.addColorStop(1, '#14130c'); k.fillStyle = gr; k.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 150; i++) { const a = i * 2.39996, r0 = 26 + ((i * 37) % 30), r1 = 74 + ((i * 53) % 34); k.strokeStyle = i % 3 ? 'rgba(255,255,210,.13)' : 'rgba(20,30,0,.16)'; k.lineWidth = 1.6; k.beginPath(); k.moveTo(128 + Math.cos(a) * r0, 128 + Math.sin(a) * r0); k.lineTo(128 + Math.cos(a + 0.05) * r1, 128 + Math.sin(a + 0.05) * r1); k.stroke(); } // Irisfasern
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 export class CatRig {
   group = new THREE.Group(); bones: THREE.Bone[] = []; mesh: THREE.SkinnedMesh; head = new THREE.Group(); ears: THREE.Object3D[] = []; lids: THREE.Mesh[] = [];
   phase = 0; legs: Leg[]; eye = new V(); debug = '';
@@ -28,11 +35,11 @@ export class CatRig {
   /** Schwanken beim Balancieren -1..1 (rechts positiv) */ wob = 0;
   private S = { bob: 0, pitch: 0, flex: 0, gR: 0, gF: 0, bend: 0, wg: 0, wt: 0, crouch: 0, sit: 0, air: 0, headY: 0, headP: 0, swim: 0, clm: 0, lookY: 0, lookP: 0, blink: 0, ear: 0, stretch: 0, duty: 0.6, stride: 0.3, /** Kurvenlage, Beschleunigung, Federn vorne/hinten nach dem Aufsetzen, Seitenneigung */ lean: 0, leanV: 0, sitV: 0, lv: 0, acc: 0, dF: 0, dFv: 0, dH: 0, dHv: 0, late: 0, hit: 0, fv: 0, was: 0, tilt: 0, vy: 0, gRv: 0, gFv: 0 };
   private tail = Array.from({ length: TAIL_N }, () => ({ p: 0, y: 0 })); private time = 0; private earT = [0, 0]; private pr = 0; private prA = 0; /** Ohren zucken zu einem Geräusch in Richtung a */ prick(a: number) { this.pr = 0.9; this.prA = a; this.earT[a > 0 ? 0 : 1] = 0.16; } private blinkT = 2; private first = true; private stepNeed = false;
- caster: THREE.SkinnedMesh; private u = catUniforms; private npc = false; private collar!: THREE.Mesh; private mats!: { ear: THREE.MeshLambertMaterial[]; lid: THREE.MeshLambertMaterial; nose: THREE.MeshLambertMaterial; tuft: THREE.MeshLambertMaterial; eye: HTMLCanvasElement };
+ caster: THREE.SkinnedMesh; private u = catUniforms; private npc = false; private collar!: THREE.Mesh; private mats!: { ear: THREE.MeshLambertMaterial[]; lid: THREE.MeshLambertMaterial; nose: THREE.MeshLambertMaterial; tuft: THREE.MeshLambertMaterial };
   /** geo = gemeinsames, gröberes Netz für die anderen Katzen; ihr Gesicht wird zu zwei Netzen zusammengefasst */
   constructor(private col: Collision, geo?: ReturnType<typeof buildCatGeometry>) {
     if (geo) { this.npc = true; this.u = newUniforms(); } const g = geo ?? buildCatGeometry(); let o = (g as any).shared as THREE.BufferGeometry | undefined; if (!o) { const c = geo ?? buildCatGeometry(0.0091); (c as any).cover = c.tri.filter((_, i) => { const a = i - (i % 3); return c.fur[c.tri[a]] + c.fur[c.tri[a + 1]] + c.fur[c.tri[a + 2]] > 0.36; }); const cov = (c as any).cover as Uint32Array, n = g.pos.length / 3, q = c.pos.length / 3, S = this.shells, k = n + q * S; /* Haut im feinen Netz, die Fellschalen darüber im groben: gleiches Bild, ein Drittel der Dreiecke */ const P = new Float32Array(3 * k), N = new Float32Array(3 * k), si = new Uint8Array(4 * k), sw = new Float32Array(4 * k), sh = new Float32Array(k), fl = new Float32Array(k), ix = new Uint32Array(g.tri.length + cov.length * S); (g as any).coarse = c;
-    for (let s = 0; s <= S; s++) { const m = s ? c : g, o = s ? n + q * (s - 1) : 0, t = s ? g.tri.length + cov.length * (s - 1) : 0, T = s ? cov : g.tri; P.set(m.pos, 3 * o); N.set(m.nor, 3 * o); si.set(m.si, 4 * o); sw.set(m.sw, 4 * o); fl.set(m.fur, o); sh.fill(s / S, o, o + m.pos.length / 3); for (let i = 0; i < T.length; i++) ix[t + i] = T[i] + o; }
+    for (let s = 0; s <= S; s++) { const m = s ? c : g, o = s ? n + q * (s - 1) : 0, t = cov.length * (s ? S - s : S), /* äußerste Schale zuerst, Haut zuletzt: was verdeckt ist, rechnet die Grafik nicht aus */ T = s ? cov : g.tri; P.set(m.pos, 3 * o); N.set(m.nor, 3 * o); si.set(m.si, 4 * o); sw.set(m.sw, 4 * o); fl.set(m.fur, o); sh.fill(s / S, o, o + m.pos.length / 3); for (let i = 0; i < T.length; i++) ix[t + i] = T[i] + o; }
     const G = o = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(N, 3)); G.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); G.setAttribute('shell', new THREE.BufferAttribute(sh, 1)); G.setAttribute('furL', new THREE.BufferAttribute(fl, 1)); G.setIndex(new THREE.BufferAttribute(ix, 1)); (g as any).shared = G; }
     const G = this.base; for (const k in o.attributes) G.setAttribute(k, o.attributes[k]); G.setIndex(o.index); const co = (g as any).coarse as typeof g; this.skin = g.tri.length; this.fur = (co as any).cover.length;
     this.mesh = new THREE.SkinnedMesh(G, catMaterial(this.u)); this.mesh.frustumCulled = false; this.mesh.receiveShadow = true;
@@ -40,14 +47,14 @@ export class CatRig {
     this.group.add(this.mesh); this.group.updateMatrixWorld(true); this.mesh.bind(new THREE.Skeleton(this.bones)); this.bones[B.hed].scale.setScalar(1.13);
     // eigener, einfacher Schattenwerfer ohne Fellschalen
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(co.pos, 3)); sg.setAttribute('skinIndex', new THREE.BufferAttribute(co.si, 4)); sg.setAttribute('skinWeight', new THREE.BufferAttribute(co.sw, 4)); sg.setIndex(new THREE.BufferAttribute(co.tri, 1));
-    const sm = this.caster = new THREE.SkinnedMesh(sg, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); sm.castShadow = true; sm.frustumCulled = false; this.group.add(sm); sm.bind(this.mesh.skeleton, this.mesh.bindMatrix); this.buildFace(g.dist); this.buildCollar(); this.setLook({ name: '', coat: 'tabby', eyes: 'green', collar: 'none' });
+    const sm = this.caster = new THREE.SkinnedMesh(sg, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); boned(sm); sm.castShadow = true; sm.frustumCulled = false; this.group.add(sm); sm.bind(this.mesh.skeleton, this.mesh.bindMatrix); this.buildFace(g.dist); this.buildCollar(); this.setLook({ name: '', coat: 'tabby', eyes: 'green', collar: 'none' });
     const L = (front: boolean, s: number, off: number, name: string): Leg => ({ front, s, off, pos: new V(), from: new V(), swing: false, t: 0, name, lift: 0, sl: 0, t0: 0, pole: new V() });
     this.legs = [L(false, 1, 0, 'L'), L(true, 1, 0.25, 'L'), L(false, -1, 0.5, 'R'), L(true, -1, 0.75, 'R')];
   }
   /** Fellschalen zuschalten (Leistung) */
-  setShells(n: number) { this.base.setDrawRange(0, this.skin + this.fur * Math.min(n, this.shells)); }
+  setShells(n: number) { n = Math.min(n, this.shells); this.base.setDrawRange(this.fur * (this.shells - n), this.skin + this.fur * n); }
   private buildCollar() { // Halsband mit Schnalle und Marke, sitzt am Halsknochen
-    const n = this.bones[B.nek], c = new V(0, 0.2335, 0.157), a = new V(0, 0.054, 0.07).normalize(), g = new THREE.TorusGeometry(0.0455, 0.0042, 8, 36), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y); p.setXYZ(i, x * (1 + (r - 0.0455) * -8), y * (1 + (r - 0.0455) * -8), p.getZ(i) * 1.5); } g.computeVertexNormals();
+    const n = this.bones[B.nek], c = new V(0, 0.2335, 0.157), a = new V(0, 0.054, 0.07).normalize(), g = new THREE.TorusGeometry(0.0455, 0.0042, 8, 36), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = hyp(x, y); p.setXYZ(i, x * (1 + (r - 0.0455) * -8), y * (1 + (r - 0.0455) * -8), p.getZ(i) * 1.5); } g.computeVertexNormals();
     this.collar = new THREE.Mesh(g, new THREE.MeshLambertMaterial()); const tag = new THREE.Mesh(new THREE.CylinderGeometry(0.0072, 0.0072, 0.0018, 16).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#e2bb52' })), h = new THREE.Group(); tag.position.set(0, -0.0535, 0.003); this.collar.add(tag); this.collar.scale.set(1.13, 1.13, 1.2); h.add(this.collar); if (!this.npc) this.buildExtras(tag); this.collar.position.copy(c); this.collar.quaternion.setFromUnitVectors(new V(0, 0, 1), a); h.applyMatrix4(new THREE.Matrix4().copy(n.matrix).invert()); n.add(h);
   }
   private extras: Record<string, THREE.Object3D> = {}; private tag: THREE.Object3D | null = null;
@@ -64,16 +71,15 @@ export class CatRig {
   /** Fell, Augen und Halsband setzen */
   setLook(l: Look) {
     const c = COAT[l.coat], M = this.mats, u = this.u; u.uCb.value.set(...c.b); u.uCd.value.set(...c.d); u.uCl.value.set(...c.l); u.uCm.value.set(...c.m); u.uPat.value.set(...c.pat); M.ear.forEach((m, i) => m.color.set(c.ear[i])); M.lid.color.set(c.lid); M.nose.color.set(c.nose); M.tuft.color.set(l.coat === 'black' || l.coat === 'tuxedo' || l.coat === 'siam' ? '#5a5356' : l.coat === 'star' ? '#5a6aa8' : '#e6dccb'); this.collar.visible = l.collar !== 'none'; this.collar.userData.on = this.collar.visible; (this.collar.material as THREE.MeshLambertMaterial).color.set(l.collar === 'none' ? '#000' : COLLAR[l.collar]); for (const k in this.extras) this.extras[k].visible = k === l.collar; if (this.tag) this.tag.visible = !(l.collar in this.extras);
-    const k = M.eye.getContext('2d')!, e = EYES[l.eyes], gr = k.createRadialGradient(128, 128, 12, 128, 128, 124); gr.addColorStop(0, e[0]); gr.addColorStop(0.55, e[1]); gr.addColorStop(0.84, e[2]); gr.addColorStop(1, '#14130c'); k.fillStyle = gr; k.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 150; i++) { const a = i * 2.39996, r0 = 26 + ((i * 37) % 30), r1 = 74 + ((i * 53) % 34); k.strokeStyle = i % 3 ? 'rgba(255,255,210,.13)' : 'rgba(20,30,0,.16)'; k.lineWidth = 1.6; k.beginPath(); k.moveTo(128 + Math.cos(a) * r0, 128 + Math.sin(a) * r0); k.lineTo(128 + Math.cos(a + 0.05) * r1, 128 + Math.sin(a + 0.05) * r1); k.stroke(); } // Irisfasern
-    this.eyes.map!.needsUpdate = true; if (this.npc) this.bake();
+    /* Augen und Gesicht je Farbe nur einmal bauen: Stadtkatzen wechseln ihr Aussehen im laufenden Spiel */ let T = IRIS.get(l.eyes); if (!T) IRIS.set(l.eyes, (T = iris(l.eyes))); this.eyes.map = this.eyes.emissiveMap = T; if (this.npc) this.bake(l.coat);
   }
   private baked: THREE.Mesh | null = null; private parts: { m: THREE.Mesh; M: THREE.Matrix4; eye: boolean }[] = [];
   /** Gesicht der anderen Katzen: alle Teile mit ihrer Farbe in ein Netz, Augen in ein zweites */
-  private bake() {
+  private faces = new Map<string, THREE.BufferGeometry>();
+  private bake(coat: string) {
     if (!this.baked) { this.head.updateMatrixWorld(true); const H = new THREE.Matrix4().copy(this.head.matrixWorld).invert(); this.head.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m !== this.maw) this.parts.push({ m, M: new THREE.Matrix4().multiplyMatrices(H, m.matrixWorld), eye: m.material === this.eyes }); }); }
     const join = (eye: boolean) => { const p: number[] = [], n: number[] = [], c: number[] = [], uv: number[] = [], v = new V(); for (const q of this.parts) { if (q.eye !== eye) continue; const g = q.m.geometry.index ? q.m.geometry.toNonIndexed() : q.m.geometry; if (!g.attributes.normal) g.computeVertexNormals(); const M = q.M, N = new THREE.Matrix3().getNormalMatrix(M), k = (q.m.material as THREE.MeshLambertMaterial).color, vc = g.attributes.color; for (let i = 0; i < g.attributes.position.count; i++) { v.fromBufferAttribute(g.attributes.position as THREE.BufferAttribute, i).applyMatrix4(M); p.push(v.x, v.y, v.z); v.fromBufferAttribute(g.attributes.normal as THREE.BufferAttribute, i).applyMatrix3(N).normalize(); n.push(v.x, v.y, v.z); vc ? c.push(k.r * vc.getX(i), k.g * vc.getY(i), k.b * vc.getZ(i)) : c.push(k.r, k.g, k.b); if (eye) uv.push(g.attributes.uv.getX(i), g.attributes.uv.getY(i)); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); if (eye) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); else g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g; };
-    if (this.baked) { this.baked.geometry.dispose(); this.baked.geometry = join(false); return; } const f = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); f.defines = { NOSNOW: '' }; const a = new THREE.Mesh(join(false), f), b = new THREE.Mesh(join(true), this.eyes); for (const o of [...this.head.children]) if (o !== this.maw) this.head.remove(o); this.head.add(a, b); this.baked = a;
+    let F = this.faces.get(coat); if (!F) this.faces.set(coat, (F = join(false))); if (this.baked) { this.baked.geometry = F; return; } const f = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); f.defines = { NOSNOW: '' }; const a = new THREE.Mesh(F, f), b = new THREE.Mesh(join(true), this.eyes); for (const o of [...this.head.children]) if (o !== this.maw) this.head.remove(o); this.head.add(a, b); this.baked = a;
   }
   private buildFace(dist: (x: number, y: number, z: number) => number) {
     const h = this.bones[B.hed], inv = new THREE.Matrix4().copy(h.matrix).invert(); this.head.applyMatrix4(inv); h.add(this.head); const add = (o: THREE.Object3D) => { o.traverse((c) => { c.castShadow = false; }); this.head.add(o); return o; };
@@ -81,7 +87,7 @@ export class CatRig {
     // Augen mit Schlitzpupille
     const cv = document.createElement('canvas'); cv.width = cv.height = 256;
     const et = new THREE.CanvasTexture(cv); et.colorSpace = THREE.SRGBColorSpace; const em = new THREE.MeshStandardMaterial({ map: et, roughness: 0.06, emissive: '#c8e070', emissiveMap: et, emissiveIntensity: 0 }), rim = new THREE.MeshLambertMaterial({ color: '#17110c' }), pink = new THREE.MeshLambertMaterial({ color: '#b0716a' }), fur = new THREE.MeshLambertMaterial({ color: '#8d7355', side: THREE.DoubleSide });
-    this.mats = { ear: [], lid: fur, nose: pink, tuft: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), eye: cv }; for (const m of [rim, pink, fur, this.mats.tuft]) m.defines = { NOSNOW: '' }; em.defines = { ...em.defines, GLOWS: '' }; this.eyes = em;
+    this.mats = { ear: [], lid: fur, nose: pink, tuft: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }) }; for (const m of [rim, pink, fur, this.mats.tuft]) m.defines = { NOSNOW: '' }; em.defines = { ...em.defines, GLOWS: '' }; this.eyes = em;
     em.onBeforeCompile = (q) => { q.uniforms.uPup = this.uPup; q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uPup;').replace('#include <map_fragment>', `#include <map_fragment>
       vec2 ep=(vMapUv-.5)*2.; float el=length(ep), pm=1.; { float w=mix(.10,.60,uPup), hh=mix(.70,.66,uPup), pp=length(vec2(ep.x/w,ep.y/hh)); pp=mix(max(abs(ep.x)/(w*(1.-.75*pow(min(abs(ep.y)/hh,1.),2.))),abs(ep.y)/hh),pp,smoothstep(.0,.55,uPup)); diffuseColor.rgb*=1.12-.5*smoothstep(.62,.86,el); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.35,smoothstep(1.9,1.0,pp)*.6); pm=smoothstep(1.,1.0+.05/w,pp); diffuseColor.rgb=mix(vec3(.004),diffuseColor.rgb,pm); diffuseColor.rgb*=mix(.35,1.,smoothstep(.62,.18,ep.y)); }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance*=mix(.16,1.,pm);').replace('#include <opaque_fragment>', 'outgoingLight+=vec3(1.)*(smoothstep(.17,.10,length((ep-vec2(.24,.30))*vec2(1.,.85)))*.95+smoothstep(.09,.04,length(ep-vec2(-.26,-.28)))*.35)*(.25+.75*uE[3].y); outgoingLight+=uE[2].rgb*.10*smoothstep(.1,.55,ep.y)*smoothstep(.75,.55,el);\n#include <opaque_fragment>'); };
@@ -134,7 +140,7 @@ export class CatRig {
     // Schrittlänge folgt dem Tempo, Bodenkontakt so, dass die Beine ihn erreichen
     const stride = 0.27 + 0.25 * v, duty = clamp(lerp(0.265, 0.262, S.wg) / stride, 0.12, 0.66); S.stride = stride; S.duty = duty; const Tc = v > 0.02 ? stride / v : 0.9;
     const offs = [0, lerp(lerp(0.25, 0.5, S.wt), 0.47, S.wg), lerp(0.5, 0.1, S.wg), lerp(lerp(0.75, 1, S.wt), 0.59, S.wg)];
-    const h = new V(), me = { x: i.x, z: i.z, yaw: i.yaw }; let far = 0; for (const l of this.legs) { this.home(l, i.sit, h, me); far = Math.max(far, Math.hypot(h.x - l.pos.x, h.z - l.pos.z)); }
+    const h = new V(), me = { x: i.x, z: i.z, yaw: i.yaw }; let far = 0; for (const l of this.legs) { this.home(l, i.sit, h, me); far = Math.max(far, hyp(h.x - l.pos.x, h.z - l.pos.z)); }
     if (far > 0.045) this.stepNeed = true; else if (far < 0.012) this.stepNeed = false;
     const moving = v > 0.06; if (!air) this.phase = fract(this.phase + (wet ? dt * (1.15 + v * 0.75) : moving ? dt / Tc : this.stepNeed || this.legs.some((l) => l.swing) ? dt * 1.5 : 0));
     const fx = Math.sin(i.yaw), fz = Math.cos(i.yaw), toW = (x: number, y: number, z: number, o: THREE.Vector3) => o.set(i.x + fx * z + fz * x, i.y + y, i.z + fz * z - fx * x), sup = cl ? (x: number, z: number) => { const d = x - i.x, R = trunkR(cl.t, i.z); return trunkR(cl.t, z) - R - Math.min(0.09, (d * d) / (2 * R)); } : i.limb ? (x: number, z: number) => { const [u, d] = limbNear(i.limb!, x, z), q = limbAt(i.limb!, u, this.lq), e = Math.min(d, q.r * 0.85); return q.y - (q.r - Math.sqrt(q.r * q.r - e * e)); } : (x: number, z: number) => C.support(x, z, i.y + 0.16, 0.03);

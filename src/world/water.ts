@@ -1,3 +1,4 @@
+import { hyp } from '../util';
 import * as THREE from 'three';
 import { Geo, L, rgb, WHITE } from './geo';
 import { flank } from './ground';
@@ -54,7 +55,7 @@ export function buildPonds(polys: number[][][], ys: number[], box: number[], col
   const wg = new Geo(), bg = new Geo(), mud = rgb('#8f8a6a');
   for (const [k0, p0] of polys.entries()) { const p = p0.map((r) => r.map((v) => v / 100)), big = ys[k0] < -5, deep = big ? -1.5 : DEEP, sl = big ? 8.7 : 1.9; col.ponds.push(new Pond(p, ys[k0], deep, big ? (x) => x < box[0] + 0.1 || x > box[2] - 0.1 : undefined)); wg.lift = bg.lift = ys[k0]; wg.poly(p, LEVEL, L.glass, WHITE); bg.poly(p, deep, L.soil, mud, 1.5); flank(bg, p, L.soil, 0, 0, 0, -0.03);
     const pd = col.ponds.at(-1)!; for (const r of p) for (let i = 0, n = r.length; i < n; i += 2) { // Böschung unter Wasser
-      const at = (k: number): [number, number] => { const a = (k + n - 2) % n, b = (k + 2) % n; let nx = -(r[b + 1] - r[a + 1]), nz = r[b] - r[a]; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; if (pd.shore(r[k] + nx * 0.4, r[k + 1] + nz * 0.4) < 0) { nx = -nx; nz = -nz; } return [r[k] + nx * sl, r[k + 1] + nz * sl]; }, j = (i + 2) % n, a = at(i), b = at(j), A: [number, number, number] = [r[i], -0.02, r[i + 1]], B: [number, number, number] = [r[j], -0.02, r[j + 1]], C: [number, number, number] = [b[0], deep - 0.01, b[1]], D: [number, number, number] = [a[0], deep - 0.01, a[1]]; const up = (B[2] - A[2]) * (D[0] - A[0]) - (B[0] - A[0]) * (D[2] - A[2]) > 0; up ? bg.quad(A, B, C, D, L.soil, mud, [0, 0, 1, 1]) : bg.quad(B, A, D, C, L.soil, mud, [0, 0, 1, 1]); } }
+      const at = (k: number): [number, number] => { const a = (k + n - 2) % n, b = (k + 2) % n; let nx = -(r[b + 1] - r[a + 1]), nz = r[b] - r[a]; const l = hyp(nx, nz) || 1; nx /= l; nz /= l; if (pd.shore(r[k] + nx * 0.4, r[k + 1] + nz * 0.4) < 0) { nx = -nx; nz = -nz; } return [r[k] + nx * sl, r[k + 1] + nz * sl]; }, j = (i + 2) % n, a = at(i), b = at(j), A: [number, number, number] = [r[i], -0.02, r[i + 1]], B: [number, number, number] = [r[j], -0.02, r[j + 1]], C: [number, number, number] = [b[0], deep - 0.01, b[1]], D: [number, number, number] = [a[0], deep - 0.01, a[1]]; const up = (B[2] - A[2]) * (D[0] - A[0]) - (B[0] - A[0]) * (D[2] - A[2]) > 0; up ? bg.quad(A, B, C, D, L.soil, mud, [0, 0, 1, 1]) : bg.quad(B, A, D, C, L.soil, mud, [0, 0, 1, 1]); } }
   if (!wg.i.length) return []; const w = new THREE.Mesh(wg.build(), waterMat()), b = new THREE.Mesh(bg.build(), mat); b.receiveShadow = true; for (const o of [w, b]) o.matrixAutoUpdate = false; return [b, w];
 }
 

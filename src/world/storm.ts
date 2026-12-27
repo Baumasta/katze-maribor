@@ -3,7 +3,7 @@ import type { Cat } from '../cat/cat';
 import { uE } from './env';
 import { SUN } from './sky';
 import { load, save } from '../store';
-import { smooth } from '../util';
+import { smooth, hyp } from '../util';
 /** Gewitter (Wetterleuchten und ferner Donner), Schwaden über der Drau, Regenbogen, dazu die Reaktionen der Katze. Verhalten frei erfunden.
  *  GLARE = Richtung x, z und Stärke des Leuchtens am Himmel, Stärke des Regenbogens (sky.ts) */
 export const GLARE = new THREE.Vector4(0, 1, 0, 0);
@@ -23,7 +23,7 @@ export class Storm {
     const u = this.t, f = this.on && power > 0.05 ? smooth(0, 0.16, u) * Math.exp(-u * 2.6) * 1.35 + 0.35 * smooth(0.55, 0.8, u) * Math.exp(-Math.max(0, u - 0.8) * 2.2) : 0; this.glow = f * Math.max(0.5, 1.15 - this.far * 0.11); GLARE.z = inside ? 0 : this.glow; GLARE.w = inside ? 0 : bow;
     for (let i = this.rolls.length - 1; i >= 0; i--) { const r = this.rolls[i]; if ((r.t -= dt) > 0) continue; this.rolls.splice(i, 1); this.thunder(r.g * (inside ? 0.45 : 1), r.a); if (inside) continue; this.seen('storm'); cat.startle(r.a); }
     cat.rig.gale = inside ? 0 : Math.max(gale, power * 0.5); if (inside) return;
-    const bx = -SUN.x, bz = -SUN.z, l = Math.hypot(bx, bz) || 1; if (bow > 0.6 && cam) { const d = cam.getWorldDirection(new THREE.Vector3()); this.view = d.x * (bx / l) + d.z * (bz / l) > 0.55 && d.y > -0.35 ? this.view + dt : 0; if (this.view > 1.5) this.seen('rainbow'); }
+    const bx = -SUN.x, bz = -SUN.z, l = hyp(bx, bz) || 1; if (bow > 0.6 && cam) { const d = cam.getWorldDirection(new THREE.Vector3()); this.view = d.x * (bx / l) + d.z * (bz / l) > 0.55 && d.y > -0.35 ? this.view + dt : 0; if (this.view > 1.5) this.seen('rainbow'); }
     if ((this.look -= dt) < 0) { this.look = 5 + Math.random() * 5; if (bow > 0.5) cat.glance(cat.x + (bx / l) * 20, cat.y + 9, cat.z + (bz / l) * 20, 3.2); else if (mist > 0.5 || gale > 0.6) { const a = cat.yaw + (Math.random() - 0.5) * 2.4; cat.glance(cat.x + Math.sin(a) * 9, cat.y + 0.3 + (gale > 0.6 ? 2 : 0), cat.z + Math.cos(a) * 9, 1.4); } }
   }
 }

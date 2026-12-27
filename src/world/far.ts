@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { relief } from './relief';
 import { rgb, RGB } from './geo';
-import { hash2 } from '../util';
+import { hash2, hyp } from '../util';
 /** Fernsicht: grobes Gelände für die ganze Karte und Gebäude als Klötze dort, wo noch keine Kachel geladen ist */
 export class Far {
   group = new THREE.Group(); private u = { value: new THREE.Vector3(0, 0, 0) };
@@ -17,7 +17,7 @@ export class Far {
       for (let j = 0; j < n2; j++) for (let i = 0; i < n1; i++) { const a = j * (n1 + 1) + i; ix.push(a, a + n1 + 1, a + 1, a + 1, a + n1 + 1, a + n1 + 2); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(q, 3)); g.setAttribute('low', new THREE.Float32BufferAttribute(lo, 1)); g.setIndex(ix); g.computeVertexNormals(); this.add(g, mat); }
     { // Böschung vom Kartenrand auf das Ferngelände, das außerhalb der Karte nicht abgesenkt wird (low = 999)
-      const p: number[] = [], q: number[] = [], ix: number[] = [], edge = (ax: number, az: number, bx: number, bz: number, nx: number, nz: number) => { const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 8); for (let i = 0; i <= n; i++) { const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n, h0 = relief.h(x, z), k = p.length / 3; p.push(x - nx * 0.1, h0 + 0.09, z - nz * 0.1, x + nx * 14, relief.h(x + nx * 14, z + nz * 14) - 1.6, z + nz * 14); q.push(...C.g, ...C.g); if (i < n && h0 > -25) ix.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); } };
+      const p: number[] = [], q: number[] = [], ix: number[] = [], edge = (ax: number, az: number, bx: number, bz: number, nx: number, nz: number) => { const L = hyp(bx - ax, bz - az), n = Math.ceil(L / 8); for (let i = 0; i <= n; i++) { const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n, h0 = relief.h(x, z), k = p.length / 3; p.push(x - nx * 0.1, h0 + 0.09, z - nz * 0.1, x + nx * 14, relief.h(x + nx * 14, z + nz * 14) - 1.6, z + nz * 14); q.push(...C.g, ...C.g); if (i < n && h0 > -25) ix.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); } };
       edge(BX, BZ, BX, BZ1, -1, 0); edge(BX, BZ1, BX1, BZ1, 0, 1); edge(BX1, BZ1, BX1, BZ, 1, 0); edge(BX1, BZ, BX, BZ, 0, -1); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(q, 3)); g.setAttribute('low', new THREE.Float32BufferAttribute(p.filter((_, i) => i % 3 === 0).fill(999), 1)); g.setIndex(ix); g.computeVertexNormals(); this.add(g, mat); }
     // Ebene rund um die Karte
     const [X0, Z0, X1, Z1] = [x0, z0, x0 + (w - 1) * c, z0 + (h - 1) * c], E = 1500, sk = new THREE.BufferGeometry(), v: number[] = [], vc: number[] = [], add = (a: number, b: number, d: number, e: number) => { const f = C.f; for (const [x, z] of [[a, b], [a, e], [d, b], [d, b], [a, e], [d, e]]) { v.push(x, -5, z); vc.push(f[0], f[1], f[2]); } }; add(X0 - E, Z1 - 1, X1 + E, Z1 + E); add(X0 - E, Z0 - E, X1 + E, Z0 + 1); add(X0 - E, Z0, X0 + 1, Z1); add(X1 - 1, Z0, X1 + E, Z1);

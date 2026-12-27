@@ -2,7 +2,7 @@ import { BAND } from './life/town';
 import type { Cat } from './cat/cat';
 import type { City } from './world/city';
 import type { Life } from './life/life';
-import { clamp, smooth } from './util';
+import { clamp, smooth, hyp } from './util';
 import { load, save } from './store';
 /** Aufnahmen aus public/sounds (nachgeladen, sobald der Ton läuft); fehlt eine Datei, gilt der hier errechnete Klang (Web Audio). Klangbausteine laufen auch im OfflineAudioContext (Test). */
 export const TAKES: Record<string, number> = { miau: 4, schnurren: 0, schritt_gras: 6, schritt_stein: 6, wasser: 6, voegel: 0 };
@@ -128,7 +128,7 @@ export class Audio {
   level(menu = this.menu) { this.menu = menu; if (this.s && this.c) this.s.out.gain.setTargetAtTime(this.mute ? 0 : this.vol * this.vol * 1.9 * (menu ? 0.3 : 1), this.c.currentTime, 0.12); save('vol', this.vol); save('mute', this.mute); }
   under(cat: Cat) { const C = this.city.col, x = cat.x, z = cat.z; if (cat.aloft) return 'bark'; if (cat.y > C.terrain(x, z) + 0.45 && C.deck(x, z) === null) return 'roof'; if (C.wet(x, cat.y, z) >= 0) return 'wet'; if (this.mood.snow > 0.4) return 'snow'; if (C.grass.has(x, z)) return 'grass'; if (C.gravel.has(x, z)) return 'gravel'; if (this.mood.wet > 0.6 && R() < 0.35) return 'wet'; return C.road.has(x, z) ? 'hard' : 'stone'; }
   /** Richtung und Entfernung einer Schallquelle relativ zur Kamera */
-  at(x: number, z: number, cat: Cat, yaw: number) { const dx = x - cat.x, dz = z - cat.z, d = Math.hypot(dx, dz) || 1; return { d, pan: ((-dx * Math.cos(yaw) + dz * Math.sin(yaw)) / d) * clamp(d / 6) * 0.8 }; }
+  at(x: number, z: number, cat: Cat, yaw: number) { const dx = x - cat.x, dz = z - cat.z, d = hyp(dx, dz) || 1; return { d, pan: ((-dx * Math.cos(yaw) + dz * Math.sin(yaw)) / d) * clamp(d / 6) * 0.8 }; }
   update(dt: number, cat: Cat, yaw: number, play: boolean) {
     const s = this.s; if (!s || !this.c || this.c.state !== 'running') return; this.time += dt; const M = this.mood, C = this.city.col, x = cat.x, z = cat.z;
     if (play) { // Katze
