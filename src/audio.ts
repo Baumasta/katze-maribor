@@ -53,6 +53,7 @@ export class Sounds {
     if (k === 'school') { for (let i = 0; i < 44; i++) { this.tone([1180, 1176], 0.16, 0.034 * g, i * 0.058, pan, 'triangle', 0.002); this.tone([1790, 1784], 0.1, 0.01 * g, i * 0.058, pan, 'sine', 0.002); } return; }
     if (k === 'kid') { const f = rnd(420, 680), n = 1 + Math.floor(R() * 3); for (let i = 0; i < n; i++) { const a = f * rnd(0.9, 1.35); this.tone([a, a * rnd(1.05, 1.5), a * rnd(0.8, 1.1)], rnd(0.1, 0.24), 0.035 * g, i * rnd(0.16, 0.26), pan, 'triangle', 0.03); } return; }
     if (k === 'boing') { this.tone([190, 120], 0.13, 0.3 * g, 0, pan, 'sine', 0.004); this.hit(700, 1, 0.05, 0.12 * g, 0, pan); }
+    else if (k === 'belly') { /* Bauchknurren */ this.tone([150, 205, 132, 188, 118], 0.95, 0.055 * g, 0, pan, 'triangle', 0.09); this.hit(280, 1.4, 0.7, 0.05 * g, 0.08, pan, 'bandpass', 0.2); }
     else if (k === 'soft') this.hit(420, 0.8, 0.08, 0.16 * g, 0, pan);
     else if (k === 'clack') { for (const [f, t] of [[2300, 0], [2700, 0.09], [2100, 0.15]]) { this.tone([f, f * 0.98], 0.09, 0.09 * g, t, pan, 'triangle', 0.002); this.hit(f * 1.6, 5, 0.03, 0.2 * g, t, pan); } }
     else if (k === 'crash') { this.hit(500, 0.8, 0.12, 0.5 * g, 0, pan); for (let i = 0; i < 9; i++) this.hit(rnd(1400, 4200), 7, 0.05, 0.28 * g, i * rnd(0.01, 0.035), pan); }

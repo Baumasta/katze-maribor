@@ -44,7 +44,7 @@ abstract class Nook extends Shell {
 export interface Loot { nooks: string[]; kitten: boolean; fish: boolean; star: boolean; paws: number; collars: string[] }
 /** Prešernova 24: Hausflur, Stiege über drei Geschoße, Dachboden mit offener Dachluke */
 export class House extends Nook {
-  owner!: Owner; /** schlafende Fledermäuse */ bats: number[][] = [];
+  owner!: Owner; /** aus der Schüssel in der Wohnung gefressen */ ate = () => {}; /** schlafende Fledermäuse */ bats: number[][] = [];
   start = { x: OX + 1.1, z: OZ, yaw: Math.PI / 2 }; sill = { x: OX + 1.75, z: OZ, y: 10.05, yaw: Math.PI / 2 };
   constructor(mat: THREE.Material, col: Collision, fx: Fx, toys: Toys, looks: Look[], private loot: Loot) {
     super(mat, col, fx, toys, HOUSE, looks); this.dusk = 0.78; col.room = { x0: OX - 3.4, x1: OX + 14, z0: OZ - 7.4, z1: OZ + 7.4, floor: () => 0 };
@@ -108,7 +108,7 @@ export class House extends Nook {
     return null;
   }
   update(dt: number, cat: Cat) { super.update(dt, cat); this.owner.update(dt, cat);
-    if (this.bites) { const i = this.bites % 1 ? 1 : 0; if (!cat.actor.k) { this.bites--; if (this.bites >= 1 && cat.act('eat')) this.toys.snd('lick', cat.x, cat.z, 0.7); else { this.bites = 0; this.meal[i].visible = false; this.hungry = 45; } } else if (cat.actor.k !== 'eat') this.bites = 0; }
+    if (this.bites) { const i = this.bites % 1 ? 1 : 0; if (!cat.actor.k) { this.bites--; if (this.bites >= 1 && cat.act('eat')) this.toys.snd('lick', cat.x, cat.z, 0.7); else { this.bites = 0; this.meal[i].visible = false; this.hungry = 45; if (!i) this.ate(); } } else if (cat.actor.k !== 'eat') this.bites = 0; }
     if (this.hungry > 0 && (this.hungry -= dt) <= 0) for (const m of this.meal) m.visible = true; }
   private flat() {
     const r = HOUSE.heim, Y = r.y, wall = C('#e8dcc4'), blue = C('#5f7f92'), b = (x: number, z: number, w: number, d: number, y0: number, y1: number, l: number, c: RGB, a = 0, s = true) => this.b(x, z, w, d, y0, y1, l, c, a, s, 1.2, Y); this.out(4);
