@@ -18,7 +18,7 @@ class Device {
   see(name: string) { this.strong = !phone && /NVIDIA|GeForce|RTX|GTX|Quadro|Radeon(?: \(TM\))? (?:RX|Pro|HD 7[789]|R9)|\bArc\b.*\b[AB]\d{3}|Apple M\d/i.test(name) && !/SwiftShader|llvmpipe|Basic Render/i.test(name); if (this.strong) this.base = 3; }
   private save(v: number) { this.less = Math.min(3, v); save('sparsam2', [this.less, Date.now()]); }
   /** höchste Stufe der Automatik */ get max() { return Math.max(0, this.base - this.less); }
-  /** Stufe beim allerersten Start */ get first() { return Math.min(this.strong ? 3 : this.base < 3 ? 1 : 2, this.max); }
+  /** Stufe beim allerersten Start */ get first() { return Math.min(this.strong ? 3 : this.base < 3 || (phone && mem === undefined) ? 1 : 2, this.max); }
   /** Farbfotos in voller Größe */ get big() { return this.max > 2 && (mem ?? 4) >= 6; }
   /** Grafik ging während des Spiels verloren */ drop() { this.save(this.less + 1); }
   /** Stufe selbst gewählt: nicht mehr bremsen */ free() { this.less = 0; save('sparsam2', [0, 0]); }
