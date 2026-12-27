@@ -95,6 +95,8 @@ export class Collision {
   /** große Bäume mit begehbaren Ästen im Umkreis */
   trees(x: number, z: number, m: number): Trunk[] { const o: Trunk[] = []; this.each(x, z, m, (s) => { if (s.tree?.big && hyp(x - s.tree.x, z - s.tree.z) < m) o.push(s.tree); }); return o; }
   /** Ist eine Kugel in einem Hindernis? (Kamera) */
+  /** Abstand der Kamera zu Hausmauern: Sockel und Gesimse stehen vor der gerechneten Wand. Liefert die Verschiebung nach außen */
+  berth(x: number, y: number, z: number, m: number): [number, number] { let u = 0, w = 0; this.each(x, z, m, (s) => { if (s.k !== 'poly' || s.f || s.t - s.b < 2.5 || y < s.b || y > (s.roof ? s.e! : s.t)) return; const d = this.dist(s, x + u, z + w, this.o); if (d < m) { u += this.o[0] * (m - d); w += this.o[1] * (m - d); } }); return [u, w]; }
   solid(x: number, y: number, z: number, r: number) { if (y - r < this.ground(x, z)) return true; let h = false; this.each(x, z, r, (s) => { if (!h && !s.f && y + r > s.b && y - r < s.t && this.dist(s, x, z, this.o) < r && y - r < this.top(s, x, z)) h = true; }); return h; }
   /** Liegt die Kante h an dieser Stelle auf einem dünnen Zaun? */
   thin(x: number, z: number, h: number) { let q = false; this.each(x, z, 0.03, (s) => { if (s.f === 1 && Math.abs(s.t - h) < 0.01 && this.dist(s, x, z, this.o) < 0.03) q = true; }); return q; }
