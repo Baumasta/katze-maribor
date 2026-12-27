@@ -1,5 +1,5 @@
 import { Geo, L, RGB, rgb, V3, WHITE } from './geo';
-import { hash2 } from '../util';
+import { hash2, hyp } from '../util';
 import type { Collision } from '../collision';
 /** Dachlandschaft: Firstziegel, Rauchfänge, Dachgauben, Dachflächenfenster, Antennen. Lage und Zahl je Haus zufällig (aus der Hauskennung), nicht nach Aufmaß. */
 /** Ringe des Dachlaufs (mini.ts): hier bleibt das Dach frei */
@@ -7,7 +7,7 @@ export const RINGS = [[-500, 694], [-500, 701], [-507, 694], [-514, 701], [-521,
 /** Altstadtlauf rund um den Hauptplatz (aus scripts/dachweg.js) */
 export const OLD = [[-377.5, 430], [-374, 437], [-370.5, 440.5], [-367, 444], [-363.5, 447.5], [-360, 451], [-356.5, 454.5], [-349.5, 451], [-346, 447.5], [-339, 447.5], [-332, 447.5], [-325, 451], [-325, 454.5], [-328.5, 458], [-328.5, 465], [-332, 468.5], [-339, 468.5], [-347, 471], [-350.5, 474.5], [-353, 479], [-353, 486], [-353, 493], [-356.5, 496.5]];
 export const keepOff: number[][] = [...RINGS, ...OLD];
-const busy = (x: number, z: number, r: number) => { for (const [a, b] of keepOff) if (Math.abs(a - x) < 14 && Math.hypot(a - x, b - z) < r) return true; for (const W of [RINGS, OLD]) for (let i = 1; i < W.length; i++) { const [ax, az] = W[i - 1], [bx, bz] = W[i], q = (bx - ax) ** 2 + (bz - az) ** 2, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / q)); if (Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < r - 0.4) return true; } return false; };
+const busy = (x: number, z: number, r: number) => { for (const [a, b] of keepOff) if (Math.abs(a - x) < 14 && hyp(a - x, b - z) < r) return true; for (const W of [RINGS, OLD]) for (let i = 1; i < W.length; i++) { const [ax, az] = W[i - 1], [bx, bz] = W[i], q = (bx - ax) ** 2 + (bz - az) ** 2, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / q)); if (hyp(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < r - 0.4) return true; } return false; };
 const mul = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
 const ZINC = rgb('#8f9290'), IRON = rgb('#5d6164'), POT = rgb('#b0694a');
 /** Dachfläche: Traufe A -> B, Länge l, Tiefe run, Höhe rise; dx/dz zeigt dachaufwärts; loc = Umriss als (entlang, aufwärts) */
@@ -28,7 +28,7 @@ function aerial(g: Geo, D: Geo, x: number, y: number, z: number, a: number, h: n
 export function dressRoof(g: Geo, D: Geo, col: Collision, S: Slope[], H: number, rc: RGB, tile: number, seed: number, hist: boolean, special: boolean) {
   const at = (s: Slope, u: number, v: number, up = 0): V3 => [s.A[0] + s.ux * u + s.dx * v, H + (s.rise * v) / s.run + up, s.A[2] + s.uz * u + s.dz * v], key = (p: V3) => `${Math.round(p[0] * 20)},${Math.round(p[2] * 20)}`, seen = new Set<string>();
   for (const s of S) for (let i = 0; i < s.pts.length; i++) { // First und Grate; Kehlen bekommen ein Blech
-    const a = s.pts[i], b = s.pts[(i + 1) % s.pts.length]; if (a[1] - H < 0.02 && b[1] - H < 0.02) continue; const l = Math.hypot(a[0] - b[0], a[2] - b[2]), k = [key(a), key(b)].sort().join('|'); if (l < 0.6 || seen.has(k)) continue; seen.add(k);
+    const a = s.pts[i], b = s.pts[(i + 1) % s.pts.length]; if (a[1] - H < 0.02 && b[1] - H < 0.02) continue; const l = hyp(a[0] - b[0], a[2] - b[2]), k = [key(a), key(b)].sort().join('|'); if (l < 0.6 || seen.has(k)) continue; seen.add(k);
     let ex = -(b[2] - a[2]) / l, ez = (b[0] - a[0]) / l, mx = 0, mz = 0; for (const p of s.pts) { mx += p[0] / s.pts.length; mz += p[2] / s.pts.length; } if ((mx - a[0]) * ex + (mz - a[2]) * ez < 0) (ex = -ex), (ez = -ez); const convex = ex * s.dx + ez * s.dz < 0.02, c = mul(rc, 0.86);
     if (convex) { const W = 0.13, up = 0.1, Q = (p: V3, o: number, y: number): V3 => [p[0] + ex * o, p[1] + y, p[2] + ez * o], sl = s.rise / s.run, dr = Math.min(0.1, sl * W); g.quad(Q(a, W, -dr + 0.03), Q(b, W, -dr + 0.03), Q(b, 0, up), Q(a, 0, up), tile, c, [0, 0, l / 2.4, 0.1]); g.quad(Q(b, W, -dr + 0.03), Q(a, W, -dr + 0.03), Q(a, 0, up), Q(b, 0, up), tile, c, [0, 0, l / 2.4, 0.1]); g.quad(Q(b, -W, -dr + 0.03), Q(a, -W, -dr + 0.03), Q(a, 0, up), Q(b, 0, up), tile, c, [0, 0, l / 2.4, 0.1]); g.quad(Q(a, -W, -dr + 0.03), Q(b, -W, -dr + 0.03), Q(b, 0, up), Q(a, 0, up), tile, c, [0, 0, l / 2.4, 0.1]); }
   }

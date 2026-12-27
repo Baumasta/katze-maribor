@@ -1,3 +1,4 @@
+import { hyp } from '../util';
 import type { City } from '../world/city';
 import type { Cat } from '../cat/cat';
 import { START } from '../cat/cat';
@@ -28,6 +29,6 @@ export function initTravel(city: City, cat: Cat, go: (p: Place) => void, marks: 
     PLACES.forEach((p, i) => { c.fillStyle = '#fff'; c.beginPath(); c.arc(px(p.x), pz(p.z), 17, 0, 7); c.fill(); c.fillStyle = '#9c4f12'; c.beginPath(); c.arc(px(p.x), pz(p.z), 14, 0, 7); c.fill(); c.fillStyle = '#fff'; c.fillText(String(i + 1), px(p.x), pz(p.z) + 1); });
     c.save(); { const [x, z] = cat.x > 2000 ? inner.at : [cat.x, cat.z]; c.translate(px(x), pz(z)); } c.rotate(Math.PI - cat.yaw); c.fillStyle = '#1f5fa8'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -17); c.lineTo(11, 12); c.lineTo(0, 6); c.lineTo(-11, 12); c.closePath(); c.stroke(); c.fill(); c.restore(); };
   const fill = () => { list.replaceChildren(...PLACES.map((p, i) => { const b = document.createElement('button'), n = document.createElement('i'); n.textContent = String(i + 1); b.append(n, t(p.id)); b.onclick = () => go(p); return b; })); }; onLang(fill); fill();
-  cv.onclick = (e) => { const r = cv.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * H; let b = 60, q: Place | null = null; for (const p of PLACES) { const d = Math.hypot(px(p.x) - x, pz(p.z) - y); if (d < b) { b = d; q = p; } } if (q) go(q); };
+  cv.onclick = (e) => { const r = cv.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W, y = ((e.clientY - r.top) / r.height) * H; let b = 60, q: Place | null = null; for (const p of PLACES) { const d = hyp(px(p.x) - x, pz(p.z) - y); if (d < b) { b = d; q = p; } } if (q) go(q); };
   return draw;
 }

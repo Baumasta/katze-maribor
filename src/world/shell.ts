@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Geo, L, RGB, rgb, V3, WHITE } from './geo';
 import { ATLAS, Op, wallKit } from './school';
-import { clamp, hash2 } from '../util';
+import { clamp, hash2, hyp } from '../util';
 import { Shade } from './shade';
 import { Collision } from '../collision';
 import type { Cat } from '../cat/cat';
@@ -74,7 +74,7 @@ export abstract class Shell {
   leaf(x: number, z: number, a: number, w: number, h: number, c: RGB, y = 0) { const s = Math.sin(a), q = Math.cos(a), X = x + (s * w) / 2, Z = z + (q * w) / 2; this.b(X, Z, 0.045, w, 0.01, h, L.wood, c, a, true, 1.6, y); for (const o of [-0.05, 0.05]) this.T([x + s * (w - 0.08) + q * o, y + 1.0, z + q * (w - 0.08) - s * o], [x + s * (w - 0.2) + q * o, y + 1.0, z + q * (w - 0.2) - s * o], 0.012, 0.012, 6, L.plain, METAL, true); }
   /** grünes Ausgangsschild mit Pfeil: dir -1 links, 0 gerade (Tür), 1 rechts */
   exit(r: Room, s: Side, v: number, y: number, dir: number) { const K = wallKit(this.P(r, s)), m = this.along(r, s, v), a = 0.3; K.box(this.f, m - a, m + a, y - 0.12, y + 0.12, 0, 0.05, L.plain, C('#128a4a')); const q = (x0: number, x1: number, y0: number, y1: number) => K.flat(this.l, m + x0, m + x1, y + y0, y + y1, 0.054, 0, WHITE), o = dir > 0 ? -0.14 : 0.14; q(o - 0.075, o + 0.045, -0.035, 0.03); q(o - 0.115, o - 0.05, 0.01, 0.065); q(o + 0.04, o + 0.09, 0.02, 0.04); for (const p of [-0.07, -0.02, 0.02]) q(o + p, o + p + 0.018, -0.08, -0.03); if (!dir) q(-0.19, -0.07, -0.08, 0.08); else { q(-0.17 * dir * (dir < 0 ? -1 : 1) + (dir > 0 ? 0.2 : 0), dir > 0 ? 0.16 : -0.05, -0.014, 0.014); for (let i = 0; i < 5; i++) { const e = dir * (0.13 + i * 0.022); q(Math.min(e, e + 0.022), Math.max(e, e + 0.022), -0.055 + i * 0.012, 0.055 - i * 0.012); } } }
-  curtain(x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, c: RGB) { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l / 0.09), dx = (x1 - x0) / l, dz = (z1 - z0) / l, p = (i: number, y: number): V3 => { const o = (i % 2 ? 0.045 : -0.045) * (0.8 + 0.4 * hash2(i, 2)), t = (i / n) * l; return [OX + x0 + dx * t - dz * o, y, OZ + z0 + dz * t + dx * o]; }; for (let i = 0; i < n; i++) { const k = i % 2 ? 1 : 0.72; this.f.quad(p(i, y0), p(i + 1, y0), p(i + 1, y1), p(i, y1), L.plain, sh(c, k)); this.f.quad(p(i + 1, y0), p(i, y0), p(i, y1), p(i + 1, y1), L.plain, sh(c, k * 0.9)); } }
+  curtain(x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, c: RGB) { const l = hyp(x1 - x0, z1 - z0), n = Math.round(l / 0.09), dx = (x1 - x0) / l, dz = (z1 - z0) / l, p = (i: number, y: number): V3 => { const o = (i % 2 ? 0.045 : -0.045) * (0.8 + 0.4 * hash2(i, 2)), t = (i / n) * l; return [OX + x0 + dx * t - dz * o, y, OZ + z0 + dz * t + dx * o]; }; for (let i = 0; i < n; i++) { const k = i % 2 ? 1 : 0.72; this.f.quad(p(i, y0), p(i + 1, y0), p(i + 1, y1), p(i, y1), L.plain, sh(c, k)); this.f.quad(p(i + 1, y0), p(i, y0), p(i, y1), p(i + 1, y1), L.plain, sh(c, k * 0.9)); } }
   /** kleine glatte Kugel (Köpfe, Kappen) mit andersfarbigem Haar */
   crownP(x: number, y: number, z: number, r: number, c: RGB, top?: RGB) { const n = 9, m = 6; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const Q = (a: number, b: number): V3 => { const t = (b / m) * Math.PI, w = (a / n) * 6.2832; return [OX + x + Math.sin(t) * Math.cos(w) * r, y + Math.cos(t) * r, OZ + z + Math.sin(t) * Math.sin(w) * r]; }; this.f.quad(Q(i + 1, j + 1), Q(i, j + 1), Q(i, j), Q(i + 1, j), L.plain, top && j < 2 ? sh(top, 0.6) : c); } }
 }

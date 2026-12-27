@@ -1,3 +1,4 @@
+import { hyp } from '../util';
 import { WHITE, V3, rgb, RGB } from '../world/geo';
 import { Body } from './swarm';
 /** Menschen aus der Nähe: runde Formen, Gesicht, Haare, Kragen, Säume. Gelenke und Farbplätze wie in manGeo (people.ts) */
@@ -10,7 +11,7 @@ const shape = (b: Body, f: F, seg: number, rows: number, keep?: (p: V3) => boole
 };
 const S = Math.sin, C = Math.cos, T = Math.PI * 2, bump = (x: number, c: number, w: number) => Math.exp(-(((x - c) / w) ** 2));
 /** Kopf um den Ursprung: Richtung -> Oberfläche; o = Abstand nach außen (Haare) */
-const skull = (u: number, v: number, o = 0): V3 => { const t = v * Math.PI, w = u * T, x = S(t) * S(w), y = C(t), z = S(t) * C(w), low = Math.max(0, -y), f = Math.max(0, z); const jaw = 1 - 0.34 * low * low - 0.1 * low, cheek = 1 + 0.05 * bump(y, -0.25, 0.3) * f; let X = x * 0.0765 * jaw * cheek, Y = y * (y > 0 ? 0.105 : 0.116), Z = z * (z > 0 ? 0.088 - 0.006 * f * f : 0.1 - 0.02 * low); if (z > 0) { Z += 0.006 * low * f; for (const s of [-1, 1]) Z -= 0.0075 * bump(X, s * 0.03, 0.017) * bump(Y, 0.012, 0.014); Z += 0.004 * bump(Y, 0.034, 0.012) * f; } const l = Math.hypot(X, Y, Z) || 1; X += (X / l) * o; Y += (Y / l) * o; Z += (Z / l) * o; return [X, Y, Z]; };
+const skull = (u: number, v: number, o = 0): V3 => { const t = v * Math.PI, w = u * T, x = S(t) * S(w), y = C(t), z = S(t) * C(w), low = Math.max(0, -y), f = Math.max(0, z); const jaw = 1 - 0.34 * low * low - 0.1 * low, cheek = 1 + 0.05 * bump(y, -0.25, 0.3) * f; let X = x * 0.0765 * jaw * cheek, Y = y * (y > 0 ? 0.105 : 0.116), Z = z * (z > 0 ? 0.088 - 0.006 * f * f : 0.1 - 0.02 * low); if (z > 0) { Z += 0.006 * low * f; for (const s of [-1, 1]) Z -= 0.0075 * bump(X, s * 0.03, 0.017) * bump(Y, 0.012, 0.014); Z += 0.004 * bump(Y, 0.034, 0.012) * f; } const l = hyp(X, Y, Z) || 1; X += (X / l) * o; Y += (Y / l) * o; Z += (Z / l) * o; return [X, Y, Z]; };
 const g2 = (a: number, b: number) => Math.exp(-a * a - b * b), st = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Gesicht: Schädel mit Brauenbogen, Augenhöhlen, Nase samt Flügeln, Lippen, Kinn und Wangen; fem = weichere Formen */
 const visage = (w: number, t: number, o: number, fem: boolean): V3 => {
@@ -21,7 +22,7 @@ const visage = (w: number, t: number, o: number, fem: boolean): V3 => {
     Z += 0.004 * g2(a / 0.03, (Y + 0.05) / 0.021) + (fem ? 0.0052 : 0.004) * g2(a / 0.0185, (Y + 0.0448) / 0.0042) + (fem ? 0.0062 : 0.0052) * g2(a / 0.0165, (Y + 0.0558) / 0.0046) - 0.0028 * g2(a / 0.023, (Y + 0.0503) / 0.0017);
     Z += (fem ? 0.0045 : 0.0075) * g2(a / 0.018, (Y + 0.088) / 0.013) - 0.0032 * g2(a / 0.018, (Y + 0.0685) / 0.006) - 0.0013 * g2((a - 0.0205 - (-0.028 - Y) * 0.42) / 0.0032, (Y + 0.04) / 0.014);
     const ck = 1 + 0.05 * g2((a - 0.048) / 0.018, (Y + 0.006) / 0.015) - 0.045 * g2((a - 0.052) / 0.015, (Y + 0.046) / 0.018); X *= ck; Z *= ck; }
-  const l = Math.hypot(X, Y, Z) || 1; return [X + (X / l) * o, Y + (Y / l) * o, Z + (Z / l) * o]; };
+  const l = hyp(X, Y, Z) || 1; return [X + (X / l) * o, Y + (Y / l) * o, Z + (Z / l) * o]; };
 export function fineMan(kind: number) {
   const b = new Body(), skirt = kind === 1, fem = skirt || kind === 3, old = kind === 2, bend = old ? 0.07 : 0, g = (v: number): RGB => [v, v, v], SHOE = rgb(skirt ? '#6b3a30' : fem ? '#2b2422' : old ? '#3a2a20' : '#d9d6cf'), SOLE = rgb(skirt ? '#2a1d18' : '#8f8b84');
   for (const s of [-1, 1]) { const ph = s > 0 ? 0 : 3.1416, h = [0.92, 0, skirt ? 0.501 : 0.5, ph], k = [0.5, 0.01, 0.95, ph - 1.35], up = skirt ? 4 : 2, r = skirt ? 0.86 : 1;

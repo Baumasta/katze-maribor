@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Key, onLang, t } from '../i18n';
 import { FRAMES, Frame, paint } from './frames';
-import { clamp } from '../util';
+import { clamp, hyp } from '../util';
 import { Lens } from './lens';
 import { encode, warmUp } from './encode';
 const $ = (id: string) => document.getElementById(id)!;
@@ -12,7 +12,7 @@ export class Photo {
     for (const k of ['Time', 'Pose', 'Blur', 'Frame']) $('pT' + k).onclick = () => { this.tab = this.tab === k ? '' : k; this.tools(); }; onLang(() => this.tools()); addEventListener('resize', () => this.on && this.veil());
     $('pShot').onclick = () => void this.shoot(); $('pClose').onclick = () => this.leave(); $('pHide').onclick = () => this.bare(true); $('pIn').onclick = () => this.zoom(0.8); $('pOut').onclick = () => this.zoom(1.25); $('pBack').onclick = () => this.show(false); $('pSave').onclick = () => void this.save(); $('pShare').onclick = () => void this.share();
     // Antippen holt ausgeblendete Knöpfe zurück, Ziehen nicht
-    let x = 0, y = 0; $('c').addEventListener('pointerdown', (e) => { x = e.clientX; y = e.clientY; }); $('c').addEventListener('pointerup', (e) => { if (this.on && Math.hypot(e.clientX - x, e.clientY - y) < 8) this.bare(false); });
+    let x = 0, y = 0; $('c').addEventListener('pointerdown', (e) => { x = e.clientX; y = e.clientY; }); $('c').addEventListener('pointerup', (e) => { if (this.on && hyp(e.clientX - x, e.clientY - y) < 8) this.bare(false); });
   }
   open() { this.on = true; warmUp(); $('photo').hidden = false; this.tab = ''; this.hour = null; this.pose = ''; this.look = false; this.lens.power = 0; this.frame = 'none'; this.tools(); this.veil(); this.bare(false); this.show(false); if (!this.asked) { this.asked = true; const c = (window as any).claude; if (c?.use) Promise.resolve(c.use('downloads')).then((d) => { this.dl = d; if (d) $('pSave').hidden = false; }, () => {}); } }
   close() { this.on = false; this.lens.free(); this.lens.power = 0; $('photo').hidden = true; this.show(false); }

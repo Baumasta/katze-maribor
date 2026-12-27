@@ -1,3 +1,4 @@
+import { hyp } from '../util';
 import { season } from './season';
 import * as THREE from 'three';
 import { Geo, rgb, RGB, V3 } from './geo';
@@ -23,7 +24,7 @@ function rnd(s: number) { return () => ((s = (s * 16807) % 2147483647) / 2147483
 const bulb = (g: Geo, p: V3, c: RGB, r = 0.032) => { for (const [y, q] of [[r * 1.3, 1], [-r * 1.3, -1]]) { const k = g.p.length / 3; for (let i = 0; i < 4; i++) { const w = i * 1.571; g.v([p[0] + Math.cos(w) * r, p[1], p[2] + Math.sin(w) * r], [Math.cos(w), 0, Math.sin(w)], 0, 0, L.plain + GLOW, c); } g.v([p[0], p[1] + y, p[2]], [0, q, 0], 0, 0, L.plain + GLOW, c); for (let i = 0; i < 4; i++) q > 0 ? g.i.push(k + i, k + 4, k + ((i + 1) % 4)) : g.i.push(k + ((i + 1) % 4), k + 4, k + i); } };
 const ball = (g: Geo, p: V3, r: number, c: RGB, l: number = L.plain) => { const k = g.p.length / 3; for (let j = 0; j <= 4; j++) for (let i = 0; i <= 7; i++) { const a = (j / 4) * Math.PI, w = (i / 7) * 6.2832, n: V3 = [Math.sin(a) * Math.cos(w), Math.cos(a), Math.sin(a) * Math.sin(w)]; g.v([p[0] + n[0] * r, p[1] + n[1] * r, p[2] + n[2] * r], n, i / 7, j / 4, l, c); } for (let j = 0; j < 4; j++) for (let i = 0; i < 7; i++) { const a = k + j * 8 + i; g.i.push(a, a + 1, a + 9, a, a + 9, a + 8); } };
 /** durchhängende Lichterkette von a nach b */
-function chain(g: Geo, a: V3, b: V3, sag: number, gap: number, warm = true) { const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(2, Math.round(l / gap)), at = (t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t], m = Math.max(1, Math.round(n / 3)); for (let i = 0; i < m; i++) g.tube(at(i / m), at((i + 1) / m), 0.008, 0.008, 3, L.plain, rgb('#26332a')); for (let i = 1; i < n; i++) { const p = at(i / n); bulb(g, [p[0], p[1] - 0.04, p[2]], warm ? BULB[0] : BULB[i % 5]); } }
+function chain(g: Geo, a: V3, b: V3, sag: number, gap: number, warm = true) { const l = hyp(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(2, Math.round(l / gap)), at = (t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t], m = Math.max(1, Math.round(n / 3)); for (let i = 0; i < m; i++) g.tube(at(i / m), at((i + 1) / m), 0.008, 0.008, 3, L.plain, rgb('#26332a')); for (let i = 1; i < n; i++) { const p = at(i / n); bulb(g, [p[0], p[1] - 0.04, p[2]], warm ? BULB[0] : BULB[i % 5]); } }
 
 function hut(g: Geo, n: number, a: number, X: number, Z: number) {
   const r = rnd(97 + n * 131), c = Math.cos(a), s = Math.sin(a), P = (x: number, y: number, z: number): V3 => [X + x * c + z * s, y, Z - x * s + z * c], O: V3 = [X, 0, Z], B = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, l: number, col: RGB, sc = 1.2, sk = true) => g.box(O, a, x0, x1, y0, y1, z0, z1, l, col, sc, sk), accent = REDS[n % 4 === 2 ? 3 : n % 4];
@@ -62,7 +63,7 @@ export class Market {
   /** im Dezember von selbst aufgebaut */
   apply() { const w = this.mode === 'on' || (this.mode === 'auto' && new Date().getMonth() === 11 && season.now === 'winter'); if (w === this.on) return; this.on = w; if (w) this.solid(); else { this.col.drop(KEY); lamps.delete(KEY); this.group.visible = false; } }
   update(x: number, z: number) {
-    if (!this.on) return; const d = Math.hypot(x - TREE[0], z - TREE[1]); this.group.visible = d < SEE + 30 && !!this.mesh; if (this.mesh) { if (this.group.visible) for (const k of this.kits) { const n = Math.hypot(x - k.x, z - k.z) < (this.lite ? 13 : 26); k.near.visible = n; k.far.visible = !n; } return; } if (d > SEE + 90) return;
+    if (!this.on) return; const d = hyp(x - TREE[0], z - TREE[1]); this.group.visible = d < SEE + 30 && !!this.mesh; if (this.mesh) { if (this.group.visible) for (const k of this.kits) { const n = hyp(x - k.x, z - k.z) < (this.lite ? 13 : 26); k.near.visible = n; k.far.visible = !n; } return; } if (d > SEE + 90) return;
     if (!this.gen) { this.gen = this.build(); return; } const e = this.gen.next(); if (e.done) { const o = (this.mesh = new THREE.Mesh(e.value, this.mat)); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; this.group.add(o); this.gen = null; }
   }
   private *build(): Generator<undefined, THREE.BufferGeometry> {
@@ -72,7 +73,7 @@ export class Market {
     for (const [x, z] of TABLES) { at(x, z); g.tube([x, -0.05, z], [x, 1.06, z], 0.05, 0.04, 7, L.plain, rgb('#3a3d3a')); g.tube([x, -0.03, z], [x, 0.03, z], 0.26, 0.24, 10, L.plain, rgb('#3a3d3a'), true); g.tube([x, 1.06, z], [x, 1.1, z], 0.38, 0.38, 14, L.wood, PALE, true); g.tube([x, 1.1, z], [x, 1.2, z], 0.05, 0.045, 7, L.plain, REDS[0], true); bulb(g, [x, 1.23, z], BULB[0], 0.02); }
     for (const [x, z, a] of BALES) { at(x, z); g.box([x, 0, z], a, -0.5, 0.5, -0.05, 0.42, -0.26, 0.26, L.plain, rgb('#c9a452'), 0.6); for (const q of [-0.25, 0.25]) g.box([x, 0, z], a, q - 0.012, q + 0.012, 0, 0.428, -0.267, 0.267, L.plain, rgb('#8a6a34')); }
     yield; g.lift = 0; const top = (p: number[], h: number): V3 => [p[0], relief.h(p[0], p[1]) + CURB + h, p[1]]; for (const p of POLES) { g.tube(top(p, -0.2), top(p, 4.3), 0.05, 0.035, 7, L.plain, rgb('#39473c')); ball(g, top(p, 4.34), 0.08, WARM, L.plain + GLOW); }
-    const T = top(TREE, 7.2); for (const p of POLES) { const a = top(p, 4.2), d = Math.hypot(a[0] - T[0], a[2] - T[2]), w = 0.75 / d, b: V3 = [T[0] + (a[0] - T[0]) * w, T[1], T[2] + (a[2] - T[2]) * w]; chain(g, a, b, 0.7, 0.42); } for (const [i, j] of [[0, 1], [1, 2], [3, 4], [4, 5], [0, 3], [2, 5]]) chain(g, top(POLES[i], 4.2), top(POLES[j], 4.2), 0.65, 0.42, false);
+    const T = top(TREE, 7.2); for (const p of POLES) { const a = top(p, 4.2), d = hyp(a[0] - T[0], a[2] - T[2]), w = 0.75 / d, b: V3 = [T[0] + (a[0] - T[0]) * w, T[1], T[2] + (a[2] - T[2]) * w]; chain(g, a, b, 0.7, 0.42); } for (const [i, j] of [[0, 1], [1, 2], [3, 4], [4, 5], [0, 3], [2, 5]]) chain(g, top(POLES[i], 4.2), top(POLES[j], 4.2), 0.65, 0.42, false);
     return yield* g.steps();
   }
   private solid() {

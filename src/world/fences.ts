@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Geo, L, rgb, WHITE } from './geo';
 import { Field, Item, Kit, Lod } from './field';
 import { Collision, CURB } from '../collision';
-import { hash2, rng } from '../util';
+import { hash2, rng, hyp } from '../util';
 import { leafMat, leafTexture } from './trees';
 import { relief } from './relief';
 const P = 1.6, W = WHITE, HW: Record<string, number> = { hedge: 0.32, wall: 0.16, sockel: 0.1, metal: 0.035, mesh: 0.035, wood: 0.04 };
@@ -11,7 +11,7 @@ function netMaterial() {
   const S = 128, cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d')!; c.strokeStyle = '#fff'; c.lineWidth = 7; for (const o of [-S, 0, S]) { c.beginPath(); c.moveTo(o, 0); c.lineTo(o + S, S); c.moveTo(o + S, 0); c.lineTo(o, S); c.stroke(); }
   const im = c.getImageData(0, 0, S, S).data; for (let i = 0; i < im.length; i += 4) im[i] = im[i + 1] = im[i + 2] = 255;
   const t = new THREE.DataTexture(new Uint8Array(im.buffer), S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
-  return new THREE.MeshLambertMaterial({ map: t, color: '#4c5c50', transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  return new THREE.MeshLambertMaterial({ map: t, color: '#4c5c50', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
 }
 /** Ein Feld: x 0..1,6 m, Höhe 1 m; Länge und Höhe kommen aus der Instanzmatrix */
 const near: Record<string, (g: Geo) => void> = {
@@ -53,7 +53,7 @@ export function fenceKit(mat: THREE.Material): Kit {
   const by: Record<string, Item[]> = {}, up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion();
   map.walls.forEach((w: any[]) => { const id = w[2] * 0.01, [k, hc, ...p] = w, h = hc / 100, y = CURB - 0.03, tl = TINTS[k], tint = tl && new THREE.Color(tl[Math.floor(hash2(Math.floor(p[0] / 1500), Math.floor(p[1] / 1500)) * tl.length)]);
     for (let i = 2; i < p.length; i += 2) {
-      const ax = p[i - 2] / 100, az = p[i - 1] / 100, bx = p[i] / 100, bz = p[i + 1] / 100, l = Math.hypot(bx - ax, bz - az); if (l < 0.1) continue; const a = Math.atan2(-(bz - az), bx - ax), n = Math.max(1, Math.round(l / P)), s = l / n / P; q.setFromAxisAngle(up, a);
+      const ax = p[i - 2] / 100, az = p[i - 1] / 100, bx = p[i] / 100, bz = p[i + 1] / 100, l = hyp(bx - ax, bz - az); if (l < 0.1) continue; const a = Math.atan2(-(bz - az), bx - ax), n = Math.max(1, Math.round(l / P)), s = l / n / P; q.setFromAxisAngle(up, a);
       for (let j = 0; j < n; j++) (by[k] ??= []).push({ m: new THREE.Matrix4().compose(new THREE.Vector3(ax + ((bx - ax) * j) / n, y, az + ((bz - az) * j) / n), q, new THREE.Vector3(s, k === 'hedge' ? h * (0.96 + hash2(id, i + j) * 0.09) : h, 1)), c: tint });
       const m = Math.ceil(l / (relief.plane(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz)) ? 7 : 1.1)); for (let j = 0; j < m; j++) { const t = (j + 0.5) / m; col.box(ax + (bx - ax) * t, az + (bz - az) * t, l / m / 2, HW[k], a, 0, y + h, k === 'hedge' || k === 'wall' ? 0 : 1); }
     } });

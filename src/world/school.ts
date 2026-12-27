@@ -1,6 +1,6 @@
 import { Geo, L, RGB, rgb, V3, WHITE } from './geo';
 import { Collision, CURB } from '../collision';
-import { hash2 } from '../util';
+import { hash2, hyp } from '../util';
 /** Schule gegenüber (Prešernova 19, Aškerčeva 6) und IZUM-Fassade, nach Beschreibung des Nutzers gebaut; Maße, Teilung und Farben geschätzt. */
 export type Pt = (s: number, y: number, d: number) => V3; export interface Op { s0: number; s1: number; y0: number; y1: number; /** Rundbogen */ arc?: 1 }
 /** Felder der Texturebene L.school [u0, v0, u1, v1] */
@@ -107,9 +107,9 @@ function izum(g: Geo, D: Geo, P: Pt, W: number, y0: number, H: number, front: bo
 export const isSchool = (c?: string) => c === 'neu19' || c === 'alt6' || c === 'izum';
 /** eine Gebäudekante zeichnen; e = von B (links) nach A */
 export function schoolEdge(g: Geo, D: Geo, col: Collision, b: { c?: string; n: number; g?: 1 }, m: number, H: number, bx: number, bz: number, ax: number, az: number, once: Set<string>) {
-  let X = bx, Z = bz, X1 = ax, Z1 = az, len = Math.hypot(X1 - X, Z1 - Z); let nx = -(Z1 - Z) / len, nz = (X1 - X) / len; const kind = b.c!;
+  let X = bx, Z = bz, X1 = ax, Z1 = az, len = hyp(X1 - X, Z1 - Z); let nx = -(Z1 - Z) / len, nz = (X1 - X) / len; const kind = b.c!;
   if (kind === 'neu19') { if (m > 0) return; if (nx > 0.9 && bx > -23) { if (once.has('e')) return; once.add('e'); X = -21.28; Z = -28.62; X1 = -21.4; Z1 = -53.3; } else if (nx > 0.9 && len > 20) { /* nichts */ } }
-  if (kind === 'neu19' && len < 0.05 && !once.has('e')) return; len = Math.hypot(X1 - X, Z1 - Z); const dx = (X1 - X) / len, dz = (Z1 - Z) / len; nx = -dz; nz = dx; const P: Pt = (s, y, d) => [X + dx * s + nx * d, y, Z + dz * s + nz * d], wp = (s: number, d: number): [number, number] => [X + dx * s + nx * d, Z + dz * s + nz * d], ang = Math.atan2(nx, nz);
+  if (kind === 'neu19' && len < 0.05 && !once.has('e')) return; len = hyp(X1 - X, Z1 - Z); const dx = (X1 - X) / len, dz = (Z1 - Z) / len; nx = -dz; nz = dx; const P: Pt = (s, y, d) => [X + dx * s + nx * d, y, Z + dz * s + nz * d], wp = (s: number, d: number): [number, number] => [X + dx * s + nx * d, Z + dz * s + nz * d], ang = Math.atan2(nx, nz);
   if (kind === 'neu19') neubau(g, D, P, len, H, nx > 0.9 && X > -23 ? 'e' : nz > 0.9 && len > 20 ? 's' : 'x', col, wp, ang); else if (kind === 'alt6') altbau(g, D, P, len, H, nz < -0.9 && len > 40 ? 'n' : nx > 0.9 && X > -13 ? 'e' : 'x', col, wp, ang); else izum(g, D, P, len, m, b.g ? 3.6 : H, nx > 0.9 && X > -9 && len > 8, !!b.g, b.n);
 }
 /** gekipptes Fenster: Mitte und Höhe der Unterkante über Null */
@@ -155,5 +155,5 @@ export function buildYard(g: Geo, D: Geo, M: Geo, col: Collision, trees: number[
   // niedrige verwitterte Betonmauer zur Straße mit Öffnung beim Portal; niedrige Mauer vor dem Altbau
   for (const [z0, z1, x, h] of [[-50.6, -19.2, -11.3, 0.55], [-81.6, -61.2, -9.75, 0.42]]) { const n = Math.ceil((z1 - z0) / 2.4), l = (z1 - z0) / n; for (let i = 0; i < n; i++) { const a = z0 + i * l, k = 0.8 + hash2(i, z0) * 0.25; g.box(at0(x, a, 0), 0, -0.13, 0.13, -0.1, h, 0.01, l - 0.01, L.concrete, sh(rgb('#a7a499'), k), 1.6); g.box(at0(x, a, 0), 0, -0.16, 0.16, h, h + 0.07, 0, l, L.concrete, sh(rgb('#97948a'), k), 1.6, false); col.box(x, a + l / 2, 0.16, l / 2, 0, 0, h + 0.07); } }
   // Efeu am alten Straßenbaum vor dem Altbau
-  { let b: number[] | null = null, bd = 9; for (const t of trees) { const d = Math.hypot(t[0] / 100 + 5, t[1] / 100 + 65); if (t[2] === 0 && d < bd) { bd = d; b = t; } } if (b) { const x = b[0] / 100, z = b[1] / 100, s = b[3] / 100; let p: V3 = [x, 0, z]; for (let i = 0; i < 9; i++) { const y = (i + 1) * 0.42 * s, r = (0.52 - i * 0.012 + hash2(i, 3) * 0.07) * s * (i < 8 ? 1 : 0.75), q: V3 = [x + (hash2(i, 1) - 0.5) * 0.08, y, z + (hash2(i, 2) - 0.5) * 0.08]; g.tube(p, q, i ? r * 1.03 : 0.66 * s, r, 11, L.hedge, sh([0.8, 1.1, 0.6], 0.7 + hash2(i, 9) * 0.4), false, 0.8); p = q; } for (let i = 0; i < 16; i++) { const w = i * 2.4, y = 0.4 + (i / 16) * 3.2 * s; ball(x + Math.cos(w) * 0.5 * s, y, z + Math.sin(w) * 0.5 * s, 0.17 + hash2(i, 4) * 0.12, sh([0.9, 1.25, 0.65], 0.75 + hash2(4, i) * 0.4), 1.2, i); } } }
+  { let b: number[] | null = null, bd = 9; for (const t of trees) { const d = hyp(t[0] / 100 + 5, t[1] / 100 + 65); if (t[2] === 0 && d < bd) { bd = d; b = t; } } if (b) { const x = b[0] / 100, z = b[1] / 100, s = b[3] / 100; let p: V3 = [x, 0, z]; for (let i = 0; i < 9; i++) { const y = (i + 1) * 0.42 * s, r = (0.52 - i * 0.012 + hash2(i, 3) * 0.07) * s * (i < 8 ? 1 : 0.75), q: V3 = [x + (hash2(i, 1) - 0.5) * 0.08, y, z + (hash2(i, 2) - 0.5) * 0.08]; g.tube(p, q, i ? r * 1.03 : 0.66 * s, r, 11, L.hedge, sh([0.8, 1.1, 0.6], 0.7 + hash2(i, 9) * 0.4), false, 0.8); p = q; } for (let i = 0; i < 16; i++) { const w = i * 2.4, y = 0.4 + (i / 16) * 3.2 * s; ball(x + Math.cos(w) * 0.5 * s, y, z + Math.sin(w) * 0.5 * s, 0.17 + hash2(i, 4) * 0.12, sh([0.9, 1.25, 0.65], 0.75 + hash2(4, i) * 0.4), 1.2, i); } } }
 }

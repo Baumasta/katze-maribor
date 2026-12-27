@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, smooth } from '../util';
+import { clamp, smooth, hyp } from '../util';
 // Katzenmodell: Körper als weiche Vereinigung von Kegelstümpfen (SDF), vernetzt per Surface Nets, Haut über Knochenabstand gewichtet.
 // Ruhelage in Metern: +z vorne, +y oben, +x links. Schulterhöhe ca. 25 cm.
 type P = [number, number, number];
@@ -54,10 +54,10 @@ export function buildCatGeometry(h = 0.0052) {
   const C = cones(), X = axis(-0.094, 0.092, () => h * 0.8), Y = axis(-0.004, 0.338, (y) => h * (y < 0.03 ? 0.6 : y > 0.242 ? 0.68 : 1)), Z = axis(-0.475, 0.298, (z) => h * (z > 0.2 ? 0.7 : z > 0.1 && z < 0.165 ? 0.75 : z > -0.15 && z < -0.095 ? 0.75 : z < -0.2 ? 1.15 : 1)), nx = X.length, ny = Y.length, nz = Z.length;
   const field = new Float32Array(nx * ny * nz).fill(1), at = (i: number, j: number, k: number) => i + nx * (j + ny * k), sd = new Float32Array(C.length);
   // smin nur über nahe Kegel; Reihenfolge = Verschmelzungsradius der Zone
-  /** Hüllkugeln: weit entfernte Kegel ohne Rechnung überspringen */ const BALL = C.map((c) => [(c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2, (c.a[2] + c.b[2]) / 2, Math.hypot(c.a[0] - c.b[0], c.a[1] - c.b[1], c.a[2] - c.b[2]) / 2 + Math.max(c.ra, c.rb) + 1e-6]);
+  /** Hüllkugeln: weit entfernte Kegel ohne Rechnung überspringen */ const BALL = C.map((c) => [(c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2, (c.a[2] + c.b[2]) / 2, hyp(c.a[0] - c.b[0], c.a[1] - c.b[1], c.a[2] - c.b[2]) / 2 + Math.max(c.ra, c.rb) + 1e-6]);
   const dist = (x: number, y: number, z: number) => { let d = 1; for (let i = 0; i < C.length; i++) { const c = C[i], B = BALL[i], g = d + c.k + B[3], u = x - B[0], v = y - B[1], w = z - B[2]; if (g <= 0 || u * u + v * v + w * w > g * g) continue; const e = coneDist(c, x, y, z); if (e > d + c.k) continue; const q = Math.max(c.k - Math.abs(d - e), 0) / c.k; d = Math.min(d, e) - q * q * c.k * 0.25; } if (z > 0.232 && y > 0.265) { const u = (Math.abs(x) - EYE[0]) / SOCK[0], v = (y - EYE[1] - u * 0.0022) / SOCK[1], w = (z - EYE[2]) / SOCK[2], e = (1 - Math.sqrt(u * u + v * v + w * w)) * 0.0092, q = Math.max(0.0032 - Math.abs(d - e), 0) / 0.0032; d = Math.max(d, e) + q * q * 0.0008; } return d; };
   const G = 4; for (let K = 0; K < nz; K += G) for (let J = 0; J < ny; J += G) for (let I = 0; I < nx; I += G) { // grob vorprüfen
-    const a = X[I], b = Y[J], c = Z[K], A = X[Math.min(I + G, nx) - 1], B = Y[Math.min(J + G, ny) - 1], D = Z[Math.min(K + G, nz) - 1], d = dist((a + A) / 2, (b + B) / 2, (c + D) / 2); if (Math.abs(d) > Math.hypot(A - a, B - b, D - c) * 0.62 + 0.003) { if (d < 0) for (let k = K; k < Math.min(K + G, nz); k++) for (let j = J; j < Math.min(J + G, ny); j++) for (let i = I; i < Math.min(I + G, nx); i++) field[at(i, j, k)] = -1; continue; }
+    const a = X[I], b = Y[J], c = Z[K], A = X[Math.min(I + G, nx) - 1], B = Y[Math.min(J + G, ny) - 1], D = Z[Math.min(K + G, nz) - 1], d = dist((a + A) / 2, (b + B) / 2, (c + D) / 2); if (Math.abs(d) > hyp(A - a, B - b, D - c) * 0.62 + 0.003) { if (d < 0) for (let k = K; k < Math.min(K + G, nz); k++) for (let j = J; j < Math.min(J + G, ny); j++) for (let i = I; i < Math.min(I + G, nx); i++) field[at(i, j, k)] = -1; continue; }
     for (let k = K; k < Math.min(K + G, nz); k++) for (let j = J; j < Math.min(J + G, ny); j++) for (let i = I; i < Math.min(I + G, nx); i++) field[at(i, j, k)] = dist(X[i], Y[j], Z[k]);
   }
   // Surface Nets
@@ -74,12 +74,12 @@ export function buildCatGeometry(h = 0.0052) {
   const nV = pos.length / 3, nor = new Float32Array(nV * 3), si = new Uint8Array(nV * 4), sw = new Float32Array(nV * 4), fur = new Float32Array(nV);
   const isL = (b: number) => BONES[b].endsWith('L'), isR = (b: number) => BONES[b].endsWith('R') && BONES[b].length > 3;
   for (let v = 0; v < nV; v++) {
-    const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], e = 0.0012; let gx = dist(x + e, y, z) - dist(x - e, y, z), gy = dist(x, y + e, z) - dist(x, y - e, z), gz = dist(x, y, z + e) - dist(x, y, z - e); const l = Math.hypot(gx, gy, gz) || 1; nor[v * 3] = gx / l; nor[v * 3 + 1] = gy / l; nor[v * 3 + 2] = gz / l;
+    const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], e = 0.0012; let gx = dist(x + e, y, z) - dist(x - e, y, z), gy = dist(x, y + e, z) - dist(x, y - e, z), gz = dist(x, y, z + e) - dist(x, y, z - e); const l = hyp(gx, gy, gz) || 1; nor[v * 3] = gx / l; nor[v * 3 + 1] = gy / l; nor[v * 3 + 2] = gz / l;
     const w = new Float32Array(BONES.length); let dm = 1e9; C.forEach((c, i) => { sd[i] = coneDist(c, x, y, z); if ((x > 0.004 && isR(c.bone)) || (x < -0.004 && isL(c.bone))) sd[i] += 0.05; dm = Math.min(dm, sd[i]); });
     const soft = y < 0.12 ? 0.0042 : z < -0.17 ? 0.013 : 0.013; C.forEach((c, i) => { w[c.bone] = Math.max(w[c.bone], Math.exp(-(sd[i] - dm) / soft)); });
     const top = [...w.keys()].sort((a, b) => w[b] - w[a]).slice(0, 4), s = top.reduce((a, b) => a + w[b], 0); top.forEach((b, i) => { si[v * 4 + i] = b; sw[v * 4 + i] = w[b] / s; });
     // Felllänge: kurz an Gesicht und Pfoten, lang an Backen, Bauch, Hals, Hosen, Schwanz
-    let f = 1; const ax = Math.abs(x), ey = Math.hypot((ax - EYE[0]) / 0.0145, (y - EYE[1]) / 0.0125); if (z > 0.18 && y > 0.22) f = Math.min(z > 0.262 ? 0.1 : lerpF(1.25, 0.2, smooth(0.205, 0.262, z)) * (ax > 0.024 && y < 0.28 ? 1.35 : 1), 0.06 + 1.2 * smooth(0.75, 1.9, z > 0.228 ? ey : 9)); else if (z < -0.19) f = 1.35; else if (y < 0.1) f = 0.2 + 0.7 * smooth(0.035, 0.1, y); else if (z > 0.115) f = 1.5; else if (nor[v * 3 + 1] < -0.3) f = 1.35; else if (z < -0.12 && y < 0.17) f = 1.3; { const k = Math.abs((y - 0.2335) * 0.61 + (z - 0.157) * 0.79); if (z > 0.1 && z < 0.21 && y > 0.17) f *= 0.45 + 0.55 * smooth(0.004, 0.018, k); } if (y < 0.03) f = 0.08; fur[v] = f;
+    let f = 1; const ax = Math.abs(x), ey = hyp((ax - EYE[0]) / 0.0145, (y - EYE[1]) / 0.0125); if (z > 0.18 && y > 0.22) f = Math.min(z > 0.262 ? 0.1 : lerpF(1.25, 0.2, smooth(0.205, 0.262, z)) * (ax > 0.024 && y < 0.28 ? 1.35 : 1), 0.06 + 1.2 * smooth(0.75, 1.9, z > 0.228 ? ey : 9)); else if (z < -0.19) f = 1.35; else if (y < 0.1) f = 0.2 + 0.7 * smooth(0.035, 0.1, y); else if (z > 0.115) f = 1.5; else if (nor[v * 3 + 1] < -0.3) f = 1.35; else if (z < -0.12 && y < 0.17) f = 1.3; { const k = Math.abs((y - 0.2335) * 0.61 + (z - 0.157) * 0.79); if (z > 0.1 && z < 0.21 && y > 0.17) f *= 0.45 + 0.55 * smooth(0.004, 0.018, k); } if (y < 0.03) f = 0.08; fur[v] = f;
   }
   return { pos: new Float32Array(pos), nor, si, sw, fur, tri: new Uint32Array(tri), dist };
 }
@@ -102,10 +102,10 @@ export function catMaterial(U = catUniforms) {
       .replace('#include <color_fragment>', `
       if(uFP>.5 && (vR.z<.03 || vR.y>.118)) discard;
       vec3 an=abs(vRn); bool top=an.y>an.x&&an.y>an.z, sid=an.x>an.z; float ax=abs(vR.x), y=vR.y, z=vR.z, sx=sign(vR.x), lg=step(y,.115)*step(-.19,z);
-      vec2 uvN = top ? vR.xz : sid ? vR.zy : vR.xy; float n0=texture2D(uNoise,uvN*2.1).b-.5, str = texture2D(uNoise, uvN*6.5).r;
+      vec2 uvN = top ? vR.xz : sid ? vR.zy : vR.xy; float n0=texture2D(uNoise,uvN*2.1).b-.5;
       vec2 hs = top ? vec2(10.,3.9) : sid ? mix(vec2(3.9,10.),vec2(9.,4.),lg) : vec2(9.,4.6); vec2 hu=uvN*hs+n0*.05; vec4 h1=texture2D(uHair,hu), h2=texture2D(uHair,hu*.31+.37); float strand=h1.r*.62+h2.r*.55; if(uWet>.05){ float cl=texture2D(uNoise,uvN*(top?vec2(15.,5.):sid?mix(vec2(5.,15.),vec2(13.,5.),lg):vec2(13.,6.))).g; strand=mix(strand,strand*.55+.62*smoothstep(.38,.66,cl),uWet*.85); } // nasse Haare kleben zu Strähnen zusammen
       if(vSh>0. && strand < vSh*.98) discard;
-      vec3 wn=texture2D(uNoise,vR.zy*2.6+vec2(.31+sx*.17,.1)).rgb, wm2=texture2D(uNoise,vR.zy*5.3+vec2(.7,.2+sx*.31)).rgb; float n1=wn.g-.5, n3=wm2.g-.5, n2=texture2D(uNoise,uvN*8.).b-.5;
+      float str=texture2D(uNoise,uvN*6.5).r; vec3 wn=texture2D(uNoise,vR.zy*2.6+vec2(.31+sx*.17,.1)).rgb, wm2=texture2D(uNoise,vR.zy*5.3+vec2(.7,.2+sx*.31)).rgb; float n1=wn.g-.5, n3=wm2.g-.5, n2=texture2D(uNoise,uvN*8.).b-.5;
       vec3 base=uCb, dark=uCd, light=uCl, cream=uCm; float hd0=step(.183,z)*step(.226,y);
       base=mix(base, base*vec3(.80,.82,.88), smoothstep(.19,.245,y)*step(z,.17)); base=mix(base,base*vec3(1.13,1.02,.86),smoothstep(.2,.13,y)); vec3 c=base; float st=0.;
       if(hd0>.5){ // Kopf: M auf der Stirn, Lidstrich, zwei Backenstreifen, helle Schnauze
@@ -147,7 +147,7 @@ export function catMaterial(U = catUniforms) {
 function hairTex() {
   const S = 512, N = 104, d = new Uint8Array(S * S * 4), rnd = (x: number, y: number, s: number) => { const v = Math.sin(x * 12.9898 + y * 78.233 + s * 37.7) * 43758.5453; return v - Math.floor(v); }, c = S / N, H: number[] = [];
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) H.push(i + 0.1 + rnd(i, j, 1) * 0.8, j + 0.1 + rnd(i, j, 2) * 0.8, 0.45 + 0.55 * rnd(i, j, 3), rnd(i, j, 4));
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = (x + 0.5) / c, v = (y + 0.5) / c, a = Math.floor(u), b = Math.floor(v); let m = 0, t = 0.5; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) { const k = (((b + q + N) % N) * N + ((a + p + N) % N)) * 4, dx = u - (H[k] + (a + p < 0 ? -N : a + p >= N ? N : 0)), dy = v - (H[k + 1] + (b + q < 0 ? -N : b + q >= N ? N : 0)), h = H[k + 2] * (1 - Math.hypot(dx, dy) / 0.95); if (h > m) { m = h; t = H[k + 3]; } } const o = (y * S + x) * 4; d[o] = Math.min(255, m * 285); d[o + 1] = t * 255; d[o + 3] = 255; }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = (x + 0.5) / c, v = (y + 0.5) / c, a = Math.floor(u), b = Math.floor(v); let m = 0, t = 0.5; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) { const k = (((b + q + N) % N) * N + ((a + p + N) % N)) * 4, dx = u - (H[k] + (a + p < 0 ? -N : a + p >= N ? N : 0)), dy = v - (H[k + 1] + (b + q < 0 ? -N : b + q >= N ? N : 0)), h = H[k + 2] * (1 - hyp(dx, dy) / 0.95); if (h > m) { m = h; t = H[k + 3]; } } const o = (y * S + x) * 4; d[o] = Math.min(255, m * 285); d[o + 1] = t * 255; d[o + 3] = 255; }
   const t = new THREE.DataTexture(d, S, S); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 function noiseTex() {

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Geo, L, rgb, V3, WHITE } from './geo';
 import { Field, Kit } from './field';
 import { Collision, CURB } from '../collision';
-import { hash2, rng } from '../util';
+import { hash2, rng, hyp } from '../util';
 import { BIG, SKEL } from './limbs';
 export const wind = { value: 0 };
 
@@ -74,10 +74,10 @@ export function leafMat(map: THREE.Texture, kind = 0) { const W = (map.image as 
 }
 /** Laubkarten um Astenden; Normalen zeigen vom Kronenzentrum weg, das ergibt weiches Licht */
 export function crown(tips: V3[], cen: V3, per: number, size: number, r: () => number) {
-  const p: number[] = [], n: number[] = [], u: number[] = [], c: number[] = [], ix: number[] = [], q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(); let rad = 0; for (const t of tips) rad = Math.max(rad, Math.hypot(t[0] - cen[0], t[1] - cen[1], t[2] - cen[2]));
+  const p: number[] = [], n: number[] = [], u: number[] = [], c: number[] = [], ix: number[] = [], q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(); let rad = 0; for (const t of tips) rad = Math.max(rad, hyp(t[0] - cen[0], t[1] - cen[1], t[2] - cen[2]));
   for (const t of tips) for (let k = 0; k < per; k++) {
     const o = [t[0] + (r() - 0.5) * size * 1.1, t[1] + (r() - 0.5) * size * 0.9, t[2] + (r() - 0.5) * size * 1.1], s = size * (0.75 + r() * 0.5) * 0.5; q.setFromEuler(e.set((r() - 0.5) * 2.4, r() * 6.28, (r() - 0.5) * 1.2)); const i0 = p.length / 3;
-    const nx = o[0] - cen[0], ny = o[1] - cen[1] + rad * 0.25, nz = o[2] - cen[2], l = Math.hypot(nx, ny, nz) || 1, depth = Math.min(1, Math.hypot(nx, o[1] - cen[1], nz) / rad), sh = 0.42 + 0.58 * depth * depth, g = sh * (0.9 + r() * 0.2) * (0.82 + 0.18 * Math.min(1, Math.max(0, (o[1] - cen[1]) / rad + 0.6)));
+    const nx = o[0] - cen[0], ny = o[1] - cen[1] + rad * 0.25, nz = o[2] - cen[2], l = hyp(nx, ny, nz) || 1, depth = Math.min(1, hyp(nx, o[1] - cen[1], nz) / rad), sh = 0.42 + 0.58 * depth * depth, g = sh * (0.9 + r() * 0.2) * (0.82 + 0.18 * Math.min(1, Math.max(0, (o[1] - cen[1]) / rad + 0.6)));
     for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { v.set(x * s, y * s, 0).applyQuaternion(q); p.push(o[0] + v.x, o[1] + v.y, o[2] + v.z); n.push(nx / l, ny / l, nz / l); u.push((x + 1) / 2, (y + 1) / 2); c.push(g, g, g); }
     ix.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3);
   }
@@ -86,14 +86,14 @@ export function crown(tips: V3[], cen: V3, per: number, size: number, r: () => n
 /** Baumkrone: Form je Art. Am Rand kleinere Karten (feiner Saum), innen fast keine (Äste bleiben sichtbar), dazwischen Lücken. Helligkeit und Normale je Ecke, damit keine einheitlich hellen Büschel entstehen. */
 interface Habit { /** Karten je Zweigende */ per: number; size: number; /** 0 Zweig, 1 ganzer Ast */ half: 0 | 1; /** Birke: hängend */ droop?: boolean; /** Anteil der Lücken */ gap: number; /** Streuung um das Zweigende */ wide: number; rim: number }
 export function canopy(tips: V3[], cen: V3, o: Habit, r: () => number, seed: number) {
-  const p: number[] = [], n: number[] = [], u: number[] = [], c: number[] = [], ix: number[] = [], q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(); let rx = 0.1, ry = 0.1; for (const t of tips) { rx = Math.max(rx, Math.hypot(t[0] - cen[0], t[2] - cen[2])); ry = Math.max(ry, Math.abs(t[1] - cen[1])); }
+  const p: number[] = [], n: number[] = [], u: number[] = [], c: number[] = [], ix: number[] = [], q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(); let rx = 0.1, ry = 0.1; for (const t of tips) { rx = Math.max(rx, hyp(t[0] - cen[0], t[2] - cen[2])); ry = Math.max(ry, Math.abs(t[1] - cen[1])); }
   const hole = (x: number, y: number, z: number) => Math.sin(x * 1.9 + seed) * Math.sin(y * 2.3 + seed * 2.1) * Math.sin(z * 2.1 + seed * 0.7);
   for (const t of tips) for (let k = 0; k < o.per; k++) {
-    const w = o.size * o.wide, x = t[0] + (r() - 0.5) * w * 1.3, y = t[1] + (r() - (o.droop ? 1.05 : 0.45)) * w, z = t[2] + (r() - 0.5) * w * 1.3, dp = Math.hypot((x - cen[0]) / rx, (y - cen[1]) / ry, (z - cen[2]) / rx), h = hole(x, y, z);
+    const w = o.size * o.wide, x = t[0] + (r() - 0.5) * w * 1.3, y = t[1] + (r() - (o.droop ? 1.05 : 0.45)) * w, z = t[2] + (r() - 0.5) * w * 1.3, dp = hyp((x - cen[0]) / rx, (y - cen[1]) / ry, (z - cen[2]) / rx), h = hole(x, y, z);
     if (h > 1 - o.gap * 2 || (dp < 0.42 && r() < 0.6)) continue;
     const s = (o.size * (0.8 + r() * 0.45) * (1 - (1 - o.rim) * Math.min(1, Math.max(0, (dp - 0.55) / 0.45)))) / 2, i0 = p.length / 3; if (o.droop) q.setFromEuler(e.set((r() - 0.5) * 0.5, r() * 6.28, (r() - 0.5) * 0.35)); else q.setFromEuler(e.set((r() - 0.5) * 2.5, r() * 6.28, (r() - 0.5) * 6.28));
     const own = 0.9 + r() * 0.2; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-      v.set(a * s, b * s * (o.droop ? 1.35 : 1), 0).applyQuaternion(q); const X = x + v.x, Y = y + v.y, Z = z + v.z, nx = X - cen[0], ny = (Y - cen[1]) * (rx / ry) + rx * 0.25, nz = Z - cen[2], l = Math.hypot(nx, ny, nz) || 1, d = Math.min(1, Math.hypot(nx / rx, (Y - cen[1]) / ry, nz / rx)), sh = 0.36 + 0.64 * d * d, low = Math.min(1, Math.max(0, (Y - t[1]) / o.size + 0.75));
+      v.set(a * s, b * s * (o.droop ? 1.35 : 1), 0).applyQuaternion(q); const X = x + v.x, Y = y + v.y, Z = z + v.z, nx = X - cen[0], ny = (Y - cen[1]) * (rx / ry) + rx * 0.25, nz = Z - cen[2], l = hyp(nx, ny, nz) || 1, d = Math.min(1, hyp(nx / rx, (Y - cen[1]) / ry, nz / rx)), sh = 0.36 + 0.64 * d * d, low = Math.min(1, Math.max(0, (Y - t[1]) / o.size + 0.75));
       const g = sh * own * (0.8 + 0.2 * low) * (0.78 + 0.22 * Math.min(1, Math.max(0, (Y - cen[1]) / ry + 0.65))); p.push(X, Y, Z); n.push(nx / l, ny / l, nz / l); u.push(((a + 1) / 2 + o.half) / 2, o.droop ? (1 - b) / 2 : (b + 1) / 2); c.push(g, g, g);
     }
     ix.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3);
@@ -105,7 +105,7 @@ const SHADED = 0.7;
 /** Zweige so ordnen, dass vorne steht, was den Schatten macht: je Rasterfeld aus Sicht der Sonne die äußeren, davon die oberen zuerst (was darunter liegt, verwirft die Tiefenprüfung).
  *  Der Schattenlauf zeichnet nur diesen Teil (`shade` in field.ts); die Blätter der nahen Bäume waren 90 % seiner Rechenzeit. */
 function shadeFirst(p: number[], cen: V3, rx: number, ry: number, ix: number[]) {
-  const n = ix.length / 6, Q = Array.from({ length: n }, (_, i) => { const a = ix[i * 6] * 3, b = ix[i * 6 + 2] * 3, x = (p[a] + p[b]) / 2 - cen[0], y = (p[a + 1] + p[b + 1]) / 2 - cen[1], z = (p[a + 2] + p[b + 2]) / 2 - cen[2]; return { i, y, d: Math.hypot(x / rx, y / ry, z / rx) }; });
+  const n = ix.length / 6, Q = Array.from({ length: n }, (_, i) => { const a = ix[i * 6] * 3, b = ix[i * 6 + 2] * 3, x = (p[a] + p[b]) / 2 - cen[0], y = (p[a + 1] + p[b + 1]) / 2 - cen[1], z = (p[a + 2] + p[b + 2]) / 2 - cen[2]; return { i, y, d: hyp(x / rx, y / ry, z / rx) }; });
   Q.sort((a, b) => b.d - a.d); const m = Math.round(n * SHADED), top = Q.slice(0, m).sort((a, b) => b.y - a.y); return [...top, ...Q.slice(m)].flatMap((q) => ix.slice(q.i * 6, q.i * 6 + 6));
 }
 export function treeKit(mat: THREE.Material): Kit {

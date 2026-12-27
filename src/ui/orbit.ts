@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Collision } from '../collision';
-import { clamp, wrapPi } from '../util';
+import { clamp, wrapPi, hyp } from '../util';
 /** Kamera, die um die Katze kreist: für die Seite „Katze“ und den Fotomodus. Ein Finger dreht, zwei Finger zoomen und verschieben. */
 export class Orbit {
   on = false; yaw = 0; pitch = -0.12; dist = 0.9; h = 0.17; private ox = 0; private oy = 0; private oz = 0; private P = new Map<number, { x: number; y: number }>(); min = 0.45; max = 7; onDrag = () => {}; /** Verschieben weg von der Katze in m */ reach = 2;
@@ -12,7 +12,7 @@ export class Orbit {
   zoom(f: number) { this.dist = clamp(this.dist * f, this.min, this.max); }
   private move(e: PointerEvent) {
     const p = this.P.get(e.pointerId); if (!this.on || !p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; if (this.P.size === 1) { this.yaw = wrapPi(this.yaw - dx * 0.0065); this.pitch = clamp(this.pitch - dy * 0.005, -1.35, 0.7); p.x = e.clientX; p.y = e.clientY; return; }
-    const o = [...this.P.values()].find((q) => q !== p)!, a = Math.hypot(p.x - o.x, p.y - o.y); p.x = e.clientX; p.y = e.clientY; const b = Math.hypot(p.x - o.x, p.y - o.y); if (a > 8 && b > 8) this.zoom(a / b); const k = (this.dist * 0.5) / innerHeight, L = this.reach; this.ox = clamp(this.ox + Math.cos(this.yaw) * dx * k, -L, L); this.oz = clamp(this.oz - Math.sin(this.yaw) * dx * k, -L, L); this.oy = clamp(this.oy + dy * k, -0.3, L);
+    const o = [...this.P.values()].find((q) => q !== p)!, a = hyp(p.x - o.x, p.y - o.y); p.x = e.clientX; p.y = e.clientY; const b = hyp(p.x - o.x, p.y - o.y); if (a > 8 && b > 8) this.zoom(a / b); const k = (this.dist * 0.5) / innerHeight, L = this.reach; this.ox = clamp(this.ox + Math.cos(this.yaw) * dx * k, -L, L); this.oz = clamp(this.oz - Math.sin(this.yaw) * dx * k, -L, L); this.oy = clamp(this.oy + dy * k, -0.3, L);
   }
   /** Kamera setzen; bleibt vor Wänden und über dem Boden */
   apply(cam: THREE.PerspectiveCamera, x: number, y: number, z: number, fov: number) {

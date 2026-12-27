@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { Geo, L, rgb, RGB, V3, WHITE } from './geo';
 import { Collision, CURB } from '../collision';
-import { smooth } from '../util';
+import { smooth, hyp } from '../util';
 import { relief } from './relief';
 import { bridgeLamps } from './landfine';
 export interface DeckData { k: string; a: number[]; b: number[]; half: number; road: number; /** Fahrbahnhöhe bei a und b */ y: number; y2: number }
 /** Gerade Brückenplatte: s längs ab a, o quer (rechts in Laufrichtung a->b positiv) */
 export class Deck {
   len: number; dx: number; dz: number; ang: number;
-  constructor(public d: DeckData) { const x = d.b[0] - d.a[0], z = d.b[1] - d.a[1]; this.len = Math.hypot(x, z); this.dx = x / this.len; this.dz = z / this.len; this.ang = Math.atan2(this.dx, this.dz); }
+  constructor(public d: DeckData) { const x = d.b[0] - d.a[0], z = d.b[1] - d.a[1]; this.len = hyp(x, z); this.dx = x / this.len; this.dz = z / this.len; this.ang = Math.atan2(this.dx, this.dz); }
   pos(s: number, o: number): [number, number] { return [this.d.a[0] + this.dx * s - this.dz * o, this.d.a[1] + this.dz * s + this.dx * o]; }
   /** Höhe der Fahrbahn; der Steg steigt von den Ufern leicht an */
   top(s: number) { return this.d.k === 'brv' ? this.d.y + 0.16 + 2.4 * smooth(0, 34, Math.min(s, this.len - s)) : this.d.y + ((this.d.y2 - this.d.y) * Math.max(0, Math.min(this.len, s))) / this.len; }
@@ -48,6 +48,6 @@ export function buildDecks(list: DeckData[], rails: number[][], col: Collision, 
   }
   col.owner = '';
   // Gleise auf Schotter
-  const g = new Geo(); g.H = relief; for (const r of rails) for (let i = 2; i < r.length; i += 2) { const ax = r[i - 2] / 100, az = r[i - 1] / 100, bx = r[i] / 100, bz = r[i + 1] / 100, l = Math.hypot(bx - ax, bz - az), a = Math.atan2(bx - ax, bz - az); if (list.some((d) => d.k === 'zelez' && new Deck(d).at((ax + bx) / 2, (az + bz) / 2) !== null) || l < 0.5) continue; const m = Math.ceil(l / 8); for (let k = 0; k < m; k++) { const o: V3 = [ax + ((bx - ax) * k) / m, 0, az + ((bz - az) * k) / m]; for (const s of [-0.75, 0.75]) g.box(o, a, s - 0.035, s + 0.035, CURB, CURB + 0.16, 0, l / m, L.plain, rgb('#8c6f5c')); } for (let s = 0.3; s < l; s += 1.3) { const t = s / l; const X = ax + (bx - ax) * t, Z = az + (bz - az) * t, u = Math.cos(a), w = Math.sin(a), Q = (p: number, q: number): V3 => [X + u * p + w * q, CURB + 0.05, Z - w * p + u * q]; g.quad(Q(-1.25, 0.13), Q(1.25, 0.13), Q(1.25, -0.13), Q(-1.25, -0.13), L.concrete, rgb('#b0a898')); } }
+  const g = new Geo(); g.H = relief; for (const r of rails) for (let i = 2; i < r.length; i += 2) { const ax = r[i - 2] / 100, az = r[i - 1] / 100, bx = r[i] / 100, bz = r[i + 1] / 100, l = hyp(bx - ax, bz - az), a = Math.atan2(bx - ax, bz - az); if (list.some((d) => d.k === 'zelez' && new Deck(d).at((ax + bx) / 2, (az + bz) / 2) !== null) || l < 0.5) continue; const m = Math.ceil(l / 8); for (let k = 0; k < m; k++) { const o: V3 = [ax + ((bx - ax) * k) / m, 0, az + ((bz - az) * k) / m]; for (const s of [-0.75, 0.75]) g.box(o, a, s - 0.035, s + 0.035, CURB, CURB + 0.16, 0, l / m, L.plain, rgb('#8c6f5c')); } for (let s = 0.3; s < l; s += 1.3) { const t = s / l; const X = ax + (bx - ax) * t, Z = az + (bz - az) * t, u = Math.cos(a), w = Math.sin(a), Q = (p: number, q: number): V3 => [X + u * p + w * q, CURB + 0.05, Z - w * p + u * q]; g.quad(Q(-1.25, 0.13), Q(1.25, 0.13), Q(1.25, -0.13), Q(-1.25, -0.13), L.concrete, rgb('#b0a898')); } }
   if (g.i.length) { const m = new THREE.Mesh(g.build(), mat); m.receiveShadow = true; m.matrixAutoUpdate = false; out.push(m); } void DARK; return out;
 }

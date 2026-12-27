@@ -1,3 +1,4 @@
+import { hyp } from '../util';
 import * as THREE from 'three';
 import type { City } from '../world/city';
 import type { Cat } from '../cat/cat';
@@ -42,10 +43,10 @@ export class Quests {
     this.time += dt; if (this.noteT > 0 && (this.noteT -= dt) <= 0) $('note').style.opacity = '0'; const C = this.city.col;
     const near = this.life.ponds.some((p) => p.near < 1.05) && !cat.aloft && cat.mode === 'ground'; if (near !== this.canCatch) $('bCatch').hidden = !(this.canCatch = near);
     const dv = this.life.doves.scared; if (dv > this.doves) { this.s.dove += dv - this.doves; this.doves = dv; this.got('dove', t('gDoveOk')); }
-    let close = 1e9, ci = -1; PAWS.forEach(([x, z, h = 0], i) => { const o = this.paws[i], d = Math.hypot(x - cat.x, z - cat.z), on = d < 90 && !this.found(i); o.visible = on; if (!on) return; const y = (C.deck(x, z) ?? C.ground(x, z)) + h; o.position.y = y + 0.22 + Math.sin(this.time * 2 + i) * 0.025; o.rotation.y = this.time * 1.4 + i; o.scale.setScalar(1.15); if (d < 0.42 && Math.abs(cat.y - y) < 0.7) { this.s.paw.push(i); o.visible = false; this.got('paw', t('gPawOk')); } else if (d < close) { close = d; ci = i; } });
+    let close = 1e9, ci = -1; PAWS.forEach(([x, z, h = 0], i) => { const o = this.paws[i], d = hyp(x - cat.x, z - cat.z), on = d < 90 && !this.found(i); o.visible = on; if (!on) return; const y = (C.deck(x, z) ?? C.ground(x, z)) + h; o.position.y = y + 0.22 + Math.sin(this.time * 2 + i) * 0.025; o.rotation.y = this.time * 1.4 + i; o.scale.setScalar(1.15); if (d < 0.42 && Math.abs(cat.y - y) < 0.7) { this.s.paw.push(i); o.visible = false; this.got('paw', t('gPawOk')); } else if (d < close) { close = d; ci = i; } });
     if (ci >= 0 && close < 22 && (this.spark -= dt) < 0) { this.spark = 0.8 + close * 0.14; const a = this.audio.at(PAWS[ci][0], PAWS[ci][1], cat, cat.yaw); this.audio.s?.tone([2093, 2093], 0.25, 0.012 * (1 - close / 24), 0, a.pan); this.audio.s?.tone([3136, 3136], 0.3, 0.009 * (1 - close / 24), 0.09, a.pan); } // leises Glitzern verrät die Nähe
     const hi = cat.aloft ? Math.floor(cat.height + 0.12) : 0; if (hi > this.s.tall && hi <= 10) { this.s.tall = hi; if (hi === 10) this.got('tall', t('gTallOk')); else this.keep(); }
     { const h = cat.height, on = h > 1; if (on !== this.alt) $('alt').hidden = !(this.alt = on); if (on) { const x = h.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' m'; if (x !== this.altT) { this.altT = x; $('altN').textContent = x; $('alt').style.setProperty('--h', Math.min(100, h * 10) + '%'); } } }
-    if ((this.slow -= dt) > 0) return; this.slow = 0.4; SPOTS.forEach((s, i) => { if (!this.s.spot.includes(i) && Math.hypot(s.x - cat.x, s.z - cat.z) < s.r) { this.s.spot.push(i); this.got('spot', t('gSpotOk') + ' ' + t(s.id)); } }); if (!this.s.high && cat.aloft && cat.y > 90 && cat.height > 1.8) { this.s.high = 1; this.got('high', t('gHighOk')); }
+    if ((this.slow -= dt) > 0) return; this.slow = 0.4; SPOTS.forEach((s, i) => { if (!this.s.spot.includes(i) && hyp(s.x - cat.x, s.z - cat.z) < s.r) { this.s.spot.push(i); this.got('spot', t('gSpotOk') + ' ' + t(s.id)); } }); if (!this.s.high && cat.aloft && cat.y > 90 && cat.height > 1.8) { this.s.high = 1; this.got('high', t('gHighOk')); }
   }
 }

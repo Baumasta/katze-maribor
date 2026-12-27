@@ -1,3 +1,4 @@
+import { hyp } from '../util';
 import * as THREE from 'three';
 import { Geo, L, rgb, V3, WHITE } from '../world/geo';
 import { Collision } from '../collision';
@@ -24,6 +25,6 @@ export class RiverLife {
   update(dt: number, cx: number, cz: number) {
     this.t += dt; this.group.visible = Math.abs(cz - 860) < 520; if (!this.group.visible) return; const P = this.path, n = P.length - 1;
     for (const b of this.still) { b.m.position.y = b.y + Math.sin(this.t * 0.9 + b.ph) * 0.012; b.m.rotation.z = Math.sin(this.t * 0.7 + b.ph * 2) * 0.012; }
-    for (const b of this.run) { b.s += (b.dir * b.v * dt) / 16; if (b.s > n - 1.5) b.dir = -1; if (b.s < 1.5) b.dir = 1; const s = Math.max(0, Math.min(n - 0.001, b.s)), i = Math.floor(s), f = s - i, A = P[i], B = P[i + 1], w = Math.atan2(B[0] - A[0], B[1] - A[1]) + (b.dir < 0 ? Math.PI : 0); let d = w - b.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); b.yaw += Math.max(-0.25, Math.min(0.25, d)) * dt; b.off += ((b.dir > 0 ? 15 : -15) - b.off) * Math.min(1, dt * 0.15); const x = A[0] + (B[0] - A[0]) * f, z = A[1] + (B[1] - A[1]) * f + b.off; b.m.position.set(x, this.pond.y + LEVEL + Math.sin(this.t) * 0.02, z); b.m.rotation.y = b.yaw; b.m.rotation.z = Math.sin(this.t * 0.8 + b.off) * 0.01; if (Math.hypot(x - cx, z - cz) < 45 && Math.random() < dt * 5) ripple(x - Math.sin(b.yaw) * 6, z - Math.cos(b.yaw) * 6, 1.1); }
+    for (const b of this.run) { b.s += (b.dir * b.v * dt) / 16; if (b.s > n - 1.5) b.dir = -1; if (b.s < 1.5) b.dir = 1; const s = Math.max(0, Math.min(n - 0.001, b.s)), i = Math.floor(s), f = s - i, A = P[i], B = P[i + 1], w = Math.atan2(B[0] - A[0], B[1] - A[1]) + (b.dir < 0 ? Math.PI : 0); let d = w - b.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); b.yaw += Math.max(-0.25, Math.min(0.25, d)) * dt; b.off += ((b.dir > 0 ? 15 : -15) - b.off) * Math.min(1, dt * 0.15); const x = A[0] + (B[0] - A[0]) * f, z = A[1] + (B[1] - A[1]) * f + b.off; b.m.position.set(x, this.pond.y + LEVEL + Math.sin(this.t) * 0.02, z); b.m.rotation.y = b.yaw; b.m.rotation.z = Math.sin(this.t * 0.8 + b.off) * 0.01; if (hyp(x - cx, z - cz) < 45 && Math.random() < dt * 5) ripple(x - Math.sin(b.yaw) * 6, z - Math.cos(b.yaw) * 6, 1.1); }
   }
 }
