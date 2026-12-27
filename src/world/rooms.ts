@@ -97,18 +97,18 @@ export class House extends Nook {
     { const K = wallKit(this.P(r, 'e')); K.box(this.f, 1.95, 2.85, 0, 1.25, 0, 0.04, L.wood, sh(OAK, 0.7), 1.2); } this.b(9.7, 1.9, 0.7, 0.5, 0, 0.45, L.wood, HOLZ, 0.1); this.b(9.75, -1.5, 0.9, 0.36, 0.24, 0.28, L.wood, HOLZ, 0.2);
   }
   // ---------- Zuhause: Wohnung im ersten Stock, offen vom Stiegenhaus (Tür bei x = 5, z = 1,35) ----------
-  /** Futter und Milch als eigene Netze, damit die Schüsseln leer werden können */ private meal: THREE.Mesh[] = []; private bites = 0; private hungry = 0;
+  /** Futter und Milch als eigene Netze, damit die Schüsseln leer werden können */ private meal: THREE.Mesh[] = []; private bites = 0; private lick = 0; private hungry = 0;
   /** Körbchen, Kratzbaum, Schüsseln, Fensterplatz: Lage im Raum */ static readonly SPOT = { bed: [1.95, 2.72], post: [-2.28, 2.3], food: [1.42, -2.35], milk: [1.42, -2.0], seat: [[-2.93, -1.45], [-2.93, 0.95]] };
   context(cat: Cat) {
     if (cat.mode !== 'ground' || cat.y < 2.7 || cat.y > 5.4) return null; const x = cat.x - OX, z = cat.z - OZ, S = House.SPOT, near = ([a, b]: number[], r: number) => hyp(a - x, b - z) < r;
     if (near(S.bed, 0.62)) return { t: 'hSleep' as const, run: () => { if (cat.act('nap')) cat.align = { x: OX + S.bed[0], z: OZ + S.bed[1], yaw: -2.2 }; } };
-    for (const [p, i] of [[S.food, 0], [S.milk, 1]] as [number[], number][]) if (near(p, 0.42) && this.meal[i]?.visible) return { t: (i ? 'hDrink' : 'hEat') as 'hEat', run: () => { const a = Math.atan2(p[0] - x, p[1] - z); if (!cat.act('eat')) return; cat.align = { x: OX + p[0] - Math.sin(a) * 0.27, z: OZ + p[1] - Math.cos(a) * 0.27, yaw: a }; this.bites = 3 + i * 0.5; this.toys.snd('lick', cat.x, cat.z, 0.7); } };
+    for (const [p, i] of [[S.food, 0], [S.milk, 1]] as [number[], number][]) if (near(p, 0.42) && this.meal[i]?.visible) return { t: (i ? 'hDrink' : 'hEat') as 'hEat', run: () => { const a = Math.atan2(p[0] - x, p[1] - z); if (!cat.act('eat')) return; cat.align = { x: OX + p[0] - Math.sin(a) * 0.27, z: OZ + p[1] - Math.cos(a) * 0.27, yaw: a }; this.bites = 1 + i * 0.5; this.lick = 1.45; this.toys.snd('lick', cat.x, cat.z, 0.7); } };
     if (near(S.post, 0.48) && cat.y < 3.2) return { t: 'aScratch' as const, run: () => { const a = Math.atan2(S.post[0] - x, S.post[1] - z); if (cat.act('scratch')) { cat.align = { x: OX + S.post[0] - Math.sin(a) * 0.19, z: OZ + S.post[1] - Math.cos(a) * 0.19, yaw: a }; this.toys.find('scratch'); } } };
     if (cat.y > 3.4) for (const p of S.seat) if (near(p, 0.8) && x < -2.6) return { t: 'hWatch' as const, run: () => { if (cat.act('pSit')) cat.align = { x: OX + p[0], z: OZ + z, yaw: -Math.PI / 2 }; } };
     return null;
   }
   update(dt: number, cat: Cat) { super.update(dt, cat); this.owner.update(dt, cat);
-    if (this.bites) { const i = this.bites % 1 ? 1 : 0; if (!cat.actor.k) { this.bites--; if (this.bites >= 1 && cat.act('eat')) this.toys.snd('lick', cat.x, cat.z, 0.7); else { this.bites = 0; this.meal[i].visible = false; this.hungry = 45; if (!i) this.ate(); } } else if (cat.actor.k !== 'eat') this.bites = 0; }
+    if (this.bites) { const i = this.bites % 1 ? 1 : 0; const A = cat.actor; if (A.k === 'eat') { A.stay = A.c < 4; if ((this.lick -= dt) < 0) { this.lick = 1.45; this.toys.snd('lick', cat.x, cat.z, 0.7); } } else { this.bites = 0; if (!A.k && A.c > 4) { this.meal[i].visible = false; this.hungry = 45; if (!i) this.ate(); } } }
     if (this.hungry > 0 && (this.hungry -= dt) <= 0) for (const m of this.meal) m.visible = true; }
   private flat() {
     const r = HOUSE.heim, Y = r.y, wall = C('#e8dcc4'), blue = C('#5f7f92'), b = (x: number, z: number, w: number, d: number, y0: number, y1: number, l: number, c: RGB, a = 0, s = true) => this.b(x, z, w, d, y0, y1, l, c, a, s, 1.2, Y); this.out(4);
