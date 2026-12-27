@@ -1,5 +1,5 @@
 import { Key, onLang, t } from '../i18n';
-import { load, save } from '../store';
+import { catchUp, load, save, shared } from '../store';
 import { TOWN } from '../life/cats';
 import { MICE, MouseKind, MOUSE_PTS } from '../life/mice';
 /** Punkte, Fang-Serie, Entdeckungen und Katzen-Titel (localStorage) */
@@ -11,12 +11,13 @@ const $ = (id: string) => document.getElementById(id)!, num = (v: unknown) => (t
 const words = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((q): q is string => typeof q === 'string' && /^[a-z]{1,10}$/.test(q)))].slice(0, 60) : []);
 export class Progress {
   s: State; streak = 0; private left = 0; note = (_s: string) => {}; /** Sammelbuch neu zeichnen */ also = () => {}; cheer = (_big: boolean) => {};
-  constructor() { const s = load<Partial<State>>('erfolg', {}) ?? {}, m = (s.mice ?? {}) as any, mi = (s.mini ?? {}) as any; this.s = { pts: num(s.pts), mice: Object.fromEntries(MICE.map((k) => [k, num(m[k])])), best: num(s.best), finds: Array.isArray(s.finds) ? FINDS.filter((f) => s.finds!.includes(f)) : [], mini: Object.fromEntries(Object.keys(mi).filter((k) => /^[a-z]{1,8}$/.test(k)).map((k) => [k, typeof mi[k] === 'number' && mi[k] > 0 ? mi[k] : 0])), tricks: Array.isArray(s.tricks) ? s.tricks.filter((q) => typeof q === 'string').slice(0, 40) : [], cats: Array.isArray(s.cats) ? TOWN.map((c) => c.name).filter((n) => s.cats!.includes(n)) : [], beasts: words(s.beasts), places: words(s.places), gifts: words(s.gifts), nooks: words(s.nooks) }; onLang(() => this.draw()); }
+  constructor() { this.s = this.read(); shared('erfolg', () => { this.s = this.read(); this.draw(); }); onLang(() => this.draw()); }
+  private read(): State { const s = load<Partial<State>>('erfolg', {}) ?? {}, m = (s.mice ?? {}) as any, mi = (s.mini ?? {}) as any; return { pts: num(s.pts), mice: Object.fromEntries(MICE.map((k) => [k, num(m[k])])), best: num(s.best), finds: Array.isArray(s.finds) ? FINDS.filter((f) => s.finds!.includes(f)) : [], mini: Object.fromEntries(Object.keys(mi).filter((k) => /^[a-z]{1,8}$/.test(k)).map((k) => [k, typeof mi[k] === 'number' && mi[k] > 0 ? mi[k] : 0])), tricks: Array.isArray(s.tricks) ? s.tricks.filter((q) => typeof q === 'string').slice(0, 40) : [], cats: Array.isArray(s.cats) ? TOWN.map((c) => c.name).filter((n) => s.cats!.includes(n)) : [], beasts: words(s.beasts), places: words(s.places), gifts: words(s.gifts), nooks: words(s.nooks) }; }
   get rank() { let r = 0; RANKS.forEach(([, n], i) => { if (this.s.pts >= n) r = i; }); return r; }
   get total() { return MICE.reduce((a, k) => a + (this.s.mice[k] ?? 0), 0); }
   keep() { save('erfolg', this.s); this.draw(); }
   /** Punkte gutschreiben; meldet einen neuen Titel */
-  add(n: number, txt = '') { const r = this.rank; this.s.pts += n; this.keep(); if (this.rank > r) { this.note(t('newRank').replace('{r}', t(RANKS[this.rank][0]))); this.cheer(true); } else if (txt) this.note(`${txt}  +${n}`); }
+  add(n: number, txt = '') { catchUp(); const r = this.rank; this.s.pts += n; this.keep(); if (this.rank > r) { this.note(t('newRank').replace('{r}', t(RANKS[this.rank][0]))); this.cheer(true); } else if (txt) this.note(`${txt}  +${n}`); }
   mouse(k: MouseKind) { this.streak = Math.min(this.streak + 1, 99); this.left = 60; const m = Math.min(5, this.streak), n = MOUSE_PTS[k] * m; this.s.mice[k] = (this.s.mice[k] ?? 0) + 1; this.s.best = Math.max(this.s.best, this.streak); const txt = t(('m_' + k) as Key) + (this.streak > 1 ? `  ×${m}` : ''); this.cheer(k === 'gold'); this.add(n, txt); return n; }
   miss() { if (this.streak > 2) this.note(t('streakEnd').replace('{n}', String(this.streak))); this.streak = 0; }
   /** Entdeckung: beim ersten Mal 30 Punkte, danach still */

@@ -6,7 +6,7 @@ import type { Audio } from '../audio';
 import { Body } from '../life/swarm';
 import { LEVEL } from '../world/water';
 import { Key, lang, onLang, t } from '../i18n';
-import { load, save } from '../store';
+import { load, save, shared } from '../store';
 /** Freiwillige Aufgaben ohne Zeitdruck: Fische, Tauben, goldene Pfoten, Orte, Aussicht. Alles zählt nebenbei mit. */
 const PAWS: [number, number, number?][] = [ // x, z, Höhe über Boden; Lagen geprüft: von der Straße aus zu Fuß erreichbar
   [9.3, -14.6, 0.74], [11.3, -25.3], [-89.8, -54.8], [-381.3, -36.8], [-257.8, -164.3], [-329.8, -291.8], [126.3, -188.3], [133.8, -355.3], [69.3, -540.3], [-400.8, -1023.3], [-905.8, -619.8], [-142.8, 422.3],
@@ -19,10 +19,13 @@ const $ = (id: string) => document.getElementById(id)!, zero = (): State => ({ f
 export class Quests {
   s: State; group = new THREE.Group(); private paws: THREE.Mesh[] = []; private time = 0; private slow = 0; private noteT = 0; private doves = 0; private armed = 0; canCatch = false; private spark = 0; private alt = false; private altT = '';
   constructor(private city: City, private life: Life, private audio: Audio) {
-    const s = load<Partial<State>>('ziele', {}), z = zero(), num = (v: unknown, m: number) => (typeof v === 'number' && v > 0 ? Math.min(Math.floor(v), m) : 0), arr = (v: unknown, m: number) => (Array.isArray(v) ? [...new Set(v)].filter((q) => Number.isInteger(q) && q >= 0 && q < m) as number[] : []); this.s = { ...z, fish: num(s.fish, 9999), dove: num(s.dove, 9999), paw: arr(s.paw, PAWS.length), spot: arr(s.spot, SPOTS.length), high: num(s.high, 1), tall: num(s.tall, 10) };
+    this.s = this.read(); shared('ziele', () => { this.s = this.read(); this.list(); });
     const b = new Body().set(0); b.ball([0, -0.03, 0], [0.062, 0.05, 0.022], 14, 8); for (const [x, y, q] of [[-0.066, 0.022, 0.023], [-0.024, 0.056, 0.026], [0.024, 0.056, 0.026], [0.066, 0.022, 0.023]]) b.ball([x, y, 0], [q, q * 1.25, 0.018], 10, 7); const g = b.build(), m = new THREE.MeshPhongMaterial({ color: '#f2b32a', emissive: '#8a5200', specular: '#fff3c4', shininess: 60 }); m.defines = { GLOWS: '' };
     PAWS.forEach(([x, , h = 0], i) => { const o = new THREE.Mesh(g, m); o.castShadow = true; o.visible = false; o.position.set(x, h, PAWS[i][1]); this.paws.push(o); this.group.add(o); });
     $('bReset').onclick = () => { if (this.armed <= 0) { this.armed = 4; $('bReset').textContent = t('gSure'); setTimeout(() => { this.armed = 0; $('bReset').textContent = t('gReset'); }, 4000); } else { this.armed = 0; this.s = zero(); this.keep(); this.onReset(); $('bReset').textContent = t('gDone'); } }; onLang(() => this.list()); this.list();
+  }
+  private read(): State {
+    const s = load<Partial<State>>('ziele', {}), z = zero(), num = (v: unknown, m: number) => (typeof v === 'number' && v > 0 ? Math.min(Math.floor(v), m) : 0), arr = (v: unknown, m: number) => (Array.isArray(v) ? [...new Set(v)].filter((q) => Number.isInteger(q) && q >= 0 && q < m) as number[] : []); return { ...z, fish: num(s.fish, 9999), dove: num(s.dove, 9999), paw: arr(s.paw, PAWS.length), spot: arr(s.spot, SPOTS.length), high: num(s.high, 1), tall: num(s.tall, 10) };
   }
   private n(k: Id) { const v = this.s[k]; return typeof v === 'number' ? v : v.length; }
   private keep() { save('ziele', this.s); this.list(); }

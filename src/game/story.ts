@@ -5,8 +5,8 @@ import type { Life } from '../life/life';
 import type { Progress } from './progress';
 import { Kitten } from '../life/kitten';
 import { TOWN } from '../life/cats';
-import { Key, onLang, t } from '../i18n';
-import { load, save } from '../store';
+import { Key, isKey, onLang, t } from '../i18n';
+import { load, save, shared } from '../store';
 import { hash2, wrapPi } from '../util';
 import { Geo, rgb, V3 } from '../world/geo';
 import { L } from '../world/textures';
@@ -30,13 +30,13 @@ const oval = (R: number[][]) => (w: number, i: number) => 1 / Math.hypot(Math.co
 /** Fisch, Länge 1, Nase +z */
 const fishy = (g: Geo, m = (p: V3): V3 => p) => { const R = [[0.004, 0.004], [0.06, 0.075], [0.09, 0.125], [0.095, 0.145], [0.075, 0.12], [0.035, 0.055], [0.018, 0.045]], Z = [0.5, 0.42, 0.26, 0.05, -0.15, -0.32, -0.38], body = (dy: number, k: number, c: string) => { const a = m([0, 0, 0]), b = m([0, 0, 1]), s = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); g.pipe(Z.map((z) => [...m([0, dy, z]), s * k]), 14, L.plain, rgb(c), 1, oval(R)); }; body(0, 1, '#b9c3c8'); body(0.022, 0.9, '#5d6f78'); const two = (a: V3, b: V3, c: V3, d: V3) => { const k = rgb('#6d7d84'); g.quad(m(a), m(b), m(c), m(d), L.plain, k); g.quad(m(b), m(a), m(d), m(c), L.plain, k); }; const k = Math.hypot(...m([0, 0, 1]).map((v, i) => v - m([0, 0, 0])[i])); two([0, 0, -0.34], [0, 0.15, -0.56], [0, 0.02, -0.47], [0, 0, -0.4]); two([0, 0, -0.34], [0, 0, -0.4], [0, 0.0, -0.47], [0, -0.14, -0.55]); two([0, 0.14, 0.12], [0, 0.23, -0.04], [0, 0.13, -0.16], [0, 0.1, 0]); for (const s of [-1, 1]) g.tube(m([s * 0.05, 0.03, 0.37]), m([s * 0.082, 0.032, 0.372]), 0.016 * k, 0.012 * k, 8, L.plain, rgb('#101214'), true); };
 const $ = (id: string) => document.getElementById(id)!;
-interface Save { /** läuft, angehalten oder nicht begonnen */ on: boolean; step: number; done: number; /** welche Geschichte; wie oft der Fisch zurückkam */ tale: Tale; fish: number; /** Stern wieder am Himmel */ star: number }
+interface Save { /** läuft, angehalten oder nicht begonnen */ on: boolean; step: number; done: number; /** welche Geschichte; wie oft der Fisch zurückkam */ tale: Tale; fish: number; /** Stern wieder am Himmel */ star: number; /** zuletzt Erzähltes */ said?: { who: string; key: Key } }
 export class Story {
   s: Save; group = new THREE.Group(); kit: Kitten | null = null; private all: ({ x: number; z: number } | null)[][] = TALES.map((q) => q.stops.map(() => null)); private bird: { o: THREE.Object3D; t: number; yaw: number } | null = null; private catchM: THREE.Mesh | null = null; private inited = false; private lx = 0; private lz = 0; private prop: THREE.Object3D | null = null; private propOf = -1; private trail = 0; private spark = 0; private call = 2; private talk = 0; private from = { x: 0, z: 0 }; private hud = ''; private bye = false; private slow = 0; private hold = 0;
   /** von main.ts belegt */ cheer = (_big: boolean) => {}; show = () => {}; seen = (_b: 'heron' | 'owl') => {}; dark = (_on: boolean) => {}; lift = (_x: number, _z: number, _yaw: number, _y: number) => {};
   private ladder: THREE.Object3D | null = null; private foot: { x: number; z: number; y: number; ex: number; ey: number } | null = null; private ring: THREE.Group | null = null; private rise: { o: THREE.Object3D; t: number } | null = null; private time = 0;
   constructor(private city: City, private cat: Cat, private life: Life, private prog: Progress, private camYaw: () => number, private cam: THREE.Camera) {
-    const o = load<Partial<Save>>('geschichte', {}) ?? {}, tale: Tale = o.tale === 1 || o.tale === 2 ? o.tale : 0, st = typeof o.step === 'number' && o.step >= 0 && o.step <= TALES[tale].stops.length ? Math.floor(o.step) : 0; this.s = { on: o.on === true, step: st, done: typeof o.done === 'number' && o.done > 0 ? Math.floor(o.done) : 0, tale, fish: typeof o.fish === 'number' && o.fish > 0 ? Math.floor(o.fish) : 0, star: typeof o.star === 'number' && o.star > 0 ? Math.floor(o.star) : 0 };
+    this.s = this.read(); shared('geschichte', () => { this.s = this.read(); this.close(); this.bye = false; this.life.cats.cast = null; this.kit?.off(); this.clear(); this.draw(); });
     $('sQuit').onclick = () => { this.pause(); this.prog.note(t('sPaused')); }; $('sOk').onclick = () => this.close(); $('sGo').onclick = () => { if (this.s.on) this.show(); else { this.s.on = true; this.keep(); this.show(); if (this.city.col.room) this.prog.note(t('sOutside')); } }; $('sNew').onclick = () => { this.drop(); this.draw(); }; $('sPick').replaceChildren(...TALES.map((_, i) => { const b = document.createElement('button'); b.className = 'opt'; b.onclick = () => this.pick(i as Tale); return b; })); onLang(() => { this.hud = ''; this.draw(); }); this.draw();
   }
   private get T() { return TALES[this.s.tale]; }
@@ -48,20 +48,23 @@ export class Story {
   private times(i: number) { const s = this.s; return [s.done, s.fish, s.star][i]; }
   /** Höhe einer Station: Dach oder Boden */ private lvl(i: number) { const p = this.spot(i); return this.S[i]?.up ? this.city.col.support(p.x, p.z, 400, 0.02) : this.city.col.ground(p.x, p.z); }
   /** andere Geschichte wählen, solange keine läuft */
-  pick(i: Tale) { const s = this.s; if (s.on || s.step || s.tale === i) return; s.tale = i; this.bye = false; this.life.cats.cast = null; this.kit?.off(); this.clear(); this.keep(); }
+  pick(i: Tale) { const s = this.s; if (s.on || s.step || s.tale === i) return; s.tale = i; s.said = undefined; this.bye = false; this.life.cats.cast = null; this.kit?.off(); this.clear(); this.keep(); }
   get busy() { return this.s.step > 0 || this.s.on; }
   private keep() { save('geschichte', this.s); this.draw(); }
   private pause() { this.s.on = false; this.close(); this.keep(); }
   /** ganz abbrechen: wieder am Anfang */
-  drop() { this.s.on = false; this.s.step = 0; this.bye = false; this.close(); this.life.cats.cast = null; this.kit?.off(); this.clear(); this.keep(); }
-  draw() { const s = this.s, run = s.on || s.step > 0; $('sState').textContent = run ? t('sAt').replace('{n}', String(Math.min(this.N, s.step + 1))).replace('{m}', String(this.N)) : this.won ? t('sDone') : ''; $('sGoal').textContent = run ? this.goal() : t(this.T.intro); $('sGo').textContent = t(s.on || s.step ? 'sCont' : 'start'); $('sNew').hidden = !run; [...$('sPick').children].forEach((b, i) => { b.textContent = (this.times(i) > 0 ? '✓ ' : '') + t(TALES[i].title); b.setAttribute('aria-pressed', String(i === s.tale)); (b as HTMLButtonElement).disabled = run && i !== s.tale; }); }
+  drop() { this.s.on = false; this.s.step = 0; this.s.said = undefined; this.bye = false; this.close(); this.life.cats.cast = null; this.kit?.off(); this.clear(); this.keep(); }
+  private read(): Save { const o = load<Partial<Save>>('geschichte', {}) ?? {}, tale: Tale = o.tale === 1 || o.tale === 2 ? o.tale : 0, st = typeof o.step === 'number' && o.step >= 0 && o.step <= TALES[tale].stops.length ? Math.floor(o.step) : 0; return { on: o.on === true, step: st, done: typeof o.done === 'number' && o.done > 0 ? Math.floor(o.done) : 0, tale, fish: typeof o.fish === 'number' && o.fish > 0 ? Math.floor(o.fish) : 0, star: typeof o.star === 'number' && o.star > 0 ? Math.floor(o.star) : 0, said: isKey(o.said?.key) && typeof o.said.who === 'string' ? { who: o.said.who.slice(0, 40), key: o.said.key } : undefined }; }
+  /** Seite „Geschichte“: was die letzte Katze erzählt hat, zum Nachlesen */
+  private said() { const p = $('sSaid'), v = this.s.said; p.hidden = !v; if (v && !p.hidden) p.textContent = `${v.who}: ${t(v.key)}`; }
+  draw() { this.said(); const s = this.s, run = s.on || s.step > 0; $('sState').textContent = run ? t('sAt').replace('{n}', String(Math.min(this.N, s.step + 1))).replace('{m}', String(this.N)) : this.won ? t('sDone') : ''; $('sGoal').textContent = run ? this.goal() : t(this.T.intro); $('sGo').textContent = t(s.on || s.step ? 'sCont' : 'start'); $('sNew').hidden = !run; [...$('sPick').children].forEach((b, i) => { b.textContent = (this.times(i) > 0 ? '✓ ' : '') + t(TALES[i].title); b.setAttribute('aria-pressed', String(i === s.tale)); (b as HTMLButtonElement).disabled = run && i !== s.tale; }); }
   /** Ziel für die kleine Karte */ aim: { x: number; z: number } | null = null;
   private goal() { return t(`${this.T.g}${this.s.step}` as Key); }
   /** freie Stelle nahe der gewünschten; erst wenn die Kachel steht */
   spot(i: number): { x: number; z: number } { const S = this.S[i]; if (S.up) return S; if (S.k === 'ladder') return this.base() ?? S; return (this.spots[i] ??= this.city.ringAt(this.S[i].x, this.S[i].z) ? this.life.cats.near(this.S[i].x, this.S[i].z) : null) ?? this.S[i]; }
   /** Fuß der Leiter: vor der Hauswand unter dem ersten Dachpunkt */
   private base() { const C = this.city.col, x = OLD[0][0], z = LZ; if (!this.foot && this.city.ringAt(x, z)) { let e = x; while (e > x - 6 && C.support(e - 0.05, z, 400, 0.01) > C.terrain(x - 4, z) + 4) e -= 0.05; const f = e - 1.15; this.foot = { x: f - 0.35, z, y: C.ground(f, z), ex: e, ey: C.support(e + 0.06, z, 400, 0.01) }; } return this.foot; }
-  private tell(who: string, key: Key) { $('sWho').textContent = who; $('sText').textContent = t(key); $('tale').hidden = false; this.talk = 14; this.from = { x: this.cat.x, z: this.cat.z }; }
+  private tell(who: string, key: Key) { $('sWho').textContent = who; $('sText').textContent = t(key); $('tale').hidden = false; this.talk = 1; this.s.said = { who, key }; save('geschichte', this.s); this.said(); this.from = { x: this.cat.x, z: this.cat.z }; }
   private close() { $('tale').hidden = true; this.talk = 0; }
   private clear() { if (this.prop) { this.group.remove(this.prop); this.prop.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); if (m.material !== this.city.mat) (m.material as THREE.Material)?.dispose(); }); this.prop = null; } this.city.col.drop('fisch'); lamps.delete('stern'); this.propOf = -1; }
   /** Kontexttaste: zuhören, schnuppern, das Kätzchen anstupsen */
@@ -127,14 +130,14 @@ export class Story {
   /** cast = erzählende Katze an ihrem Platz */
   update(dt: number, off: boolean, q: number) {
     const s = this.s, c = this.cat, K = this.life.cats, hud = $('hunt'); this.group.visible = !off; if (!off) this.court(); if (this.kit && this.kit.st !== 'off') this.life.traffic.pet = off ? null : this.kit; else this.life.traffic.pet = null;
-    if (this.talk > 0 && ((this.talk -= dt) <= 0 || Math.hypot(c.x - this.from.x, c.z - this.from.z) > 14)) this.close();
+    if (this.talk && Math.hypot(c.x - this.from.x, c.z - this.from.z) > 14) this.close(); /* bleibt stehen, bis man ihn schließt oder weggeht */
     this.hold1(s.tale === 1 && s.on && s.step === this.N); this.extra(dt, off); if (this.bird) this.fly(dt); if (!s.on && !s.step && !this.bye && !this.inited) { this.inited = true; if (!s.tale && s.done && !s.fish) this.pick(1); else if (s.tale === 1 && s.fish && !s.star) this.pick(2); } const N = this.N, S = this.S, live = s.on || (!s.step && !this.won), i = s.step; if (off) { K.cast = null; if (!hud.hidden) hud.hidden = true; return; }
     // Wer sitzt wo: die nächste Station, die Vorgängerin bleibt sitzen, bis man weg ist; am Ende wartet Mimi
     if ((this.slow -= dt) < 0) { this.slow = 0.5; const want = this.bye || (s.on && i === N) ? 0 : live && i < N && TOWN.some((w) => w.name === S[i].k) ? i : -1; const near = (n: number, r: number) => { const p = S[n]; return Math.hypot(p.x - c.x, p.z - c.z) < r; }; const now = K.cast ? S.findIndex((p) => p.k === K.cast!.name) : -1; if (now >= 0 && now !== want && near(now, 32)) { /* bleibt noch */ } else if (want >= 0 && near(want, 66)) { if (now !== want || !this.spots[want]) { const p = this.spot(want); K.cast = { name: S[want].k, x: p.x, z: p.z }; } } else K.cast = null; if (this.bye && !near(0, 40)) { this.bye = false; this.kit?.off(); }
       const thing = live && i < N && !!THING[S[i].k] && near(i, 70) && this.city.ringAt(S[i].x, S[i].z); if (thing && this.propOf !== i) this.props(i); else if (!thing && this.propOf >= 0 && !near(this.propOf, 20)) this.clear();
       // Kätzchen: Versteck an der letzten Station, danach immer bei der Katze
       const need = !s.tale && s.on && i >= N - 1; if (need && !this.kit && near(N - 1, 90) || (s.on && i === N && !this.kit && !s.tale)) { this.kit = new Kitten(this.city.col, (x, z) => this.life.cats.near(x, z)); this.group.add(this.kit.group); } const k = this.kit; if (k && !this.bye) { if (!need) k.off(); else if (i === N - 1 && k.st !== 'hide' && this.city.ringAt(S[N - 1].x, S[N - 1].z)) { const p = this.spot(N - 1); k.dress(false); k.put(p.x, p.z, 1, 'hide'); } else if (i === N && k.st === 'off') { k.dress(true); k.beside(c); } } }
-    const k = this.kit, walk = c.mode === 'ground' && !c.aloft && c.swim < 0.1 && c.y < this.city.col.ground(c.x, c.z) + 0.35; if (k && k.st !== 'off') { if (k.st === 'follow' && Math.hypot(c.x - this.lx, c.z - this.lz) > 20) k.beside(c); k.update(dt, c, walk, this.cam, q); } this.lx = c.x; this.lz = c.z;
+    const k = this.kit, walk = c.mode === 'ground' && !c.aloft && c.swim < 0.1 && c.y < this.city.col.floor(c.x, c.y, c.z) + 0.35; if (k && k.st !== 'off') { if (k.st === 'follow' && Math.hypot(c.x - this.lx, c.z - this.lz) > 20) k.beside(c); k.update(dt, c, walk, this.cam, q); } this.lx = c.x; this.lz = c.z;
     this.aim = null; if (!live) { if (!hud.hidden) hud.hidden = true; return; }
     const home = i === N, low = this.below(), roof = !home && !low && s.tale === 2 && i > 1 ? this.way(i) : home && s.tale === 2 && c.y > this.city.col.terrain(c.x, c.z) + 3 && Math.hypot(c.x - DOWN[0], c.z - DOWN[1]) < 60 ? { x: DOWN[0], z: DOWN[1], m: Math.hypot(DOWN[0] - c.x, DOWN[1] - c.z) + 80, last: false } : null, p = home ? this.spot(0) : low ? this.base() ?? this.spot(i) : this.spot(i), d = Math.hypot(p.x - c.x, p.z - c.z), kind = home ? '' : S[i].k;
     if (this.propOf === i && (this.spark -= dt) < 0) { this.spark = 0.45; this.life.fx.emit('star', p.x + (Math.random() - 0.5) * 0.3, this.lvl(i) + 0.06, p.z + (Math.random() - 0.5) * 0.3, { c: [1, 0.85, 0.4], s: 0.05, T: 1.4, v: [0, 0.28, 0] }); }
