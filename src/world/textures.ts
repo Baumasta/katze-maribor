@@ -8,9 +8,9 @@ import { FANCY, ware } from './display';
 export const L = {
   plaster: 0, histWin: 1, histWin2: 2, histGF: 3, histDoor: 4, rustic: 5, modWin: 6, modWin2: 7, modDoor: 8, modEntry: 9, strip: 10, glassGF: 11,
   garage: 12, shop: 13, rough: 14, histPair: 15, tiles: 16, flat: 17, rubble: 18, wood: 19, plain: 20, concrete: 21, cellar: 22,
-  asphalt: 23, pavers: 24, redAsphalt: 25, grass: 26, gravel: 27, granite: 28, soil: 29, hedge: 30, glass: 31, bark: 32, rust: 33, paint: 34, shutter: 35, names: 36, icons: 37, brick: 38, cobble: 39, histShut: 40, histShut2: 41, school: 42, /** gerade Pflastersteine, alter Dachziegel, Haustein */ sett: 43, tiles2: 44, stone: 45, /** Auslagen (2 x 8 Felder), erfundene Ladennamen (16 Zeilen), Ausleger (4 x 4) */ wares: 46, names2: 47, board: 48,
+  asphalt: 23, pavers: 24, redAsphalt: 25, grass: 26, gravel: 27, granite: 28, soil: 29, hedge: 30, glass: 31, bark: 32, rust: 33, paint: 34, shutter: 35, names: 36, icons: 37, brick: 38, cobble: 39, histShut: 40, histShut2: 41, school: 42, /** gerade Pflastersteine, alter Dachziegel, Haustein */ sett: 43, tiles2: 44, stone: 45, /** Auslagen (vier Reihen je Ebene), erfundene Ladennamen (16 Zeilen), Ausleger (4 x 4) */ wares: 46, names2: 47, board: 48, /** Auslagen der Arten 4–15, je Ebene vier Reihen wie in wares */ waresB: 49, waresC: 50, waresD: 51,
 } as const;
-const N = 49, SZ = 512;
+const N = 52, SZ = 512;
 const TINT = 255, OWN = 128, GLASS = 0;
 
 export function buildTextures(maxAniso: number) {
@@ -105,7 +105,8 @@ export function buildTextures(maxAniso: number) {
     done(L.icons, (x, y) => (y >= 256 ? 0.85 + tiny(x, y) * 0.3 : 1)); }
 
   // ---- Auslagen: je Art eine Reihe Ware auf durchsichtigem Grund (Alpha 0), Ladennamen, Ausleger ----
-  R(0, 0, SZ, SZ, '#6a5038', 0); for (let k = 0; k < 16; k++) { const X = (k % 2) * 256, Y = Math.floor(k / 2) * 64; C.save(); C.beginPath(); C.rect(X, Y, 256, 64); C.clip(); for (let i = 0; i < 7; i++) { C.save(); C.translate(X + 20 + i * 36, Y + 61); ware(C, k, (i * 2 + k) % 3); C.restore(); } C.restore(); } { const a = C.getImageData(0, 0, SZ, SZ), m = M.getImageData(0, 0, SZ, SZ); for (let i = 0; i < a.data.length; i += 4) { const on = Math.abs(a.data[i] - 0x6a) + Math.abs(a.data[i + 1] - 0x50) + Math.abs(a.data[i + 2] - 0x38) > 9; m.data[i] = m.data[i + 1] = m.data[i + 2] = on ? 128 : 0; } M.putImageData(m, 0, 0); } done(L.wares, () => 1);
+  for (let q = 0; q < 4; q++) { R(0, 0, SZ, SZ, '#6a5038', 0); C.clearRect(0, 0, SZ, SZ); for (let k = q * 4; k < q * 4 + 4; k++) { C.save(); C.beginPath(); C.rect(0, (k % 4) * 128, SZ, 128); C.clip(); C.translate(0, (k % 4) * 128); C.scale(2, 2); for (let i = 0; i < 7; i++) { C.save(); C.translate(20 + i * 36, 61); ware(C, k, (i * 2 + k) % 3); C.restore(); } C.restore(); }
+    /* weicher Rand: Deckung in Alpha, darunter die reine Farbe, damit kein brauner Saum bleibt */ const a = C.getImageData(0, 0, SZ, SZ), m = M.getImageData(0, 0, SZ, SZ); for (let i = 0; i < a.data.length; i += 4) { const o = a.data[i + 3]; m.data[i] = m.data[i + 1] = m.data[i + 2] = Math.round(o * 0.502); if (!o) { a.data[i] = 0x6a; a.data[i + 1] = 0x50; a.data[i + 2] = 0x38; } a.data[i + 3] = 255; } C.putImageData(a, 0, 0); M.putImageData(m, 0, 0); done([L.wares, L.waresB, L.waresC, L.waresD][q], () => 1); }
   FANCY.forEach(([t, b, f], i) => { R(0, i * 32, SZ, 32, b); C.fillStyle = f; C.font = 'italic bold 25px Georgia, "Times New Roman", serif'; C.textAlign = 'center'; C.textBaseline = 'middle'; C.save(); C.translate(256, i * 32 + 17); C.scale(1.2, 1); C.fillText(t, 0, 0); C.restore(); C.globalAlpha = 0.7; C.fillRect(8, i * 32 + 3, 496, 1.5); C.fillRect(8, i * 32 + 28, 496, 1.5); C.globalAlpha = 1; }); done(L.names2, () => 1);
   FANCY.forEach(([, b, f], k) => { const X = (k % 4) * 128, Y = Math.floor(k / 4) * 128; R(X, Y, 128, 128, f); C.fillStyle = b; C.fillRect(X + 7, Y + 7, 114, 114); C.save(); C.translate(X + 64, Y + 106); C.scale(1.75, 1.75); ware(C, k, k === 4 || k === 12 ? 0 : k === 3 ? 1 : k % 3 === 1 ? 0 : k === 0 ? 2 : k % 3); C.restore(); }); done(L.board, () => 1);
 
@@ -222,8 +223,8 @@ uniform sampler2DArray uC; uniform sampler2DArray uNR; uniform vec4 uG[NL]; unif
       vec3 shop = vec3(-1.);
       #ifndef SOIL
       if(li==WARES){ // Schaufenster: Raum von 1,05 m Tiefe mit zwei Reihen Ware, Podest und Regal an der Rückwand (Blickstrahl)
-        float k=floor(vUvl.x)-1.; vec2 f=vec2(fract(vUvl.x),vUvl.y), WH=vec2(2.23,1.9); vec3 nt=normalize(vec3(N0.z,0.,-N0.x)), d=vec3(dot(eye,nt),eye.y,max(.12,-dot(eye,N0))); d.xy=mix(vec2(-1.),vec2(1.),step(0.,d.xy))*max(abs(d.xy),vec2(1e-3)); vec2 o=f*WH, gx=vec2(dFdx(vUvl.x)*.37,dFdx(vUvl.y)*.32), gy=vec2(dFdy(vUvl.x)*.37,dFdy(vUvl.y)*.32); if(abs(gx.x)>.2||abs(gy.x)>.2) gx=gy=vec2(0.);
-        #define ROW(Z,Y,HH,OF) { vec2 h=o+d.xy/d.z*Z, q=vec2(h.x/WH.x,(h.y-Y)/HH); if(q.x>.01&&q.x<.99&&q.y>.02&&q.y<.93){ vec4 w=textureGrad(uTex,vec3((mod(k,2.)+clamp(fract(q.x*.74+OF),.012,.988))*.5,(7.-floor(k*.5+.01)+q.y)*.125,46.),gx,gy); c=mix(c,w.rgb*(.72+.4*q.y),smoothstep(.12,.34,w.a)); } }
+        float k=floor(vUvl.x)-1.; vec2 f=vec2(fract(vUvl.x),vUvl.y), WH=vec2(2.23,1.9); vec3 nt=normalize(vec3(N0.z,0.,-N0.x)), d=vec3(dot(eye,nt),eye.y,max(.12,-dot(eye,N0))); d.xy=mix(vec2(-1.),vec2(1.),step(0.,d.xy))*max(abs(d.xy),vec2(1e-3)); vec2 o=f*WH, gx=vec2(dFdx(vUvl.x),dFdx(vUvl.y)*.64)*.74, gy=vec2(dFdy(vUvl.x),dFdy(vUvl.y)*.64)*.74; float wl=floor(k*.25+.01); wl=wl<.5?46.:48.+wl; if(abs(gx.x)>.4||abs(gy.x)>.4) gx=gy=vec2(0.);
+        #define ROW(Z,Y,HH,OF) { vec2 h=o+d.xy/d.z*Z, q=vec2(h.x/WH.x,(h.y-Y)/HH); if(q.x>.01&&q.x<.99&&q.y>.02&&q.y<.93){ vec4 w=textureGrad(uTex,vec3(clamp(fract(q.x*.74+OF),.006,.994),(3.-mod(k,4.)+q.y)*.25,wl),gx,gy); float wa=min(1.,w.a*2.); vec3 wc=max(vec3(0.),w.rgb-vec3(.144,.080,.040)*(1.-wa))/max(wa,.2); c=mix(c,wc*(.72+.4*q.y),smoothstep(.22,.62,wa)); } }
         vec3 rs=vec3(WH,1.05), t3=vec3((d.x>0.?rs.x-o.x:-o.x)/d.x,(d.y>0.?rs.y-o.y:-o.y)/d.y,rs.z/d.z); float t=min(min(t3.x,t3.y),t3.z); vec3 h=vec3(o,0.)+d*t; vec3 bk=mix(vec3(.80,.74,.62),mix(vec3(.62,.70,.66),vec3(.74,.62,.54),step(.5,fract(k*.37))),step(.4,fract(k*.61)));
         vec3 c = t==t3.y ? (d.y<0.?vec3(.46,.31,.19)*(.85+.3*step(.5,fract(h.x*5.))):vec3(.80,.78,.72)) : bk*(t==t3.x?.72:1.); if(t==t3.z){ c*=1.-.35*smoothstep(.03,.0,abs(h.y-1.12)); ROW(1.03,1.14,.66,.37) } c*=mix(1.,.62,h.z/rs.z)*(.7+.5*smoothstep(.2,1.9,h.y));
         { vec2 p=o+d.xy/d.z*.5; if(p.x>0.&&p.x<WH.x&&p.y<.36&&p.y>0.) c=bk*.62; } ROW(.64,.36,.75,.55) ROW(.24,.02,.75,0.)
