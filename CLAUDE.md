@@ -123,6 +123,7 @@
 - Schlussrunde, Texte: `node scripts/texte-spiel.mjs` = alle Erzähltexte, Tafeln, Hinweise und Aufgabenzeilen mit echtem Inhalt (vier Displays, drei Sprachen: abgeschnitten, verdeckt Knöpfe); nur auf 320 px Breite streift ein langer Hinweis die kleine Karte.
 - Schlussrunde, Ferne: `gBl` im Weltmaterial blendet das Wiesenbild ab 16 m in seinen Farbton über (sonst Karomuster am Hang); ferne Bäume haben Stamm bis oben und Hauptäste (`arms` in `trees.ts`).
 - Schlussrunde, Häuser: `ext` in `buildings.ts` und `landmarks.ts` = Sockel laufen an Außenecken bis zum Nachbarn durch (vorher Schlitz, durch den man ins Haus sah), Fallrohre enden am Hang am Boden (`z0`); `gates`/`door()` in `landmarks.ts` = Pfeiler, Scharten und Fenster lassen den Portalen Platz.
+- Schlussrunde, Läden: `cut()` in `buildings.ts` schneidet Fensterbänke, Rahmen und Kellerfenster am Rand einer Ladenfront ab, `bare()` hält Briefkasten, Leuchte und Klingel davon frei; Läden aus Nachbarkacheln kommen über `Tile.shops` dazu (53 von 362 stehen am Haus einer anderen Kachel).
 - Als App: `public/manifest.webmanifest`, `src/ui/app.ts` (nur auf der eigenen Seite aktiv, nie im Rahmen des privaten Links), `src/sw.js` (Dateiliste und Version setzt `vite.config.ts` beim Bau ein). `index.html` immer zuerst aus dem Netz, alles andere mit Prüfsumme; eine Fassung wird erst vollständig aktiv, die vorige bleibt für offene Seiten.
 - Katze: `corner`/`veer` drehen sie aus Innenecken, bewegliche Hindernisse sind kein Sprungziel. `main.ts` merkt den Standort (`katze.ort`, 24 h; im Debug nur mit `&ort`).
 
