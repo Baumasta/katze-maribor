@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { rgb, RGB, WHITE } from '../world/geo';
-import { clamp, damp, smooth, wrapPi, hyp } from '../util';
+import { clamp, damp, soft, smooth, wrapPi, hyp } from '../util';
 import type { Collision } from '../collision';
 import { Body, Swarm } from './swarm';
 import { fineMan } from './man';
 import { REACH, gear, glance, stride, BOT, HAIR, SKIN, TOP, manGeo, type People } from './people';
 /** Schulkinder auf dem Vorplatz: frei erfunden. Unterricht und Pause wechseln (Glocke), nach 17 Uhr und nachts leer. */
 type Do = 'go' | 'run' | 'talk' | 'hop' | 'sit' | 'home' | 'leave';
-interface Kid { kind: number; s: number; x: number; z: number; y: number; yaw: number; v: number; vmax: number; path: number[][]; do: Do; t: number; ph: number; amp: number; sit: number; /** gleitend */ seat: number; low: number; pet: number; shy: number; cols: Float32Array; bag: Float32Array; bagOn: boolean; gone: boolean; face: number; stuck: number; ly: number; lp: number; girth: number }
+interface Kid { kind: number; s: number; x: number; z: number; y: number; yaw: number; v: number; vmax: number; path: number[][]; do: Do; t: number; ph: number; amp: number; sit: number; /** gleitend */ seat: number; low: number; lv?: number; pet: number; shy: number; cols: Float32Array; bag: Float32Array; bagOn: boolean; gone: boolean; face: number; stuck: number; ly: number; lp: number; girth: number }
 /** Knoten auf freier Fläche; 0 = Schultür im Portal, 1 = Zugang von der Prešernova */
 const YARD = [[-21.7, -56.4], [-9.9, -56.4], [-24.4, -24.6], [-24.4, -20.4], [-19.6, -21.2], [-19.6, -26.4], [-12.7, -24.9], [-12.7, -32], [-19.2, -34.2], [-19.4, -38.8], [-14.0, -42], [-19.2, -43.4], [-14.9, -45.8], [-15, -50], [-30, -24.6], [-35, -24.4], [-40.4, -23], [-44, -26.5], [-13.4, -53.6], [-18.6, -47.6], [-15.2, -56.4], [-18.6, -51.8]];
 /** Sitzplätze auf den Bänken: x, z, Blick */
@@ -54,8 +54,8 @@ export class Pupils {
       const dx = cat.x - k.x, dz = cat.z - k.z, d = hyp(dx, dz); let v = 0, face = k.yaw, hop = 0; k.shy -= dt;
       // Katze: stehen bleiben, schauen, bei ruhiger Katze hinhocken und streicheln
       if (k.pet <= 0 && k.shy < 0 && !k.sit && P.calm > 1.2 && !P.hand && d < 3.2 && d > 0.4 && Math.abs(cat.y - k.y) < 0.3 && k.do !== 'leave' && !K.some((o) => o.pet > 0) && !P.men.some((m) => m.pet > 0)) { k.shy = 5; if (Math.random() < 0.7) k.pet = 7; }
-      const near = d < 1.7 && k.do !== 'hop'; if (k.pet > 0) { k.pet -= dt; face = Math.atan2(dx, dz); const g = d - REACH * (0.55 + 0.45 * k.s); if (k.low > 0.02) face -= 0.3 * k.low; if (d < 2) P.close = k; const ask = P.guest === k; if (P.calm <= 0 || d > (ask ? 7 : 3.6)) k.pet = 0; else if (g > 0.04 && k.low < 0.1) { v = Math.min(ask ? 1.7 : 0.8, g * 2 + 0.15); k.pet = Math.max(k.pet, 6); } const dn = k.pet > 0.7 && g < 0.08 ? 1 : 0; k.low = damp(k.low, dn, 4.5, dt); if (k.low > 0.75 && dn) { P.hand = { x: cat.x, y: cat.y, z: cat.z }; k.ph += dt * 4.4; } if (k.pet <= 0) k.shy = 30; }
-      else { k.low = damp(k.low, 0, 5, dt); const q = k.path[0];
+      const near = d < 1.7 && k.do !== 'hop'; if (k.pet > 0) { k.pet -= dt; face = Math.atan2(dx, dz); const g = d - REACH * (0.55 + 0.45 * k.s); if (k.low > 0.02) face -= 0.3 * k.low; if (d < 2) P.close = k; const ask = P.guest === k; if (P.calm <= 0 || d > (ask ? 7 : 3.6)) k.pet = 0; else if (g > 0.04 && k.low < 0.1) { v = Math.min(ask ? 1.7 : 0.8, g * 2 + 0.15); k.pet = Math.max(k.pet, 6); } const dn = k.pet > 0.7 && g < 0.08 ? 1 : 0; soft(k, dn, 5.5, dt); if (k.low > 0.75 && dn) { P.hand = { x: cat.x, y: cat.y, z: cat.z }; k.ph += dt * 4.4; } if (k.pet <= 0) k.shy = 30; }
+      else { soft(k, 0, 5.5, dt); const q = k.path[0];
         if (q) { const X = q[0] - k.x, Z = q[1] - k.z, D = hyp(X, Z); face = Math.atan2(X, Z); v = k.do === 'run' ? 2.9 : k.vmax; if (k.do !== 'run') v = Math.min(v, 0.5 + D * 1.6); if (D < (k.path.length > 1 ? 0.45 : 0.14)) { k.path.shift(); if (!k.path.length) { if (k.do === 'sit') { k.sit = 1; const s = SEAT.find((e) => hyp(e[0] - q[0], e[1] - q[1]) < 0.01)!; k.face = s[2]; k.t = 14 + Math.random() * 22; } else if (k.do === 'hop') k.t = 9; else if (k.do === 'home' || k.do === 'leave') k.gone = true; else { k.t = 1 + Math.random() * 9; k.do = 'talk'; const o = K.filter((e) => e !== k && hyp(e.x - k.x, e.z - k.z) < 3)[0]; k.face = o ? Math.atan2(o.x - k.x, o.z - k.z) : Math.random() * 6.28; } } } if (near && v) { v = 0; face = Math.atan2(dx, dz); k.stuck += dt; if (k.stuck > 4) v = d > 0.6 ? 0.7 : 0; } }
         else { k.t -= dt; face = near && !k.sit ? Math.atan2(dx, dz) : k.face; if (k.do === 'hop') { const u = 1 - k.t / 9, w = u < 0.5 ? u * 2 : 2 - u * 2; hop = Math.abs(Math.sin(w * 7 * Math.PI)) * 0.16; k.z = HOP[1] - w * 4.8; k.x = HOP[0]; face = u < 0.5 ? Math.PI : 0; } if (k.t <= 0) { this.next(k); } } }
       // einander und der Katze ausweichen
@@ -63,7 +63,7 @@ export class Pupils {
       if (!k.sit) for (const o of K) { if (o === k || o.sit) continue; const a = k.x - o.x, b = k.z - o.z, D = hyp(a, b); if (D < 0.5 && D > 0.001) { const q = ((0.5 - D) * dt * 2) / D, X = k.x + a * q, Z = k.z + b * q; if (this.free(X, Z, 0.16)) { k.x = X; k.z = Z; } } }
       const w = wrapPi(face - k.yaw); k.yaw = wrapPi(k.yaw + clamp(w, -1.2, 1.2) * dt * (k.do === 'run' ? 8 : 6)); k.v = damp(k.v, Math.abs(w) > 1.1 ? v * 0.25 : v, 6, dt); const st = k.v * dt, X = k.x + Math.sin(k.yaw) * st, Z = k.z + Math.cos(k.yaw) * st; if (st > 0 && !k.sit) { if ((hyp(cat.x - X, cat.z - Z) > 0.42 || hyp(cat.x - X, cat.z - Z) > d) && (this.free(X, Z, 0.16) || !this.free(k.x, k.z, 0.16) || k.path.length < 2)) { k.x = X; k.z = Z; } else { k.v = 0; if ((k.stuck += dt) > 3) { k.path = []; k.do = k.do === 'home' || k.do === 'leave' ? k.do : 'talk'; k.t = 0.1; } } }
       k.y = damp(k.y, this.col.ground(k.x, k.z), 14, dt); stride(k, st, 1.3, dt); k.seat = damp(k.seat, k.sit, 6, dt); const bob = k.sit ? 0 : Math.abs(Math.cos(k.ph)) * 0.02 * k.amp - 0.02 * k.amp, y = k.y + bob + hop - (k.seat > 0.01 ? (0.87 * k.s - 0.45) * k.seat : 0.42 * k.s * k.low), an = k.seat > 0.01 ? k.seat : k.low > 0.01 ? k.low + smooth(0.3, 1, k.low) : 0;
-      { const w = this.sw[k.kind + (d < (P.fine ? P.nah : k.pet > 0 ? 3.8 : 0) ? 2 : 0)]; w.put(k.x, y, k.z, k.yaw, k.s, k.ph, k.amp, an, 1.26, k.cols); glance(k, cat, d, this.clock, dt); w.look(k.ly, k.lp, k.girth); } if (k.bagOn) this.bag.put(k.x, y, k.z, k.yaw, k.s, 0, 0, an, 1, k.bag);
+      { const w = this.sw[k.kind + (d < (P.fine ? P.nah : k.pet > 0 ? 3.8 : 0) ? 2 : 0)]; w.put(k.x, y, k.z, k.yaw, k.s, k.ph, k.amp, an, 1.26, k.cols); glance(k, cat, d, this.clock, dt); w.look(k.ly, k.lp, k.girth, 0, smooth(0.6, 0.97, k.low)); } if (k.bagOn) this.bag.put(k.x, y, k.z, k.yaw, k.s, 0, 0, an, 1, k.bag);
     }
     if (K.some((k) => k.gone)) this.kids = K.filter((k) => !k.gone); for (const s of this.sw) s.end(); this.bag.end();
     if ((this.noise -= dt) < 0 && K.length > 2) { const k = pick(K); this.noise = 0.5 + Math.random() * (24 / K.length); this.snd('kid', k.x, k.z, k.do === 'run' ? 1 : 0.6); }

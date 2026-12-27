@@ -1,7 +1,7 @@
 // Besitzerin im Hausflur Nr. 24: Begrüßung, Napf, Fressen, Streicheln, wieder gehen; Bilder b0–b4. URL …&q, &teil=lauf (Zufallslauf im Flur)
 async (g, H) => {
   const P = new URLSearchParams(location.search), q = +(P.get('q') || 3), c = g.cat, o = H.out, wait = (ms) => new Promise((r) => setTimeout(r, ms)), X = 3000; g.menu(false); g.view.q = q; g.weather.set('day', 'sun');
-  const G = g.gates.find((e) => e.id === 'haus'); await H.go(G.x + Math.sin(G.n) * 3, G.z + Math.cos(G.n) * 3, G.n + Math.PI); await g.enter(false, 'haus'); for (let i = 0; i < 60 && document.getElementById('fade').classList.contains('on'); i++) await wait(100);
+  const G = g.gates.find((e) => e.id === 'haus'); await H.go(G.x + Math.sin(G.n) * 3, G.z + Math.cos(G.n) * 3, G.n + Math.PI); g.hunger.v = 0; await g.enter(false, 'haus'); for (let i = 0; i < 60 && document.getElementById('fade').classList.contains('on'); i++) await wait(100);
   const I = g.inner(), W = I && I.owner; if (!W) { o.push('!! keine Besitzerin'); return; } const step = (n, y = 0, f) => { for (let i = 0; i < n; i++) { g.step(1 / 60, { x: 0, y, jump: false, lx: 0, ly: 0 }); if (f && f()) return i / 60; } return -1; };
   const pic = async (n, a = [0.5, 1.25, 0.75], b = [2.3, 0.6, -0.35], f = 62) => { if (P.get('teil')) return; for (let i = 0; i < 2; i++) g.shot([X + a[0], a[1], a[2]], [X + b[0], b[1], b[2]], f); await H.snap(n, [X + a[0], a[1], a[2]], [X + b[0], b[1], b[2]], f); };
   const pos = () => `Katze ${(c.x - X).toFixed(2)}/${c.z.toFixed(2)} Frau ${(W.seat.x - X).toFixed(2)}/${W.seat.z.toFixed(2)} ${W.st}`;
