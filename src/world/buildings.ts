@@ -64,11 +64,12 @@ export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, f
         let y = base, fl = m > 0 ? 1 : 0; const nF = m > 0 ? floors - 1 : floors, first = m > 0 ? 0 : floors > 1 ? gfH : H, fh = nF - (m > 0 ? 0 : 1) > 0 ? (H - base - (m > 0 ? 0 : first)) / (nF - (m > 0 ? 0 : 1)) : 0;
         const cols = b.c ? 2 : Math.floor(hash2(seed * 91 + i, 3) * 3) + 2, balc = !blind && b.s === 1 && floors >= 3 && len > (b.c ? 2.5 : 9) && (b.c ? b.c === 'h26' && nx < -0.9 : hash2(seed * 33, i) > 0.45);
         while (y < H - 0.3) {
+          if (!(D instanceof Void)) yield;
           const h = fl === 0 ? first : fh, y1 = Math.min(H, y + h), dark = y < 0.1 ? mul(tint, 0.86) : tint;
           if (blind) g.quad(P(0, y, 0), P(len, y, 0), P(len, y1, 0), P(0, y1, 0), plain, tint, [0, 0, len / 3, (y1 - y) / 3], dark);
           else {
             if (side > 0.02) { const pl = b.s === 0 && fl === 0 ? L.rustic : plain; g.quad(P(0, y, 0), P(side, y, 0), P(side, y1, 0), P(0, y1, 0), pl, tint, [0, 0, side / 3, 1], dark); g.quad(P(len - side, y, 0), P(len, y, 0), P(len, y1, 0), P(len - side, y1, 0), pl, tint, [0, 0, side / 3, 1], dark); }
-            for (let q = 0; q < nb; q++) {
+            for (let q = 0; q < nb; q++) { if (q % 5 === 0 && !(D instanceof Void)) yield;
               const h1 = hash2(seed * 77 + q * 3.1 + i, fl * 7.7 + 1); let l: number;
               if (b.g) l = L.glassGF; else if (b.s === 3) l = isFront && H < 4 ? L.garage : h1 > 0.6 ? L.modWin : L.plaster;
               else if (fl === 0) l = q === door ? (b.s === 0 ? L.histDoor : L.modEntry) : shops ? L.shop : b.s === 0 ? L.histGF : b.s === 2 ? L.glassGF : h1 > 0.6 ? L.modWin2 : L.modWin;
@@ -101,16 +102,16 @@ export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, f
           if (fl === 0 && !blind && b.s === 0) strip(y1 - 0.12, y1 + 0.12, 0.13, L.plaster, WHITEW);
           y = y1; fl++;
         }
-        if (!blind && b.s < 2 && m === 0 && len > 5) { const c = rgb('#8d8a85'), t = H - 0.14, x = 0.22, d = 0.12; D.tube(P(x, 0.25, d), P(x, t - 0.35, d), 0.048, 0.048, 7, L.plain, c); D.tube(P(x, t - 0.35, d), P(x, t, 0.3), 0.048, 0.055, 7, L.plain, c); D.tube(P(x, 0.25, d), P(x, 0.1, 0.24), 0.05, 0.05, 7, L.plain, c); D.tube(P(x, 0.25, d), P(x, 1.3, d), 0.055, 0.055, 7, L.plain, rgb('#6f6b64')); for (let yy = 1.3; yy < t - 0.5; yy += 2.1) D.tube(P(x, yy, d), P(x, yy + 0.05, d), 0.062, 0.062, 7, L.plain, mul(c, 0.7), true); } // Fallrohr mit Standrohr und Schellen
+        if (!(D instanceof Void)) yield; if (!blind && b.s < 2 && m === 0 && len > 5) { const c = rgb('#8d8a85'), t = H - 0.14, x = 0.22, d = 0.12; D.tube(P(x, 0.25, d), P(x, t - 0.35, d), 0.048, 0.048, 7, L.plain, c); D.tube(P(x, t - 0.35, d), P(x, t, 0.3), 0.048, 0.055, 7, L.plain, c); D.tube(P(x, 0.25, d), P(x, 0.1, 0.24), 0.05, 0.05, 7, L.plain, c); D.tube(P(x, 0.25, d), P(x, 1.3, d), 0.055, 0.055, 7, L.plain, rgb('#6f6b64')); for (let yy = 1.3; yy < t - 0.5; yy += 2.1) D.tube(P(x, yy, d), P(x, yy + 0.05, d), 0.062, 0.062, 7, L.plain, mul(c, 0.7), true); } // Fallrohr mit Standrohr und Schellen
         if (plinth && m === 0 && !b.g) { if (door >= 0 && !blind) { const s0 = side + door * bw + bw * 0.22, s1 = s0 + bw * 0.56; for (const [p, q] of [[0, s0], [s1, len]]) g.quad(P(p, 0, 0.05), P(q, 0, 0.05), P(q, plinth, 0.05), P(p, plinth, 0.05), L.concrete, STONE, [p / 2, 0, q / 2, plinth / 2]); g.quad(P(0, plinth, 0.05), P(s0, plinth, 0.05), P(s0, plinth, 0), P(0, plinth, 0), L.concrete, STONE); g.quad(P(s1, plinth, 0.05), P(len, plinth, 0.05), P(len, plinth, 0), P(s1, plinth, 0), L.concrete, STONE); tread(s0, s1, 0.35, 0.24); } else strip(0, plinth, 0.05, L.concrete, STONE); }
-        if (b.s === 0 && !blind) { strip(H - 0.27, H - 0.02, 0.26, L.plaster, WHITEW); strip(H - 0.42, H - 0.27, 0.13, L.plaster, WHITEW); strip(H - 0.56, H - 0.5, 0.06, L.plaster, WHITEW); if (!D.lite) for (let s = 0.25; s < len - 0.2; s += 0.52) { D.quad(P(s, H - 0.41, 0.23), P(s + 0.16, H - 0.41, 0.23), P(s + 0.16, H - 0.27, 0.23), P(s, H - 0.27, 0.23), L.plaster, WHITEW, [0, 0, 0.08, 0.07]); D.quad(P(s, H - 0.41, 0.12), P(s + 0.16, H - 0.41, 0.12), P(s + 0.16, H - 0.41, 0.23), P(s, H - 0.41, 0.23), L.plaster, mul(WHITEW, 0.65), [0, 0, 0.08, 0.05]); D.quad(P(s + 0.16, H - 0.41, 0.23), P(s + 0.16, H - 0.41, 0.12), P(s + 0.16, H - 0.27, 0.12), P(s + 0.16, H - 0.27, 0.23), L.plaster, mul(WHITEW, 0.9), [0, 0, 0.05, 0.07]); D.quad(P(s, H - 0.41, 0.12), P(s, H - 0.41, 0.23), P(s, H - 0.27, 0.23), P(s, H - 0.27, 0.12), L.plaster, mul(WHITEW, 0.9), [0, 0, 0.05, 0.07]); } } else if (!b.rf && !b.nr) strip(H - 0.05, H + 0.35, 0.03, L.concrete, b.s === 3 ? mul(tint, 0.8) : rgb('#c9c7c1'));
+        if (!(D instanceof Void)) yield; if (b.s === 0 && !blind) { strip(H - 0.27, H - 0.02, 0.26, L.plaster, WHITEW); strip(H - 0.42, H - 0.27, 0.13, L.plaster, WHITEW); strip(H - 0.56, H - 0.5, 0.06, L.plaster, WHITEW); if (!D.lite) for (let s = 0.25; s < len - 0.2; s += 0.52) { D.quad(P(s, H - 0.41, 0.23), P(s + 0.16, H - 0.41, 0.23), P(s + 0.16, H - 0.27, 0.23), P(s, H - 0.27, 0.23), L.plaster, WHITEW, [0, 0, 0.08, 0.07]); D.quad(P(s, H - 0.41, 0.12), P(s + 0.16, H - 0.41, 0.12), P(s + 0.16, H - 0.41, 0.23), P(s, H - 0.41, 0.23), L.plaster, mul(WHITEW, 0.65), [0, 0, 0.08, 0.05]); D.quad(P(s + 0.16, H - 0.41, 0.23), P(s + 0.16, H - 0.41, 0.12), P(s + 0.16, H - 0.27, 0.12), P(s + 0.16, H - 0.27, 0.23), L.plaster, mul(WHITEW, 0.9), [0, 0, 0.05, 0.07]); D.quad(P(s, H - 0.41, 0.12), P(s, H - 0.41, 0.23), P(s, H - 0.27, 0.23), P(s, H - 0.27, 0.12), L.plaster, mul(WHITEW, 0.9), [0, 0, 0.05, 0.07]); } } else if (!b.rf && !b.nr) strip(H - 0.05, H + 0.35, 0.03, L.concrete, b.s === 3 ? mul(tint, 0.8) : rgb('#c9c7c1'));
       }
     }
-    if (m > 0) g.poly(rings, m, L.plaster, b.c === 'izum' ? rgb('#b9b2a0') : mul(tint, 0.75), 3, true);
+    if (!(D instanceof Void)) yield; if (m > 0) g.poly(rings, m, L.plaster, b.c === 'izum' ? rgb('#b9b2a0') : mul(tint, 0.75), 3, true);
     if (b.rf && b.rv) {
       const SL: Slope[] = [], rv = b.rv, c = b.rc ? rgb(b.rc) : pick(ROOF), V = (k: number): V3 => [rv[k * 3] / 100, H + rv[k * 3 + 2] / 100, rv[k * 3 + 1] / 100];
       for (const f of b.rf) { // Traufkante suchen: zwei aufeinanderfolgende Punkte mit Höhe 0
-        let e = 0; for (let i = 0; i < f.length; i++) if (rv[f[i] * 3 + 2] === 0 && rv[f[(i + 1) % f.length] * 3 + 2] === 0) { e = i; break; }
+        if (!(D instanceof Void)) yield; let e = 0; for (let i = 0; i < f.length; i++) if (rv[f[i] * 3 + 2] === 0 && rv[f[(i + 1) % f.length] * 3 + 2] === 0) { e = i; break; }
         const A = V(f[e]), B = V(f[(e + 1) % f.length]), l = hyp(B[0] - A[0], B[2] - A[2]) || 1, ux = (B[0] - A[0]) / l, uz = (B[2] - A[2]) / l;
         const loc = f.map((k) => { const p = V(k), rx = p[0] - A[0], rz = p[2] - A[2]; return [rx * ux + rz * uz, Math.abs(-rx * uz + rz * ux), p] as [number, number, V3]; });
         const far = loc.reduce((a, q) => (q[1] > a[1] ? q : a)), run = far[1] || 1, rise = far[2][1] - H, sl = hyp(run, rise), k0 = g.p.length / 3; let sgn = -uz * (far[2][0] - A[0]) + ux * (far[2][2] - A[2]) > 0 ? 1 : -1;
@@ -127,9 +128,9 @@ export function* buildBuildings(list: BData[], col: Collision, g: Geo, D: Geo, f
       }
       let mx = 0, mk = 0; for (let k = 0; k < rv.length / 3; k++) if (rv[k * 3 + 2] > mx) { mx = rv[k * 3 + 2]; mk = k; }
       const top = V(mk); if (mx > 120) stack(g, D, col, top[0] + 0.7, top[1] - 0.8, top[2] + 0.4, seed, 0.3, 0.45, 1.7, seed);
-      dressRoof(g, D, col, SL, H, c, seed * 7 % 1 < 0.45 ? L.tiles2 : L.tiles, seed, b.s === 0, !!b.c || H < 3.6 || m > 0);
+      if (!(D instanceof Void)) yield; dressRoof(g, D, col, SL, H, c, seed * 7 % 1 < 0.45 ? L.tiles2 : L.tiles, seed, b.s === 0, !!b.c || H < 3.6 || m > 0);
     } else if (!b.g && !b.nr) void (g.poly(b.fr ? b.fr.map((r) => r.map((v) => v / 100)) : rings, H, L.gravel, rgb('#dcdad6'), 3), b.c || b.s === 3 || dressFlat(g, D, col, r0, H, seed, floors > 3));
-    if (b.c) dressNeighbours(b.c, g, col, rings[0], m);
+    if (!(D instanceof Void)) yield; if (b.c) dressNeighbours(b.c, g, col, rings[0], m);
     void lerp; g.H = D.H = relief; g.lift = D.lift = 0; col.lift = null;
   }
 }

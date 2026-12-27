@@ -8,10 +8,18 @@ const tmp = new THREE.Color();
 export const rgb = (hex: string | number): RGB => { tmp.set(hex as any); return [tmp.r, tmp.g, tmp.b]; };
 export const WHITE: RGB = [1, 1, 1];
 
+/** Zahlenliste in festen Blöcken: wächst ohne Umkopieren (gewöhnliche Listen kopieren sich beim Wachsen in einem Zug um, das ruckte beim Kachelbau) */
+const BLOCK = 24576;
+class Pile { length = 0; private A: (Float32Array | Uint32Array)[] = []; private cur!: Float32Array | Uint32Array; private at = BLOCK; constructor(private int: boolean) {}
+  push(..._a: number[]): number; push() { const n = arguments.length; for (let k = 0; k < n; k++) { if (this.at === BLOCK) { this.A.push((this.cur = this.int ? new Uint32Array(BLOCK) : new Float32Array(BLOCK))); this.at = 0; } this.cur[this.at++] = arguments[k]; } return (this.length += n); }
+  parts() { return this.A.map((b, i) => (i === this.A.length - 1 ? b.subarray(0, this.at) : b)); } }
+const list = (big: boolean, int = false) => (big ? new Pile(int) : []) as unknown as number[], parts = (a: number[]): ArrayLike<number>[] => (a as unknown instanceof Pile ? (a as unknown as Pile).parts() : [a]);
 /** Sammelt Dreiecke für das gemeinsame Weltmaterial */
 export class Geo {
   /** Gelände, dem jeder Punkt folgt */ H: Relief | null = null; /** feste Zusatzhöhe (Haus auf seiner Grundhöhe) */ lift = 0; /** Feinnetz auf „Niedrig“: ohne Gewände, Konsolen und runde Rinnen */ lite = false;
-  p: number[] = []; n: number[] = []; u: number[] = []; c: number[] = []; i: number[] = [];
+  p: number[]; n: number[]; u: number[]; c: number[]; i: number[];
+  /** big = Kachelnetz: Listen in Blöcken, nur push und length, kein Zugriff über [k] */
+  constructor(big = false) { this.p = list(big); this.n = list(big); this.u = list(big); this.c = list(big); this.i = list(big, true); }
   v(p: V3, n: V3, u: number, v: number, l: number, c: RGB) { this.p.push(p[0], p[1] + this.lift + (this.H ? this.H.h(p[0], p[2]) : 0), p[2]); this.n.push(n[0], n[1], n[2]); this.u.push(u, v, l + (p[1] > -1 && p[1] < 58 ? 0.4 - Math.max(0, p[1]) / 150 : 0)); /* Nachkomma = Höhe über dem Boden, für Schmutz am Sockel */ this.c.push(c[0], c[1], c[2]); return this.p.length / 3 - 1; }
   /** Viereck a,b,c,d gegen den Uhrzeigersinn; uv von (u0,v0) bis (u1,v1) */
   quad(a: V3, b: V3, c: V3, d: V3, l: number, col: RGB, uv: [number, number, number, number] = [0, 0, 1, 1], colB?: RGB) {
@@ -64,9 +72,9 @@ export class Geo {
   build() { const it = this.steps(); for (;;) { const r = it.next(); if (r.done) return r.value; } }
   /** Netz in kleinen Schritten bauen (Kacheln entstehen während des Spiels) */
   *steps(): Generator<undefined, THREE.BufferGeometry> {
-    const g = new THREE.BufferGeometry(), F = function* (a: number[]) { const f = new Float32Array(a.length); for (let i = 0; i < a.length; ) { const e = Math.min(a.length, i + 60000); for (; i < e; i++) f[i] = a[i]; yield undefined; } return f; }, N = this.n, P = this.p, n = new Int8Array((N.length / 3) * 4);
-    g.setAttribute('position', new THREE.BufferAttribute(yield* F(P), 3)); for (let i = 0, k = 0; i < N.length; i++) { n[k++] = Math.round(N[i] * 127); if (i % 3 === 2) k++; } yield; g.setAttribute('normal', new THREE.BufferAttribute(n, 4, true)); g.setAttribute('uvl', new THREE.BufferAttribute(yield* F(this.u), 3)); g.setAttribute('color', new THREE.BufferAttribute(yield* F(this.c), 3));
-    const I = this.i, ix = P.length / 3 > 65535 ? new Uint32Array(I.length) : new Uint16Array(I.length); for (let i = 0; i < I.length; i++) ix[i] = I[i]; g.setIndex(new THREE.BufferAttribute(ix, 1)); yield; g.computeBoundingBox(); const b = g.boundingBox!; g.boundingSphere = b.isEmpty() ? new THREE.Sphere() : b.getBoundingSphere(new THREE.Sphere()); return g;
+    const g = new THREE.BufferGeometry(), F = function* (a: number[]) { const f = new Float32Array(a.length); let k = 0; for (const b of parts(a)) for (let i = 0; i < b.length; ) { const e = Math.min(b.length, i + 60000); for (; i < e; i++) f[k++] = b[i]; yield undefined; } return f; }, N = this.n, P = this.p, n = new Int8Array((N.length / 3) * 4);
+    g.setAttribute('position', new THREE.BufferAttribute(yield* F(P), 3)); { let i = 0, k = 0; for (const b of parts(N)) { for (let q = 0; q < b.length; q++, i++) { n[k++] = Math.round(b[q] * 127); if (i % 3 === 2) k++; } yield; } } g.setAttribute('normal', new THREE.BufferAttribute(n, 4, true)); g.setAttribute('uvl', new THREE.BufferAttribute(yield* F(this.u), 3)); g.setAttribute('color', new THREE.BufferAttribute(yield* F(this.c), 3));
+    const I = this.i, ix = P.length / 3 > 65535 ? new Uint32Array(I.length) : new Uint16Array(I.length); { let k = 0; for (const b of parts(I)) { for (let q = 0; q < b.length; q++) ix[k++] = b[q]; yield; } } g.setIndex(new THREE.BufferAttribute(ix, 1)); yield; g.computeBoundingBox(); const b = g.boundingBox!; g.boundingSphere = b.isEmpty() ? new THREE.Sphere() : b.getBoundingSphere(new THREE.Sphere()); return g;
   }
 }
 const KEEP = location.search.includes('debug') && !location.search.includes('frei');
