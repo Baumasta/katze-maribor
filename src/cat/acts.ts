@@ -79,12 +79,12 @@ export type ActName = keyof typeof ACTS;
 export const POSES = ['pStand', 'pSit', 'pPaw', 'pBeg', 'pStretch', 'pLoaf', 'nap', 'pBack', 'lurk', 'pHunch'] as const;
 export class Actor {
   /** Fotomodus: Kopf zur Kamera drehen (Winkel im Körpersystem) */ face: { y: number; p: number } | null = null;
-  k: ActName | null = null; t = 0; P = noPose(); private Q = noPose(); /** Neigung am schrägen Geländer (+ = Nase hoch) */ tilt = 0; /** ist noch etwas zu sehen? */ on = false;
+  k: ActName | null = null; t = 0; P = noPose();  /** Neigung am schrägen Geländer (+ = Nase hoch) */ tilt = 0; /** ist noch etwas zu sehen? */ on = false;
   start(k: ActName | null) { if (k === this.k && k && !ACTS[k].T) return; this.k = k; this.t = 0; this.tilt = 0; if (k) this.on = true; }
   get free() { return !!this.k && !!(ACTS[this.k] as Act).free; }
   get lock() { return !!this.k && !!(ACTS[this.k] as Act).lock; }
   update(dt: number) {
-    if (!this.on) return null; const Q = (this.Q = noPose()); if (this.k) { this.t += dt; const a = ACTS[this.k] as Act; if (a.T && this.t >= a.T) this.k = null; else a.f(this.t, Q, 1); } if (this.face && this.k !== 'nap' && this.k !== 'pBack') { Q.hY = this.face.y; Q.hP += this.face.p; }
+    if (!this.on) return null; const Q = noPose(); if (this.k) { this.t += dt; const a = ACTS[this.k] as Act; if (a.T && this.t >= a.T) this.k = null; else a.f(this.t, Q, 1); } if (this.face && this.k !== 'nap' && this.k !== 'pBack') { Q.hY = this.face.y; Q.hP += this.face.p; }
     const P = this.P, e = 1 - Math.exp(-14 * dt); let sum = 0; for (const n of SOFT) { P[n] += (Q[n] - P[n]) * (n === 'wig' ? 1 : e); sum += Math.abs(P[n]); }
     // große Drehungen laufen genau nach Vorgabe, klingen nach einem Abbruch aber weich aus
     for (const n of ['roll', 'flip', 'spin', 'up'] as const) { P[n] = this.k ? Q[n] + (n === 'flip' ? this.tilt : 0) : damp(P[n], 0, 11, dt); sum += Math.abs(P[n]); }

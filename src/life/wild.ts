@@ -40,7 +40,7 @@ interface Hog { x: number; y: number; z: number; yaw: number; v: number; ph: num
 interface Bat { x: number; y: number; z: number; yaw: number; w: number; hy: number; t: number; roll: number; ph: number; low: number }
 const on: OnLimb = { x: 0, y: 0, z: 0, r: 0, dx: 0, dz: 0, sl: 0 };
 export class Wild {
-  group = new THREE.Group(); squirrels: Sq[] = []; hogs: Hog[] = []; bats: Bat[] = []; private s1: Swarm; private s2: Swarm; private s3: Swarm; private s4: Swarm; private scan = 0; private time = 0; private slow = 0;
+  group = new THREE.Group(); squirrels: Sq[] = []; hogs: Hog[] = []; bats: Bat[] = []; private s1: Swarm; private s2: Swarm; private s3: Swarm; private s4: Swarm; private scan = 0; private time = 0;
   /** Geschichte: Fledermäuse fliegen auch im Winter */ always = false; /** schlafende Fledermäuse im Raum: x, y, z, Drehung */ hang: number[][] = []; /** von life.ts belegt */ sound = (_k: 'scold' | 'snuffle', _x: number, _z: number) => {};
   constructor(private city: City) {
     // an: x Laufphase, y Laufstärke, z aufgerichtet, w Schwanzzucken; Nuss (j1.w = 8) nur aufgerichtet

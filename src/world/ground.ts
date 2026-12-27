@@ -2,15 +2,17 @@ import { hyp } from '../util';
 import { Geo, L, RGB, rgb, WHITE } from './geo';
 import { Collision, CURB, PolyIndex } from '../collision';
 const cm = (r: number[]) => r.map((v) => v / 100);
+/** Kante i gehört zu einem Spalt von wenigen cm (der Umriss kehrt am Ende um): dort liegt kein Randstein */
+const slit = (r: number[], i: number) => { const m = r.length, d = (a: number) => { const p = ((a % m) + m) % m, q = (p + 2) % m; return [r[q] - r[p], r[q + 1] - r[p + 1]]; }, e = d(i), l = hyp(e[0], e[1]); for (const q of [d(i - 2), d(i + 2)]) { const k = hyp(q[0], q[1]); if (k > 0.3 && l > 0.3 && (e[0] * q[0] + e[1] * q[1]) / (k * l) < -0.998) return true; } return false; };
 /** Bordstein- und Uferflanken 0 -> CURB; Schnittkanten der Kachel bleiben frei */
 export function flank(g: Geo, p: number[][], l: number, tile = 0, x0 = 0, z0 = 0, bottom = 0) {
   const gr = rgb('#d9d6cf'), cut = (a: number, b: number, o: number) => tile > 0 && [o, o + tile].some((e) => Math.abs(a - e) < 0.025 && Math.abs(b - e) < 0.025);
-  for (const r of p) for (let i = 0; i < r.length; i += 2) { const ax = r[i], az = r[i + 1], bx = r[(i + 2) % r.length], bz = r[(i + 3) % r.length]; if (cut(ax, bx, x0) || cut(az, bz, z0)) continue; const w = hyp(bx - ax, bz - az), T = g.H ? g.H.cuts(ax, az, bx, bz) : [0, 1]; for (let k = 1; k < T.length; k++) { const s = T[k - 1], e = T[k], sx = ax + (bx - ax) * s, sz = az + (bz - az) * s, ex = ax + (bx - ax) * e, ez = az + (bz - az) * e; g.quad([sx, bottom, sz], [ex, bottom, ez], [ex, CURB, ez], [sx, CURB, sz], l, gr, [w * s, 0, w * e, CURB]); } }
+  for (const r of p) for (let i = 0; i < r.length; i += 2) { const ax = r[i], az = r[i + 1], bx = r[(i + 2) % r.length], bz = r[(i + 3) % r.length]; if (cut(ax, bx, x0) || cut(az, bz, z0) || (tile > 0 && slit(r, i))) continue; const w = hyp(bx - ax, bz - az), T = g.H ? g.H.cuts(ax, az, bx, bz) : [0, 1]; for (let k = 1; k < T.length; k++) { const s = T[k - 1], e = T[k], sx = ax + (bx - ax) * s, sz = az + (bz - az) * s, ex = ax + (bx - ax) * e, ez = az + (bz - az) * e; g.quad([sx, bottom, sz], [ex, bottom, ez], [ex, CURB, ez], [sx, CURB, sz], l, gr, [w * s, 0, w * e, CURB]); } }
 }
 /** Randsteine: gerundete Kante über der Fahrbahn und Deckfläche; u = laufende Meter für die Fugen, v > 500 = Kennung */
 function kerb(g: Geo, r: number[], tile: number, x0: number, z0: number) {
   const c = rgb('#e6e2d8'), cut = (a: number, b: number, o: number) => [o, o + tile].some((e) => Math.abs(a - e) < 0.025 && Math.abs(b - e) < 0.025), T = CURB + 0.005; let U = 0;
-  for (let i = 0, m = r.length; i < m; i += 2) { const ax = r[i], az = r[i + 1], bx = r[(i + 2) % m], bz = r[(i + 3) % m], w = hyp(bx - ax, bz - az); if (w < 0.03 || cut(ax, bx, x0) || cut(az, bz, z0)) continue; const nx = (bz - az) / w, nz = -(bx - ax) / w, K = g.H ? g.H.cuts(ax, az, bx, bz) : [0, 1];
+  for (let i = 0, m = r.length; i < m; i += 2) { const ax = r[i], az = r[i + 1], bx = r[(i + 2) % m], bz = r[(i + 3) % m], w = hyp(bx - ax, bz - az); if (w < 0.03 || cut(ax, bx, x0) || cut(az, bz, z0) || slit(r, i)) continue; const nx = (bz - az) / w, nz = -(bx - ax) / w, K = g.H ? g.H.cuts(ax, az, bx, bz) : [0, 1];
     for (let k = 1; k < K.length; k++) { const s = K[k - 1], e = K[k], P = (t: number, o: number, y: number): [number, number, number] => [ax + (bx - ax) * t + nx * o, y, az + (bz - az) * t + nz * o], u0 = U + w * s, u1 = U + w * e; g.quad(P(s, -0.014, CURB - 0.03), P(e, -0.014, CURB - 0.03), P(e, -0.002, T - 0.004), P(s, -0.002, T - 0.004), L.granite, c, [u0, 900, u1, 900.03]); g.quad(P(s, -0.002, T - 0.004), P(e, -0.002, T - 0.004), P(e, 0.012, T), P(s, 0.012, T), L.granite, c, [u0, 900.03, u1, 900.05]); g.quad(P(s, 0.012, T), P(e, 0.012, T), P(e, 0.15, T - 0.003), P(s, 0.15, T - 0.003), L.granite, c, [u0, 900.05, u1, 900.2]); } U += w; }
 }
 /** Einfassung des Radwegs: schmaler Stein, 12 mm über dem Belag, mit Fugen; nicht an der Fahrbahn (dort liegt der Bordstein) und nicht an Teilungen */

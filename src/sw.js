@@ -20,7 +20,8 @@ self.addEventListener('install', (e) => e.waitUntil((async () => {
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   // nur vollständige Fassungen werden aktiv; die vorige bleibt für noch offene Seiten, ältere weg
   const old = (await all()).filter((n) => n !== NAME); for (const n of old.slice(0, -1)) await caches.delete(n);
-  await self.clients.claim(); for (const w of await self.clients.matchAll()) w.postMessage({ katze: old.length ? 'neu' : 'bereit' });
+  const APP = await find(url('index.html')).then((r) => r.text()).then((h) => { const m = h.match(/<script[^>]*type="module"[^>]*src="([^"]+)"/); return m ? url(m[1]) : ''; }).catch(() => ''); // läuft auf der Seite schon dieses Programm, braucht es keine Meldung
+  await self.clients.claim(); for (const w of await self.clients.matchAll()) w.postMessage({ katze: old.length ? 'neu' : 'bereit', app: APP });
 })()));
 self.addEventListener('fetch', (e) => {
   const q = e.request; if (q.method !== 'GET' || !q.url.startsWith(BASE)) return; const u = q.url.split(/[?#]/)[0];

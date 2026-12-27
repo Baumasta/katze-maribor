@@ -86,9 +86,9 @@ export class Collision {
   support(x: number, z: number, yMax: number, r = 0.02) { let h = this.ground(x, z); this.each(x, z, r, (s) => { if ((s.k === 'poly' && s.roof ? s.e! : s.t) <= yMax && s.t > h && this.dist(s, x, z, this.o) < r) { const t = this.top(s, x, z); if (t <= yMax && t > h) h = t; } }); return h; }
   /** Unterkante des nächsten Hindernisses über der Höhe y (Podest, Tischplatte), sonst unendlich */
   above(x: number, z: number, y: number, r = 0.1) { let h = Infinity; this.each(x, z, r, (s) => { if (s.b >= y && s.b < h && this.dist(s, x, z, this.o) < r) h = s.b; }); return h; }
-  /** Schiebt einen Kreis aus allen Hindernissen, die höher als y+step sind */
-  push(p: { x: number; z: number }, r: number, y: number, step: number, height = 0.28) {
-    let hit = false; for (let it = 0; it < 3; it++) { let any = false; this.each(p.x, p.z, r, (s) => { if (s.t <= y + step || s.b >= y + height) return; const d = this.dist(s, p.x, p.z, this.o); if (d < r - 1e-4 && (s.k !== 'poly' || !s.roof || this.top(s, p.x, p.z) > y + step)) { p.x += this.o[0] * (r - d); p.z += this.o[1] * (r - d); any = hit = true; } }); if (!any) break; } return hit;
+  /** Schiebt einen Kreis aus allen Hindernissen, die höher als y+step sind; foot = zusätzlicher Abstand zu Hausmauern (Sockel stehen 5 cm vor) */
+  push(p: { x: number; z: number }, r0: number, y: number, step: number, height = 0.28, foot = 0) {
+    let hit = false; for (let it = 0; it < 3; it++) { let any = false; this.each(p.x, p.z, r0 + foot, (s) => { if (s.t <= y + step || s.b >= y + height) return; const r = foot && s.k === 'poly' && s.t - s.b > 2.5 ? r0 + foot : r0, d = this.dist(s, p.x, p.z, this.o); if (d < r - 1e-4 && (s.k !== 'poly' || !s.roof || this.top(s, p.x, p.z) > y + step)) { p.x += this.o[0] * (r - d); p.z += this.o[1] * (r - d); any = hit = true; } }); if (!any) break; } return hit;
   }
   /** nächster kletterbarer Stamm, dessen Rinde höchstens m entfernt ist */
   trunk(x: number, z: number, m: number): Trunk | null { let b = m, r: Trunk | null = null; this.each(x, z, m, (s) => { if (s.tree && s.tree.r0 > 0.22 && s.k === 'cyl') { const d = hyp(x - s.x, z - s.z) - s.r; if (d < b) { b = d; r = s.tree; } } }); return r; }

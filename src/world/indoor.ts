@@ -1,14 +1,13 @@
 import * as THREE from 'three';
-import { Geo, L, RGB, rgb, V3, WHITE } from './geo';
-import { ATLAS, Op, wallKit } from './school';
+import { Geo, L, RGB, V3, WHITE } from './geo';
+import { ATLAS, wallKit } from './school';
 import { clamp, hash2, wrapPi, hyp } from '../util';
-import { Shade } from './shade';
 import { books, desk, dress } from './clutter';
 import { Collision } from '../collision';
 import type { Cat } from '../cat/cat';
 import type { Fx } from '../life/fx';
 import type { Toys } from '../life/toys';
-import { BLACK, C, DUNKEL, GREEN, HELL, HOLZ, LEAF, METAL, OX, OZ, R, type Hole, type Room, sh, Shell, type Side, STONE, W0 } from './shell';
+import { BLACK, C, DUNKEL, GREEN, HELL, HOLZ, METAL, OX, OZ, R, type Hole, type Room, sh, Shell, type Side, STONE, W0 } from './shell';
 export { OX, OZ, type Room, type Side } from './shell';
 /** Schule von innen: Räume nach Beschreibung ausgestattet, Raumfolge und Wege frei erfunden (nicht der echte Grundriss).
  *  Liegt weit außerhalb der Karte bei (OX, OZ) und wird nur gebaut, wenn die Katze hineingeht. x = Ost, z = Süd wie draußen. */
@@ -16,7 +15,7 @@ export const ROOMS = { aula: R('rAula', -9, -7, 9, 7, 4.8), gang: R('rGang', 9.2
 /** Sitz im Raum: Klaviatur */
 const KEY = { x: OX - 5.6, z: OZ - 6.46, y: 0.722, w: 0.0235, n: 52 }, WHITEK = [9, 11, 12, 14, 16, 17, 19];
 export class Indoor extends Shell {
-  start = { x: OX, z: OZ + 5.7, yaw: Math.PI }; private keys!: THREE.InstancedMesh; private down = new Float32Array(KEY.n); private last = -1; private was = 'ground'; private strum = 0; /** Gitarren: x, y, z, Grundton */ private guitars: number[][] = [];
+  start = { x: OX, z: OZ + 5.7, yaw: Math.PI }; private keys!: THREE.InstancedMesh; private down = new Float32Array(KEY.n);  private was = 'ground';  /** Gitarren: x, y, z, Grundton */ private guitars: number[][] = [];
   constructor(mat: THREE.Material, col: Collision, fx: Fx, toys: Toys) { super(mat, col, fx, toys, ROOMS);
     col.room = { x0: OX - 27.2, x1: OX + 33.2, z0: OZ - 22, z1: OZ + 9.6, floor: (x, z) => { const u = x - OX, v = z - OZ; if (u > -0.6 && v < -11.7) return -3; if (u > -4.6 && u <= -0.6 && v < -12.4) return -3; return 0; } };
     try { this.aula(); this.gang(); this.klasse(ROOMS.kl1, 1); this.klasse(ROOMS.kl2, 2); this.computer(); this.klein(); this.bib(); this.turn(); this.alt(); this.stiege(); this.natur(); this.musik(); this.speise(); dress(this); const d = this.dim.build(); this.group.add(d); this.geos.push(d.geometry); } finally { this.flush(); }
@@ -160,7 +159,7 @@ export class Indoor extends Shell {
   private m4 = new THREE.Matrix4();
   private press(i: number, d: number) { this.m4.makeTranslation(KEY.x + (i + 0.5 - KEY.n / 2) * KEY.w, KEY.y - 0.01 - d * 0.009, KEY.z + 0.005); this.keys.setMatrixAt(i, this.m4); this.keys.instanceMatrix.needsUpdate = true; }
   /** Pfote setzt auf: Taste drücken */
-  step(x: number, y: number, z: number, hard = 0.5) { if (Math.abs(y - KEY.y) > 0.05 || Math.abs(z - KEY.z) > 0.2) return; const i = Math.floor((x - KEY.x) / KEY.w + KEY.n / 2); if (i < 0 || i >= KEY.n || this.down[i] > 0.6) return; this.down[i] = 1; this.last = i; this.note('piano', 12 + Math.floor(i / 7) * 12 + WHITEK[i % 7], hard); this.fx.emit('note', x, y + 0.25, z + 0.05, { c: [[0.95, 0.4, 0.5], [0.4, 0.65, 1], [1, 0.8, 0.3], [0.5, 0.85, 0.5]][i % 4] as RGB, s: 0.1, T: 1.4, v: [(Math.random() - 0.5) * 0.2, 0.3, 0.05] }); this.found('piano'); }
+  step(x: number, y: number, z: number, hard = 0.5) { if (Math.abs(y - KEY.y) > 0.05 || Math.abs(z - KEY.z) > 0.2) return; const i = Math.floor((x - KEY.x) / KEY.w + KEY.n / 2); if (i < 0 || i >= KEY.n || this.down[i] > 0.6) return; this.down[i] = 1;  this.note('piano', 12 + Math.floor(i / 7) * 12 + WHITEK[i % 7], hard); this.fx.emit('note', x, y + 0.25, z + 0.05, { c: [[0.95, 0.4, 0.5], [0.4, 0.65, 1], [1, 0.8, 0.3], [0.5, 0.85, 0.5]][i % 4] as RGB, s: 0.1, T: 1.4, v: [(Math.random() - 0.5) * 0.2, 0.3, 0.05] }); this.found('piano'); }
   /** Gitarre in Reichweite */
   guitar(cat: Cat) { let b: number[] | null = null, bd = 0.75; for (const g of this.guitars) { const d = hyp(g[0] - cat.x, g[2] - cat.z); if (d < bd && Math.abs(wrapPi(Math.atan2(g[0] - cat.x, g[2] - cat.z) - cat.yaw)) < 1.2) { bd = d; b = g; } } return b; }
   pluck(g: number[], hard = 1) { [0, 7, 12, 16, 19].forEach((o, i) => setTimeout(() => this.note('guitar', g[3] + o, 0.5 * hard), 180 + i * 55)); for (let i = 0; i < 3; i++) this.fx.emit('note', g[0] + (Math.random() - 0.5) * 0.3, g[1] + 0.4, g[2] + (Math.random() - 0.5) * 0.3, { c: [1, 0.75, 0.3], s: 0.11, T: 1.5, v: [(Math.random() - 0.5) * 0.3, 0.3, 0] }); this.found('guitar'); }

@@ -37,7 +37,7 @@ interface Tile { key: string; i: number; j: number; load: () => Promise<any>; st
 /** Stadt aus Kacheln: Laden im Hintergrund, Aufbau in kleinen Häppchen je Bild, Freigabe in der Ferne */
 export class City {
   group = new THREE.Group(); col = new Collision(base.tile); fields: Field[] = []; sky = buildSky(); hills = buildHills(); grass: Grass; park: PolyIndex; streets: { name: string; p: number[] }[]; base: any = base;
-  far = new Far(base); spray = new Spray(); tiles: Tile[] = []; private kits: Kit[]; mat: THREE.Material; private mark: THREE.Material; private keep = false; private wait = 0; private st = ''; private rails: THREE.Object3D[] = []; private marks: THREE.Object3D[] = [];
+  far = new Far(base); spray = new Spray(); tiles: Tile[] = []; private kits: Kit[]; mat: THREE.Material; private mark: THREE.Material; private keep = false; private wait = 0; /** Bauschritt, für scripts/ruckler.js */ st = ''; private rails: THREE.Object3D[] = []; private marks: THREE.Object3D[] = [];
   /** Textur sofort auf die Grafikkarte bringen (setzt main.ts) */ up: (t: THREE.Texture) => void = () => {};
   private tex!: THREE.DataArrayTexture; private aniso = 1; private since = 0;
   /** Shader übersetzen, ohne das Bild anzuhalten (setzt main.ts) */ compile: ((o: THREE.Object3D) => Promise<unknown>) | null = null; private pre = -1;

@@ -38,13 +38,13 @@ S.lights_fragment_end += `
 S.emissivemap_fragment += '\n#ifndef GLOWS\n totalEmissiveRadiance*=uE[3].y;\n#endif\n';
 S.lights_lambert_pars_fragment = '#define LAMBERT\n' + S.lights_lambert_pars_fragment;
 for (const k of ['lambert', 'phong', 'standard', 'physical', 'basic', 'depth', 'points']) if ((THREE.ShaderLib as any)[k]) (THREE.ShaderLib as any)[k].uniforms.uE = uE;
-// Dunst wie der Himmel dahinter: Sonnenseite leuchtet warm, Gegenseite kühl; in Bodennähe dichter. three.js mischt den Nebel erst nach der Tonwertkurve, daher hier dieselbe Umrechnung.
+// Dunst wie der Himmel dahinter (fogColor rechnet three.js schon um, daher am Tag die Rohfarbe uE[2], sonst liegt die Ferne heller als der Himmel): Sonnenseite leuchtet warm, Gegenseite kühl; in Bodennähe dichter. three.js mischt den Nebel erst nach der Tonwertkurve, daher hier dieselbe Umrechnung.
 S.fog_pars_vertex = S.fog_pars_vertex.replace('varying float vFogDepth;', 'varying float vFogDepth; varying vec3 vFd;');
 S.fog_vertex = S.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z; vFd = mvPosition.xyz*mat3(viewMatrix);');
 S.fog_pars_fragment = S.fog_pars_fragment.replace('varying float vFogDepth;', 'varying float vFogDepth; varying vec3 vFd;');
 S.fog_fragment = `
 #ifdef USE_FOG
- { float fd=length(vFd), fq=fogDensity*fd*(1.+.35*exp(-max(cameraPosition.y+vFd.y+26.,0.)*.03)), ff; if(uE[2].w>.01) fq+=uE[2].w*.021*min(fd,130.)*exp(-max(cameraPosition.y+vFd.y+26.,0.)*.17); ff=1.-exp(-fq*fq); if(ff>.003){ vec3 fv=vFd/fd; float fs=max(dot(fv,uE[13].xyz),0.); vec3 fc=fogColor*(1.-.10*fs)*(1.-.62*uE[0].x)+vec3(.030,.018,.010)*uE[0].x+vec3(1.,.70,.36)*uE[13].w*fs*fs*fs*.42*(1.-uE[0].x);
+ { float fd=length(vFd), fq=fogDensity*fd*(1.+.35*exp(-max(cameraPosition.y+vFd.y+26.,0.)*.03)), ff; if(uE[2].w>.01) fq+=uE[2].w*.021*min(fd,130.)*exp(-max(cameraPosition.y+vFd.y+26.,0.)*.17); ff=1.-exp(-fq*fq); if(ff>.003){ vec3 fv=vFd/fd; float fs=max(dot(fv,uE[13].xyz),0.); vec3 fc=mix(uE[2].rgb,fogColor,uE[0].x)*(1.-.10*fs)*(1.-.62*uE[0].x)+vec3(.030,.018,.010)*uE[0].x+vec3(1.,.70,.36)*uE[13].w*fs*fs*fs*.42*(1.-uE[0].x);
  #ifdef TONE_MAPPING
   fc=toneMapping(fc);
  #endif

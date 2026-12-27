@@ -13,7 +13,7 @@ import base from '../data/base.json';
 const FLOW = 0.3;
 /** Begehbares Gebiet: der ganze Kartenausschnitt mit etwas Rand */
 export const AREA = { x0: base.box[0] + 5, x1: base.box[2] - 5, z0: base.box[1] + 5, z1: base.box[3] - 5 };
-const GRAV = 9.81, STEP = 0.24, FLOAT = -0.19; // FLOAT: Höhe der Pfoten beim Schwimmen, Rücken knapp am Wasserspiegel
+const GRAV = 9.81, STEP = 0.26, FLOAT = -0.19; // FLOAT: Höhe der Pfoten beim Schwimmen, Rücken knapp am Wasserspiegel
 /** Bewegung, Sprung und Kollision der Katze (Darstellung: CatRig) */
 export class Cat {
   x = 0; y = 0; z = 0; yaw = 0; v = 0; vy = 0; vis = 0; mode: RigIn['mode'] = 'ground'; onTree: { t: Trunk; a: number; h: number; back: boolean; air: number } | null = null; /** auf einem Ast: Stelle u nach außen, Blick s = 1 nach außen, -1 zum Stamm */ onLimb: { l: Limb; u: number; s: number; at: OnLimb } | null = null; /** Sprungziel eines gezielten Satzes */ private aim: { x: number; z: number; y: number; l?: Limb; u?: number } | null = null; /** Härte der letzten Landung 0..1 */ private hard = 0; /** kletterbarer Stamm in Reichweite */ near: Trunk | null = null; private goal: { t: Trunk; time: number } | null = null; t = 0; idle = 0; sit = 0; yawRate = 0; airV = 0; atEdge = false; jumpQ = 0; steer = false; stat = { target: 0 }; swim = 0; wet = 0; shake = 0; inWater = false; spray?: Spray; private dry = 0; private wave = 0; private due = false;
@@ -79,7 +79,7 @@ export class Cat {
     let x0 = this.x, z0 = this.z; const dist = this.v * dt, n = Math.max(1, Math.ceil(dist / 0.06)), fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), p = { x: 0, z: 0 }, st = this.mode === 'air' ? 0.05 : STEP; let nx = 0, nz = 0;
     for (let i = 0; i < n; i++) {
       this.x += (fx * dist) / n; this.z += (fz * dist) / n;
-      if (!this.aim) for (const [o, r] of [[0.17, 0.085], [0, 0.1], [-0.15, 0.085]]) { p.x = this.x + fx * o; p.z = this.z + fz * o; const ax = p.x, az = p.z; if (C.push(p, r, this.y, st)) { this.x += p.x - ax; this.z += p.z - az; nx += p.x - ax; nz += p.z - az; } }
+      if (!this.aim) for (const [o, r] of [[0.17, 0.085], [0, 0.1], [-0.15, 0.085]]) { p.x = this.x + fx * o; p.z = this.z + fz * o; const ax = p.x, az = p.z; if (C.push(p, r, this.y, st, 0.28, o > 0 && this.mode !== 'air' ? 0.055 : 0)) { this.x += p.x - ax; this.z += p.z - az; nx += p.x - ax; nz += p.z - az; } }
     }
     { const l = hyp(nx, nz); if (l > 1e-5 && this.mode === 'ground') { this.wallOn = true; this.wallX = nx / l; this.wallZ = nz / l; } else if (this.mode !== 'ground' && this.mode !== 'land') this.wallOn = false; }
     // Drau: langsame Strömung nach Osten, in der Flussmitte zieht es sanft zum Ufer zurück
@@ -92,7 +92,7 @@ export class Cat {
     if (this.mode === 'air') {
       const y0 = this.y; this.y += this.vy * dt - 0.5 * GRAV * dt * dt; this.vy = Math.max(-13, this.vy - GRAV * dt); if (C.room && this.y > y0) { const top = C.above(this.x, this.z, y0 + 0.27) - 0.29; if (this.y > top) { this.y = Math.max(y0, top); this.vy = Math.min(this.vy, 0); } } if (this.vy < 0 && this.catchLimb(y0)) return this.after(dt, 0, 0); if (this.aim && this.t > 1.6) this.aim = null; if (C.shore(this.x, this.z) < 0) this.y = Math.max(this.y, C.ground(this.x, this.z) - (this.vy > 0 ? 0 : 0.03)); const s = this.floor(this.y + (this.vy < 0 ? Math.max(0.07, y0 - this.y + 0.02) : 0.0));
       if (this.vy <= 0 && this.y <= s) { if (s <= this.level + 0.02 && C.shore(this.x, this.z) >= 0) { const k = Math.min(1, -this.vy / 4); this.spray?.burst(this.x, this.level + LEVEL, this.z, 14 + k * 50, 1.1, 1 + k * 2); ripple(this.x, this.z, 1 + k); if (s <= this.level + FLOAT + 1e-4) this.swim = 0.6; } this.y = s; this.mode = 'land'; this.t = 0; this.hard = smooth(4.6, 12, -this.vy); const A = this.aim; this.aim = null; if (A?.y && hyp(A.x - this.x, A.z - this.z) < 0.4 && Math.abs(A.y - s) < 0.3) { this.x = A.x; this.z = A.z; this.v = 0; } this.v = Math.min(this.v, this.stat.target ? 0.9 : lerp(9, 0.35, this.hard)); this.vy = 0; } this.vis = this.y;
-    } else if (this.held) this.vis = this.y; else { const s = this.floor(this.y + STEP); if (s < this.y - 0.2) { this.mode = 'air'; this.t = 0; this.vy = 0; this.airV = Math.max(this.v, 0.7); this.stat.target = 0; } else { this.y = s; this.vis = damp(this.vis, s, 13, dt); if (Math.abs(this.vis - s) > 0.25) this.vis = s; } }
+    } else if (this.held) this.vis = this.y; else { const s = this.floor(this.y + STEP); if (s < this.y - 0.27) { this.mode = 'air'; this.t = 0; this.vy = 0; this.airV = Math.max(this.v, 0.7); this.stat.target = 0; } else { this.y = s; /* über einer Stufe liegt der Rumpf zwischen Vorder- und Hinterpfoten, daher steigt er weich mit */ let e = s; if (d0 < 0) { const at = (o: number) => C.support(this.x + fx * o, this.z + fz * o, s + STEP, 0.04), f = Math.max(at(0.13), at(0.2)), h = Math.max(at(-0.13), at(-0.19)); if (Math.abs(f - s) < STEP && Math.abs(h - s) < STEP) e = (f + h) / 2; } this.vis = damp(this.vis, e, e > this.vis ? 20 : 13, dt); if (Math.abs(this.vis - e) > 0.32) this.vis = e; } }
     this.water(dt, d0); this.unstick(dt, mag);
     // ---- Pause -> Sitzen ----
     this.idle = mag > 0.08 || d0 >= 0 || this.shake > 0 || this.mode !== 'ground' || m.sneak || A.k || Math.abs(dy) > 0.5 ? 0 : this.idle + dt; this.sit = this.idle > 3.2 ? 1 : 0; if (this.sit === 0 && this.idle === 0) this.sit = 0;
@@ -132,7 +132,7 @@ export class Cat {
     else if (!now) { const r = this.sky[0] * 0.5; this.wet = this.wet < r ? Math.min(r, this.wet + dt / 22) : Math.max(r, this.wet - dt / 45); }
     // Schnee bleibt auf Rücken und Kopf liegen; Laufen, Springen, Schütteln und Wasser werfen ihn ab
     { const f = this.sky[1], o = this.snow; if (now) this.snow = 0; else if (f > 0.1) this.snow = Math.min(1, this.snow + (dt * f) / (this.v < 0.3 ? 26 : 50)); else this.snow = Math.max(0, this.snow - dt / (this.col.room ? 14 : 70)); if (this.v > 3) this.snow = Math.max(0, this.snow - dt / 9); if (this.mode === 'land' && this.t < 0.03 && this.vy <= 0) this.snow *= 0.6; if (this.snow > 0.92 && this.idle > 5 && this.mode === 'ground' && this.shake <= 0 && !this.sit) this.shake = 1.25; if (this.shake > 0.2 && this.shake < 1) this.snow = Math.max(0, this.snow - dt * 1.3); if (o - this.snow > 0.012 && !now && (this.shake > 0 || this.v > 3 || this.mode === 'land')) this.onSnow?.(this.x, this.vis + 0.22, this.z); }
-    catUniforms.uWet.value = this.wet; catUniforms.uSnow.value = this.snow;
+    catUniforms.uWet.value = this.wet; catUniforms.uLev.value = now ? this.level + LEVEL : -999; catUniforms.uSnow.value = this.snow;
   }
   private tick = 0;
   /** passender Stamm vor der Katze */
