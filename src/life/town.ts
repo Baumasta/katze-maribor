@@ -38,7 +38,7 @@ export class Town {
       for (const t of C.tiles) { if (t.near) for (const a of t.near.tables) { const d = hyp(a[0] - cat.x, a[1] - cat.z); if (d < 48) T.push([...a, d]); } const o = OPEN.get(t.key); if (o) for (const w of o) if (Math.abs(w[0] - cat.x) < 46 && Math.abs(w[2] - cat.z) < 46) W.push(w); } this.near = W; T.sort((a, b) => a[3] - b[3]); let n = 0; const max = [3, 6, 9, 11][q];
       for (const [x, z, a] of T) for (const s of [-1, 1]) if (n < max && hash2(x * 3.1 + s, z * 1.7 + Math.floor(hour / 1.5)) < g) { n++; const X = x + Math.sin(a) * 0.6 * s, Z = z + Math.cos(a) * 0.6 * s; this.seats.push({ id: 20000 + Math.floor(hash2(X, Z) * 8999), x: X, z: Z, y: C.col.terrain(x, z) + 0.12, yaw: a + (s > 0 ? Math.PI : 0) }); }
       const d = hyp(cat.x - BAND.x, cat.z - BAND.z); this.band = hour >= BAND.from && hour < BAND.to && !still && d < 160; if (this.band && !this.y0) this.y0 = C.col.ground(BAND.x, BAND.z); this.stage.visible = this.band && d < 95 && this.people.men.some((m) => m.seat === 29001); if (this.band) { this.stage.position.set(BAND.x, this.y0, BAND.z); this.seats.push(...this.concert()); } else this.y0 = 0; }
-    this.people.seats = [...this.seats, ...this.list.flatMap((l) => (l.seat ? [l.seat] : []))];
+    this.people.seats = [...this.seats, ...this.list.flatMap((l) => (l.seat ? [l.seat] : [])), ...(this.people.host ? [this.people.host] : [])];
     if (this.stage.visible) { const b = this.time * 2.618; this.play[0].rotation.set(0.08, 0.1, 0.32 + 0.02 * Math.sin(b)); this.play[1].scale.x = 1 + 0.14 * Math.sin(b / 2); this.play[1].rotation.z = 0.05 * Math.sin(b / 2); this.play[2].rotation.set(-0.1, 0.02 * Math.sin(b), 0.03 * Math.sin(b / 2)); }
     this.leaves(dt, cat, hour, env, still, q);
   }
