@@ -10,6 +10,7 @@ import type { Cat } from '../cat/cat';
 import type { Fx } from '../life/fx';
 import type { Toys } from '../life/toys';
 import type { Seat } from '../life/people';
+import { Owner } from '../life/owner';
 import { BLACK, C, DUNKEL, HELL, HOLZ, METAL, OX, OZ, R, sh, Shell, type Side, STONE, W0 } from './shell';
 import type { Look } from './doors';
 
@@ -43,13 +44,14 @@ abstract class Nook extends Shell {
 export interface Loot { nooks: string[]; kitten: boolean; fish: boolean; star: boolean; paws: number; collars: string[] }
 /** Prešernova 24: Hausflur, Stiege über drei Geschoße, Dachboden mit offener Dachluke */
 export class House extends Nook {
-  /** schlafende Fledermäuse */ bats: number[][] = [];
+  owner!: Owner; /** schlafende Fledermäuse */ bats: number[][] = [];
   start = { x: OX + 1.1, z: OZ, yaw: Math.PI / 2 }; sill = { x: OX + 1.75, z: OZ, y: 10.05, yaw: Math.PI / 2 };
   constructor(mat: THREE.Material, col: Collision, fx: Fx, toys: Toys, looks: Look[], private loot: Loot) {
     super(mat, col, fx, toys, HOUSE, looks); this.dusk = 0.78; col.room = { x0: OX - 3.4, x1: OX + 14, z0: OZ - 7.4, z1: OZ + 7.4, floor: () => 0 };
     try { this.hall(); this.stairs(); this.flat(); this.attic(); } finally { this.done(); }
     const T = this.toys, put = (k: any, x: number, y: number, z: number, c: string[], h = '') => T.place(k, OX + x, OZ + z, y, c, h); put('yarn', 4.4, 9, 3.2, ['#c8384a', '#3a7ac0']); put('ball', 11.8, 9, -4.6, ['#d8402e', '#f3efe6']); put('ball', 8, 0, 1.9, ['#4a9a4e', '#f3efe6']); put('box', 3.2, 9, -4.9, ['#ffffff']); put('treat', 12.9, 9, 5.9, ['#ffffff'], 'snack'); put('pot', 9.9, 1.92, 2.15, ['#b5623c']); put('pot', 9.9, 4.92, -2.1, ['#4a7ab0']); for (let i = 0; i < 2; i++) put('cup', 5.55 + i * 0.3, 9.9, -5.9, ['#f4f0e8']);
     this.bats = [[2.3, 4.0], [2.36, 4.13], [2.28, 4.28], [2.5, -4.1], [2.44, -4.24]].map(([x, z], i) => [OX + x, 9.9 + 0.6 * (x - 0.2) - 0.09, OZ + z, 1.57 + (i % 3) * 0.3 - 0.3]);
+    { const mk = (f: (g: Geo) => void) => { const g = new Geo(); f(g); const q = g.build(), m = new THREE.Mesh(q, this.mat); m.castShadow = m.receiveShadow = true; this.geos.push(q); return m; }, blue = C('#3f7fa8'), o = new THREE.Group(), fx0 = OX + 2.12, fz0 = OZ - 0.3; const food = mk((g) => { const c = C('#7a4a2c'); g.tube([0, 0, 0], [0, 0.03, 0], 0.066, 0.078, 18, L.plain, c, true); for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 0.072 * Math.sqrt(i / 26), y = 0.028 + 0.016 * (1 - i / 26); g.tube([Math.sin(a) * r, y, Math.cos(a) * r], [Math.sin(a) * r, y + 0.014, Math.cos(a) * r], 0.014, 0.01, 6, L.plain, sh(c, 0.85 + hash2(i, 1) * 0.5), true); } }); food.position.y = 0.022; o.add(mk((g) => { g.tube([0, 0.002, 0], [0, 0.062, 0], 0.108, 0.092, 24, L.plain, blue); for (let i = 0; i < 24; i++) { const u = i * 0.2618, v = u + 0.2618, p = (a: number, r: number, y: number): V3 => [Math.sin(a) * r, y, Math.cos(a) * r]; g.quad(p(v, 0.07, 0.018), p(u, 0.07, 0.018), p(u, 0.088, 0.062), p(v, 0.088, 0.062), L.plain, WHITE); } g.tube([0, 0.0615, 0], [0, 0.062, 0], 0.092, 0.084, 24, L.plain, WHITE); g.tube([0, 0.002, 0], [0, 0.02, 0], 0.07, 0.072, 20, L.plain, WHITE, true); }), food); o.position.set(fx0, 0, fz0); this.group.add(o); this.owner = new Owner(OX, OZ, o, food, this.toys); this.guests = [this.owner.seat]; }
     this.holes = [[OX + 4.6, OZ - 1.32, 0, true], [OX + 5.12, OZ + 2.0, Math.PI / 2, true]];
   }
   leaving(cat: Cat) { return cat.y < 1 && cat.x < OX + 0.3 && Math.abs(cat.z - OZ) < 0.9 && Math.sin(cat.yaw) < 0.2; }
@@ -105,7 +107,7 @@ export class House extends Nook {
     if (cat.y > 3.4) for (const p of S.seat) if (near(p, 0.8) && x < -2.6) return { t: 'hWatch' as const, run: () => { if (cat.act('pSit')) cat.align = { x: OX + p[0], z: OZ + z, yaw: -Math.PI / 2 }; } };
     return null;
   }
-  update(dt: number, cat: Cat) { super.update(dt, cat);
+  update(dt: number, cat: Cat) { super.update(dt, cat); this.owner.update(dt, cat);
     if (this.bites) { const i = this.bites % 1 ? 1 : 0; if (!cat.actor.k) { this.bites--; if (this.bites >= 1 && cat.act('eat')) this.toys.snd('lick', cat.x, cat.z, 0.7); else { this.bites = 0; this.meal[i].visible = false; this.hungry = 45; } } else if (cat.actor.k !== 'eat') this.bites = 0; }
     if (this.hungry > 0 && (this.hungry -= dt) <= 0) for (const m of this.meal) m.visible = true; }
   private flat() {
