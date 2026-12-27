@@ -133,6 +133,7 @@
 - Freie Mäuse: ohne Maus in Sicht (`none`) wird öfter nach einem Loch gesucht, sie kommt nach höchstens 0,8 s heraus und mit 1,15 m/s bis 2,6 m je Lauf näher. `stadtmaus` 30 von 30 unter 20 s (längste 16,1 s), `maus5` 5 von 5.
 - Haar (`CLOTH` in `swarm.ts`): `fw` = Winkel je Bildpunkt, zu feine Strähnenlagen laufen in ihren Mittelwert aus (vorher Flimmern am Scheitel und Pony).
 - Türschwelle in `wallKit().wall` (`school.ts`) liegt 4 mm unter dem Boden (vorher weißer Flimmerstreifen am Übergang Flur – Stiegenhaus).
+- Haaransatz: `crown`/`edge` in `man.ts` = jede Haarspalte endet genau an `line` (keine Zacken); Lippenlinie mindestens einen Bildpunkt breit.
 - Als App: `public/manifest.webmanifest`, `src/ui/app.ts` (nur auf der eigenen Seite aktiv, nie im Rahmen des privaten Links), `src/sw.js` (Dateiliste und Version setzt `vite.config.ts` beim Bau ein). `index.html` immer zuerst aus dem Netz, alles andere mit Prüfsumme; eine Fassung wird erst vollständig aktiv, die vorige bleibt für offene Seiten.
 - Katze: `corner`/`veer` drehen sie aus Innenecken, bewegliche Hindernisse sind kein Sprungziel. `main.ts` merkt den Standort (`katze.ort`, 24 h; im Debug nur mit `&ort`).
 

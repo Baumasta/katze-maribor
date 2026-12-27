@@ -27,7 +27,7 @@ const CLOTH = `float hh=0.; { vec3 p=vLp; float a=atan(p.x,p.z);
   vec3 sk=diffuseColor.rgb; sk=mix(sk,sk*vec3(1.10,.80,.74),.5*smoothstep(.026,.0,length(m-vec2(.043,-.022)))); sk=mix(sk,sk*vec3(1.08,.84,.80),.45*smoothstep(.016,.0,length(m-vec2(0.,-.02)))); sk*=1.-.20*smoothstep(.021,.009,length((m-vec2(.032,.010))*vec2(.8,1.1)));
   sk*=1.-.62*fr*smoothstep(.0036,.0018,length((m-vec2(.0072,-.0292))*vec2(.8,1.25))); // Nasenlöcher
   float cup=-.0428-.0022*smoothstep(.004,.0,m.x)-.30*max(m.x-.006,0.), bot=-.0612+.55*max(m.x-.009,0.)*smoothstep(.0,.02,m.x), lip=smoothstep(.0008,-.0008,m.y-cup)*smoothstep(-.0008,.0008,m.y-bot)*smoothstep(.0245,.0215,m.x)*fr; sk=mix(sk,sk*mix(vec3(.93,.66,.62),vec3(1.0,.52,.52),vFem),lip*.85);
-  sk*=1.-.72*fr*smoothstep(.0013,.0003,abs(m.y+.0503-.045*m.x))*smoothstep(.0255,.021,m.x);
+  float lp=length(vec2(dFdx(p.y),dFdy(p.y))); /* Lippenlinie nie feiner als ein Bildpunkt, sonst wird sie gepunktet */ sk*=1.-.72*fr*(.0011/(.0011+lp*.8))*smoothstep(.0013+lp,.0003,abs(m.y+.0503-.045*m.x))*smoothstep(.0255,.021,m.x);
   sk*=1.-.16*(1.-vFem)*smoothstep(-.03,-.05,m.y)*smoothstep(.0,.03,abs(m.y+.05)+m.x)*(.6+.8*eN(p.xy*900.)); // Bartschatten
   float ol=vAge; if(ol>.01){ float n=eN(p.xy*40.); hh+=ol*(.0008*sin(m.y*620.+n*3.+m.x*20.)*smoothstep(.036,.045,m.y)*smoothstep(.085,.07,m.y)+.0004*sin((m.y+m.x*.3)*700.)*smoothstep(.044,.05,m.x)*smoothstep(.066,.058,m.x)*smoothstep(.018,.0,abs(m.y-.008))); float nl=abs(m.x-.021-(-.028-m.y)*.42); sk*=1.-ol*.34*smoothstep(.003,.0,nl)*smoothstep(.022,.0,abs(m.y+.043)); sk*=1.-ol*.2*smoothstep(.003,.0,abs(m.y+.0065+.4*(m.x-.032)*(m.x-.032)*60.))*smoothstep(.014,.004,abs(m.x-.031));  }
   sk*=1.-.30*smoothstep(1.575,1.55,p.y); diffuseColor.rgb=sk; } }`;
