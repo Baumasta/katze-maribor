@@ -36,3 +36,14 @@ export class Owner {
     this.turn(Math.atan2(dx, dz) - 0.3, dt); o.hand = true;
   }
 }
+/** Begrüßung vor dem Haus, nur beim allerersten Spielstart: sie hockt neben der Katze, streichelt, geht dann hinein */
+export class Welcome {
+  seat: Seat & { own: Own }; /** Sprechfeld noch offen */ talk = true; private t = 0; /** erst am Gehsteig entlang bis vor das Gartentor, dann gerade zur Tür */ private gate = false;
+  constructor(cat: Cat, private ground: (x: number, z: number) => number, private door: { x: number; z: number }) { const a = Math.atan2(door.x - cat.x, door.z - cat.z) + 0.25, x = cat.x + Math.sin(a) * NEAR, z = cat.z + Math.cos(a) * NEAR; this.seat = lady(27001, x, z, ground(x, z), a + Math.PI - 0.3); this.seat.own.low = 1; }
+  /** false = sie ist im Haus */
+  update(dt: number, cat: Cat): boolean {
+    const s = this.seat, o = s.own, d = hyp(cat.x - s.x, cat.z - s.z); if (this.talk) { o.hand = d < 1.1; if (d > 2.4) this.talk = false; return true; }
+    o.hand = false; o.low = 0; if ((this.t += dt) < 0.8) return true; const G = this.gate ? this.door : { x: this.door.x - 5.4, z: this.door.z }, dx = G.x - s.x, dz = G.z - s.z, r = hyp(dx, dz); if (this.t > 25 || (this.gate && r < 0.3)) return false; if (r < 0.25) { this.gate = true; return true; }
+    const w = wrapPi(Math.atan2(dx, dz) - s.yaw), v = Math.abs(w) > 0.6 ? 0 : Math.min(1.15 * dt, r); s.yaw = wrapPi(s.yaw + clamp(w, -1, 1) * Math.min(1, dt * 5)); s.x += (dx / r) * v; s.z += (dz / r) * v; o.go += v; const y = this.ground(s.x, s.z); s.y += (y - s.y) * Math.min(1, dt * 12); return true;
+  }
+}
