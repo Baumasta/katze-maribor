@@ -32,6 +32,7 @@ import { Story } from './game/story';
 import { COAT, COLLAR, cleanName, EYES, loadLook, saveLook } from './cat/look';
 import { Orbit } from './ui/orbit';
 import { initApp } from './ui/app';
+import { initBack } from './ui/back';
 import { Photo } from './ui/photo';
 import type { Shell } from './world/shell';
 import { GATES, HATCH, InnerId, peek } from './world/doors';
@@ -122,6 +123,7 @@ async function main() {
   const draw = () => { city.level = view.q; if (!indoor) { city.update(cat.x, cat.z, playing ? 3 : g.calm ? 20 : 8); city.grass.update(cat.x, cat.z); market.lite = !view.q; market.update(cat.x, cat.z); } rig.setShells([2, 5, 6, 9][view.q]); city.look(view.q, playing); view.render(city, cat.x, cat.z, cat.y, !!indoor); after?.(); };
   const shut = () => { photo.close(); weather.at(null); cat.actor.face = null; if (photo.pose) cat.actor.start(null); orbit.stop(); $('ui').hidden = false; if (cam.fp) rig.setFirstPerson(true); cam.reset(); playing = input.enabled = true; audio.level(false); };
   const photo = new Photo(view.r, draw, (f) => { orbit.zoom(f); }, shut, () => $('title').textContent!, { time: (h) => weather.at(h), now: () => weather.hour, inside: () => !!indoor, poses: () => (cat.mode === 'ground' && !cat.aloft && cat.swim < 0.2 && !cat.nest ? [...POSES] : []), pose: (k) => { cat.actor.start(k as ActName); }, look: (b) => { if (b && !cat.actor.k) { cat.actor.start('pStand'); photo.pose = 'pStand'; } if (!b) cat.actor.face = null; } });
+  initBack({ photo: () => { if (!photo.on) return false; $($('pView').hidden ? 'pClose' : 'pBack').click(); return true; }, menu: () => menu(true), busy: () => busy || moving });
   after = () => { if (photo.on) photo.lens.apply(view.r, view.scene, view.cam, focus, photo.fine); };
   /** Pose im Fotomodus: nur die Katze bewegt sich, bis sie die Haltung erreicht hat */
   const model = (dt: number) => { if (!photo.pose) return; if (photo.look) { const p = view.cam.position, e = rig.eye, dx = p.x - e.x, dz = p.z - e.z, a = wrapPi(Math.atan2(dx, dz) - cat.yaw); cat.actor.face = { y: clamp(a, -1.15, 1.15), p: clamp(Math.atan2(p.y - e.y, Math.hypot(dx, dz)) * 0.8, -0.5, 0.6) }; } cat.update(dt, { x: 0, y: 0, jump: false, sneak: false }, cat.yaw, { yaw: 0, pitch: 0 }, false); };
