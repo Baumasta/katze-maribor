@@ -134,6 +134,7 @@
 - Haar (`CLOTH` in `swarm.ts`): `fw` = Winkel je Bildpunkt, zu feine Strähnenlagen laufen in ihren Mittelwert aus (vorher Flimmern am Scheitel und Pony).
 - Türschwelle in `wallKit().wall` (`school.ts`) liegt 4 mm unter dem Boden (vorher weißer Flimmerstreifen am Übergang Flur – Stiegenhaus).
 - Haaransatz: `crown`/`edge` in `man.ts` = jede Haarspalte endet genau an `line` (keine Zacken); Lippenlinie mindestens einen Bildpunkt breit.
+- `under` in `people.ts` (Vertexshader): unter Jacke/Mantel rücken Pullover und Hose 2,5 cm nach innen, der Rock wird 30 % enger (sonst Flecken beim Hinknien).
 - Als App: `public/manifest.webmanifest`, `src/ui/app.ts` (nur auf der eigenen Seite aktiv, nie im Rahmen des privaten Links), `src/sw.js` (Dateiliste und Version setzt `vite.config.ts` beim Bau ein). `index.html` immer zuerst aus dem Netz, alles andere mit Prüfsumme; eine Fassung wird erst vollständig aktiv, die vorige bleibt für offene Seiten.
 - Katze: `corner`/`veer` drehen sie aus Innenecken, bewegliche Hindernisse sind kein Sprungziel. `main.ts` merkt den Standort (`katze.ort`, 24 h; im Debug nur mit `&ort`).
 
