@@ -203,7 +203,7 @@ uniform sampler2DArray uC; uniform sampler2DArray uNR; uniform vec4 uG[NL]; unif
       #endif
       if(uR[li].x>-5.) gWin=(gWin-uR[li].xy)/(uR[li].zw-uR[li].xy);
       #endif
-      vec2 GX = dFdx(vUvl.xy), GY = dFdy(vUvl.xy);
+      vec2 GX = dFdx(vUvl.xy), GY = dFdy(vUvl.xy); float gBl = li==GRASI ? 1.+9.*smoothstep(16.,60.,gD) : 1.; GX*=gBl; GY*=gBl; /* Wiese in der Ferne: Farbton statt Halme, sonst wiederholt sich das Bild als Karo */
       #if DETAIL == 0
       bool as = li==ASPH||li==REDA||li==KIES; if(gD<9.&&!rev){ float l=max(length(GX),length(GY))*(as?.6+uKo*9.*smoothstep(7.,2.,gD):.6); if(as||gD<4.){ GX=vec2(l,0.); GY=vec2(0.,l); } } // aus der Nähe nur den Farbton des gemalten Belags
       #endif
@@ -233,7 +233,7 @@ uniform sampler2DArray uC; uniform sampler2DArray uNR; uniform vec4 uG[NL]; unif
       float tint = smoothstep(.55,.95,tx.a); gGlow = step(50.,vUvl.z); gGlass = 1.-smoothstep(.05,.45,tx.a);
       #if DETAIL > 0
       if(G.w>-.5 && uPh>0.){ // Foto-Oberfläche in richtiger Größe
-        bool mesh = (kind&1)==1; vec2 p = mesh ? vUvl.xy*S.x : (flatG ? vec2(vWp.x,-vWp.z) : vec2(dot(vWp,gT),dot(vWp,gB)))*S.x; vec2 gx=dFdx(p), gy=dFdy(p);
+        bool mesh = (kind&1)==1; vec2 p = mesh ? vUvl.xy*S.x : (flatG ? vec2(vWp.x,-vWp.z) : vec2(dot(vWp,gT),dot(vWp,gB)))*S.x; vec2 gx=dFdx(p)*gBl, gy=dFdy(p)*gBl;
         #if DETAIL > 2
         if(!mesh && (kind&4)==0 && S.z>1.25 && gD<3.4){ // Steine mit echter Tiefe: Blickstrahl durch das Höhenbild
           float vn=max(.24,-dot(eye,N0)), dp=.030*S.x*smoothstep(3.4,2.,gD); vec2 dv=vec2(dot(eye,gT),dot(eye,gB))/vn*dp/4.; float cur=0., hb=0., la=0., lo=max(0.,.5*log2(min(dot(gx,gx),dot(gy,gy))*262144.)); for(int k=0;k<4;k++){ hb=1.-textureLod(uNR,vec3(p,G.w),lo).a; if(cur>=hb) break; la=hb-cur; p+=dv; cur+=.25; } p-=dv*clamp((cur-hb)/max(cur-hb+la,.001),0.,1.)*step(hb,cur); }
