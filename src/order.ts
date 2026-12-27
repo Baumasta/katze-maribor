@@ -17,3 +17,5 @@ export function nearFirst(p: any, q: any) {
   const a = p as Item, b = q as Item; if (a.groupOrder !== b.groupOrder) return a.groupOrder - b.groupOrder; if (a.renderOrder !== b.renderOrder) return a.renderOrder - b.renderOrder;
   if (a.n !== frame || a.o !== a.object) rate(a); if (b.n !== frame || b.o !== b.object) rate(b); return a.c - b.c || a.d - b.d || a.material.id - b.material.id || a.id - b.id;
 }
+/** three.js rechnet beim ersten Zeichnen jeder Katze und jedes Instanzfelds eine Hüllkugel über alle Punkte aus (bis 11 ms, Ruckler beim Auftauchen). Netze ohne Sichtprüfung brauchen sie nicht */
+for (const P of [THREE.SkinnedMesh.prototype, THREE.InstancedMesh.prototype] as { computeBoundingSphere(): void }[]) { const f = P.computeBoundingSphere; P.computeBoundingSphere = function (this: THREE.InstancedMesh) { if (this.frustumCulled) f.call(this); else this.boundingSphere = new THREE.Sphere(); }; }
