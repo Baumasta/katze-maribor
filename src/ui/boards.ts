@@ -2,12 +2,13 @@ import type { Cat } from '../cat/cat';
 import type { Progress } from '../game/progress';
 import { BOARDS } from '../world/landfine';
 import { Key, onLang, t } from '../i18n';
-import { load, save } from '../store';
+import { load, save, shared } from '../store';
 const $ = (id: string) => document.getElementById(id)!;
 /** Infotafeln bei den Wahrzeichen: lesen über die Kontexttaste, nachlesen im Sammelbuch. Gelesenes steht in katze.tafeln */
 export class Boards {
-  read: string[] = (() => { const v = load<unknown>('tafeln', []); return Array.isArray(v) ? BOARDS.map((b) => b.id).filter((i) => v.includes(i)) : []; })(); private open = ''; private shown = '';
-  constructor(private cat: Cat, private prog: Progress) { onLang(() => { this.draw(); if (this.open) this.text(this.open); }); }
+  private stored() { const v = load<unknown>('tafeln', []); return Array.isArray(v) ? BOARDS.map((b) => b.id).filter((i) => v.includes(i)) : []; }
+  read: string[] = this.stored(); private open = ''; private shown = '';
+  constructor(private cat: Cat, private prog: Progress) { shared('tafeln', () => { this.read = this.stored(); this.draw(); }); onLang(() => { this.draw(); if (this.open) this.text(this.open); }); }
   /** Tafel in Reichweite */ private at() { const c = this.cat; return BOARDS.find((b) => Math.hypot(b.x - c.x, b.z - c.z) < 1.7 && Math.abs(b.x - c.x) < 1.7); }
   context(): { t: Key; run: () => void } | null { const b = this.open ? undefined : this.at(); return b ? { t: 'aRead', run: () => this.show(b.id) } : null; }
   private text(id: string) { $('sWho').textContent = t(`v_${id}` as Key); $('sText').textContent = t(`x_${id}` as Key); }

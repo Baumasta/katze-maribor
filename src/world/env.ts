@@ -5,6 +5,8 @@ export const E = new Float32Array(60); E[12] = 0.0021; E[13] = 1;
 export const setE = (i: number, x: number, y: number, z: number, w: number) => { E[i * 4] = x; E[i * 4 + 1] = y; E[i * 4 + 2] = z; E[i * 4 + 3] = w; };
 export const uE = { value: E };
 export const NLAMP = 8, GLOW = 100; // Texturebene + GLOW = leuchtet bei Nacht
+/* three.js nimmt den ganzen Text von onBeforeCompile als Suchschlüssel (24.000 Zeichen, vielmals je Bild). Stattdessen eine kurze Nummer je verschiedenem Text, einmal ermittelt. */
+{ const byText = new Map<string, string>(), byFn = new WeakMap<object, string>(); THREE.Material.prototype.customProgramCacheKey = function () { const f = this.onBeforeCompile; let k = byFn.get(f); if (!k) { const s = f.toString(); k = byText.get(s); if (!k) byText.set(s, (k = 'k' + byText.size)); byFn.set(f, k); } return k; }; }
 const S = THREE.ShaderChunk as Record<string, string>, V = 'uniform vec4 uE[15];\n';
 /* Instanzen: das freie Feld instanceMatrix[0].w schiebt eine Figur um so viele Meter nach hinten, ohne ihre Lage am Bild zu ändern. So gehen Detailstufen ineinander über, ohne discard. Laub (KIND) rastert stattdessen selbst */
 S.project_vertex = S.project_vertex.replace(/mvPosition = instanceMatrix \* mvPosition;/, 'mvPosition = instanceMatrix * mvPosition; mvPosition.w = 1.0;').replace('gl_Position = ', `

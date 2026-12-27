@@ -3,7 +3,7 @@
  *  Ohne Browser prüfbar: scripts/pruef-automatik.mjs */
 export const SLOW = 1000 / 58, MAX = 3;
 export class Pace {
-  /** Auflösung im Verhältnis zum Höchstwert der Stufe */ k = 1; private ms: number[] = []; private sum = 0; private skip = 1; private slow = 0; private calm = 0; private since = 0; private wait = [0, 30, 30, 40].map((s) => s * 1000); private kwait = 8000; private kup = false; private rise = false; private last = 0; private dud = 0; private from = -1; private rest = 0; private first = 0; private pause = 120000;
+  /** Auflösung im Verhältnis zum Höchstwert der Stufe */ k = 1; private ms: number[] = []; private sum = 0; private skip = 1; private slow = 0; private calm = 0; private since = 0; private wait = [0, 30, 30, 40].map((s) => s * 1000); private kwait = 8000; private kup = false; private rise = false; private last = 0; private dud = 0; private from = -1; private rest = 0; private first = 0; private pause = 120000; /** überlange Bilder hintereinander und ihre Dauer: einzelne sind Störungen, vier am Stück ein zu schwaches Gerät */ private long = 0; private held = 0;
   /** eigene Grafikkarte: rascher wieder hinauf, Ladehänger am Anfang zählen nicht */ strong = false; private age = 0;
   /** Obergrenze nach Gerät (device.ts) */ max = MAX; q: number; auto: boolean; constructor(q = 2, auto = true) { this.q = q; this.auto = auto; }
   /** Stufe von außen gewählt oder gewechselt */
@@ -11,7 +11,8 @@ export class Pace {
   private clear() { this.ms.length = this.sum = 0; this.skip = 1; this.slow = this.calm = this.since = 0; this.kup = false; }
   /** Bildzeit melden; liefert true, wenn sich Stufe oder Auflösung geändert hat */
   add(dt: number): boolean {
-    if (dt > 250) { this.ms.length = this.sum = 0; return false; } this.ms.push(dt); this.sum += dt; const n = this.ms.length; if (n < 45 && (this.sum < 900 || n < 12)) return false;
+    if (dt > 250) { this.ms.length = this.sum = 0; if (dt > 5000) { this.long = this.held = 0; return false; } /* Handy war weg */ this.held += dt; if (++this.long < (this.strong ? 12 : 4) || this.held < 1100) return false;
+      this.long = -4; /* Umbau abwarten */ this.held = 0; if (this.auto && this.q > 0) { this.wait[this.q] = Math.max(this.wait[this.q], 300000); this.q = Math.max(0, this.q - 2); this.k = this.q ? 1 : 0.8; const k = this.k; this.clear(); this.k = k; return true; } if (this.k > 0.68) { this.k = 0.67; this.skip = 1; return true; } return false; } if (this.long > 0) this.long = this.held = 0; else if (this.long < 0) this.long++; this.ms.push(dt); this.sum += dt; const n = this.ms.length; if (n < 45 && (this.sum < 900 || n < 12)) return false;
     const len = this.sum, o = this.ms.sort((a, b) => a - b), c = Math.floor(n * 0.1), f = Math.max(o[n >> 1], o.slice(c, n - c).reduce((a, b) => a + b, 0) / (n - 2 * c)); /* Mittel ohne Ausreißer: der Schattenlauf macht jedes zweite Bild länger, der mittlere Wert allein sieht das nicht */ this.sum = 0; this.ms.length = 0; if (this.skip > 0) { this.skip--; return false; } this.since += len; this.age += len; if (this.rest > 0) { this.rest -= len; return false; }
     if (f > SLOW) { this.calm = 0; if (++this.slow < (this.strong && this.age < 15000 ? 5 : 2)) return false; this.slow = 0;
       // Anzeige gedeckelt (Stromsparen, 30-Hz-Betrieb)? Dann hilft weniger Arbeit nicht: zurück zur Ausgangsstufe und zwei Minuten Ruhe

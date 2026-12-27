@@ -16,6 +16,9 @@ run('wird warm', [6, 8, 12, 16], { heat: (t) => (t > 180000 ? 1.7 : 1), min: 15 
 run('kühlt wieder ab', [6, 8, 12, 15], { heat: (t) => (t > 60000 && t < 200000 ? 1.8 : 1), min: 20 }, (r) => r.q === 3);
 run('Stromsparen 30 fps', [6, 9, 13, 16], { cap: 33.4, start: 2 }, (r) => r.q === 2);
 run('schwaches Gerät', [30, 45, 60, 90], {}, (r) => r.q === 0);
+run('sehr langsam auf Hoch (300 ms)', [60, 140, 300, 420], {}, (r) => r.q === 0 && r.log[1][0] <= 3);
+run('überall über 250 ms', [300, 500, 800, 1200], { start: 3 }, (r) => r.q === 0 && r.log.at(-1)[0] < 20);
+run('drei lange Bilder alle 20 s', [6, 9, 13, 16], { start: 3, heat: (t) => (t % 20000 < 900 ? 24 : 1) }, (r) => r.q === 3 && r.sw === 0);
 run('Schatten in jedem zweiten Bild', [6, 9, 12, 16.4], { start: 3, auto: false, odd: 0.15 }, (r) => r.q === 3 && r.low < 12);
 run('Stufe fest, 57 fps bei 120 Hz', [6, 9, 13, 17.6], { hz: 120, start: 3, auto: false }, (r) => r.k > 0.85 && r.low < 8);
 run('Stufe fest gewählt', [6, 9, 13, 30], { start: 3, auto: false }, (r) => r.q === 3 && r.sw === 0);

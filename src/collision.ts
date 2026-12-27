@@ -1,3 +1,4 @@
+import { hyp } from './util';
 // Kollision: Räumliches Raster mit Polygonen (Gebäude), gedrehten Quadern (Autos, Mauern) und Zylindern (Bäume, Masten).
 import { bedAt, Pond } from './world/water';
 import { relief } from './world/relief';
@@ -46,6 +47,12 @@ export class Collision {
   ponds: Pond[] = [];
   /** Uferabstand im Teich, sonst -1 */
   shore(x: number, z: number) { for (const p of this.ponds) { const d = p.shore(x, z); if (d >= 0) return d; } return -1; }
+  /** Steht jemand in Höhe y auf der Platte einer Brücke? */
+  over(x: number, y: number, z: number) { const d = this.deck(x, z); return d !== null && y > d - 1; }
+  /** Uferabstand, wenn in Höhe y wirklich Wasser ist (auf Brücken nicht), sonst -1 */
+  wet(x: number, y: number, z: number) { const d = this.shore(x, z); return d >= 0 && this.over(x, y, z) ? -1 : d; }
+  /** Boden für jemanden in Höhe y: Brückenplatte oder Grund */
+  floor(x: number, y: number, z: number) { return this.over(x, y, z) ? this.support(x, z, y + 0.3) : this.ground(x, z); }
   /** Wasserspiegel-Grundhöhe des Gewässers an dieser Stelle */
   level(x: number, z: number) { for (const p of this.ponds) if (p.shore(x, z) >= 0) return p.y; return 0; }
   ground(x: number, z: number) { if (this.room && x > 2000) return this.room.floor(x, z); for (const p of this.ponds) { const d = p.shore(x, z); if (d >= 0) return bedAt(d, p.deep) + (this.flat ? 0 : p.y); } return (this.flat ? 0 : relief.h(x, z)) + (this.road.has(x, z) ? 0 : CURB); }
@@ -59,16 +66,16 @@ export class Collision {
   cyl(x: number, z: number, r: number, b: number, t: number, tree?: Trunk) { this.add({ k: 'cyl', tree, x, z, r, b, t, x0: x - r, x1: x + r, z0: z - r, z1: z + r }); }
   /** bewegliche Hindernisse (Fahrzeuge, Menschen), je Bild neu */
   dyn: Shape[] = [];
-  moving(x: number, z: number, hx: number, hz: number, a: number, b: number, t: number, f = 0) { const r = Math.hypot(hx, hz); this.dyn.push({ k: 'box', f, x, z, hx, hz, c: Math.cos(a), s: Math.sin(a), b, t, id: -1, x0: x - r, x1: x + r, z0: z - r, z1: z + r }); }
+  moving(x: number, z: number, hx: number, hz: number, a: number, b: number, t: number, f = 0) { const r = hyp(hx, hz); this.dyn.push({ k: 'box', f, x, z, hx, hz, c: Math.cos(a), s: Math.sin(a), b, t, id: -1, x0: x - r, x1: x + r, z0: z - r, z1: z + r }); }
   private each(x: number, z: number, r: number, f: (s: Shape) => void) {
     this.stamp++; const c = this.cell; for (let i = Math.floor((x - r) / c); i <= Math.floor((x + r) / c); i++) for (let j = Math.floor((z - r) / c); j <= Math.floor((z + r) / c); j++) { const a = this.grid.get(this.key(i, j)); if (a) for (const s of a) if (x + r >= s.x0 && x - r <= s.x1 && z + r >= s.z0 && z - r <= s.z1 && s.st !== this.stamp) { s.st = this.stamp; f(s); } }
     for (const s of this.dyn) if (x + r >= s.x0 && x - r <= s.x1 && z + r >= s.z0 && z - r <= s.z1) f(s);
   }
   private dist(s: Shape, x: number, z: number, out: [number, number]): number { // Abstand (negativ innen), out = Richtung nach außen
-    if (s.k === 'cyl') { const dx = x - s.x, dz = z - s.z, d = Math.hypot(dx, dz) || 1e-6; out[0] = dx / d; out[1] = dz / d; return d - s.r; }
+    if (s.k === 'cyl') { const dx = x - s.x, dz = z - s.z, d = hyp(dx, dz) || 1e-6; out[0] = dx / d; out[1] = dz / d; return d - s.r; }
     if (s.k === 'box') {
       const dx = x - s.x, dz = z - s.z, lx = dx * s.c - dz * s.s, lz = dx * s.s + dz * s.c, qx = Math.abs(lx) - s.hx, qz = Math.abs(lz) - s.hz; let nx = 0, nz = 0, d;
-      if (qx > 0 || qz > 0) { const ax = Math.max(qx, 0), az = Math.max(qz, 0); d = Math.hypot(ax, az); nx = (ax / d) * Math.sign(lx); nz = (az / d) * Math.sign(lz); } else if (qx > qz) { d = qx; nx = Math.sign(lx) || 1; } else { d = qz; nz = Math.sign(lz) || 1; }
+      if (qx > 0 || qz > 0) { const ax = Math.max(qx, 0), az = Math.max(qz, 0); d = hyp(ax, az); nx = (ax / d) * Math.sign(lx); nz = (az / d) * Math.sign(lz); } else if (qx > qz) { d = qx; nx = Math.sign(lx) || 1; } else { d = qz; nz = Math.sign(lz) || 1; }
       out[0] = nx * s.c + nz * s.s; out[1] = -nx * s.s + nz * s.c; return d;
     }
     let best = 1e9, bx = 0, bz = 0; for (const r of s.rings) for (let i = 0, n = r.length; i < n; i += 2) { const ax = r[i], az = r[i + 1], ex = r[(i + 2) % n] - ax, ez = r[(i + 3) % n] - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1))), dx = x - ax - t * ex, dz = z - az - t * ez, d = dx * dx + dz * dz; if (d < best) { best = d; bx = dx; bz = dz; } }
@@ -84,15 +91,15 @@ export class Collision {
     let hit = false; for (let it = 0; it < 3; it++) { let any = false; this.each(p.x, p.z, r, (s) => { if (s.t <= y + step || s.b >= y + height) return; const d = this.dist(s, p.x, p.z, this.o); if (d < r - 1e-4 && (s.k !== 'poly' || !s.roof || this.top(s, p.x, p.z) > y + step)) { p.x += this.o[0] * (r - d); p.z += this.o[1] * (r - d); any = hit = true; } }); if (!any) break; } return hit;
   }
   /** nächster kletterbarer Stamm, dessen Rinde höchstens m entfernt ist */
-  trunk(x: number, z: number, m: number): Trunk | null { let b = m, r: Trunk | null = null; this.each(x, z, m, (s) => { if (s.tree && s.tree.r0 > 0.22 && s.k === 'cyl') { const d = Math.hypot(x - s.x, z - s.z) - s.r; if (d < b) { b = d; r = s.tree; } } }); return r; }
+  trunk(x: number, z: number, m: number): Trunk | null { let b = m, r: Trunk | null = null; this.each(x, z, m, (s) => { if (s.tree && s.tree.r0 > 0.22 && s.k === 'cyl') { const d = hyp(x - s.x, z - s.z) - s.r; if (d < b) { b = d; r = s.tree; } } }); return r; }
   /** große Bäume mit begehbaren Ästen im Umkreis */
-  trees(x: number, z: number, m: number): Trunk[] { const o: Trunk[] = []; this.each(x, z, m, (s) => { if (s.tree?.big && Math.hypot(x - s.tree.x, z - s.tree.z) < m) o.push(s.tree); }); return o; }
+  trees(x: number, z: number, m: number): Trunk[] { const o: Trunk[] = []; this.each(x, z, m, (s) => { if (s.tree?.big && hyp(x - s.tree.x, z - s.tree.z) < m) o.push(s.tree); }); return o; }
   /** Ist eine Kugel in einem Hindernis? (Kamera) */
   solid(x: number, y: number, z: number, r: number) { if (y - r < this.ground(x, z)) return true; let h = false; this.each(x, z, r, (s) => { if (!h && !s.f && y + r > s.b && y - r < s.t && this.dist(s, x, z, this.o) < r && y - r < this.top(s, x, z)) h = true; }); return h; }
   /** Liegt die Kante h an dieser Stelle auf einem dünnen Zaun? */
   thin(x: number, z: number, h: number) { let q = false; this.each(x, z, 0.03, (s) => { if (s.f === 1 && Math.abs(s.t - h) < 0.01 && this.dist(s, x, z, this.o) < 0.03) q = true; }); return q; }
   /** Oberkante eines Zauns oder Geländers an dieser Stelle zwischen lo und hi, sonst null */
   rail(x: number, z: number, lo: number, hi: number) { let h: number | null = null; this.each(x, z, 0.03, (s) => { if (s.f === 1 && s.t >= lo && s.t <= hi && (h === null || s.t > h) && this.dist(s, x, z, this.o) < 0.03) h = s.t; }); return h as number | null; }
-  /** Oberste Kante vor der Katze zwischen lo und hi (für Sprungziele) */
-  ledge(x: number, z: number, lo: number, hi: number) { let h = -1; this.each(x, z, 0.03, (s) => { const t = this.top(s, x, z); if (t > lo && t <= hi && t > h && this.dist(s, x, z, this.o) < 0.0) h = t; }); if (h > 0) this.each(x, z, 0.03, (s) => { if (this.top(s, x, z) > h + 0.05 && s.b < h + 0.3 && this.dist(s, x, z, this.o) < 0.03) h = -1; }); return h; }
+  /** Oberste Kante vor der Katze zwischen lo und hi (für Sprungziele), sonst null (Höhen unter der Prešernova sind negativ!) */
+  ledge(x: number, z: number, lo: number, hi: number) { const NO = -Infinity; let h = NO; this.each(x, z, 0.03, (s) => { const t = this.top(s, x, z); if (t > lo && t <= hi && t > h && this.dist(s, x, z, this.o) < 0.0) h = t; }); if (h > NO) this.each(x, z, 0.03, (s) => { if (this.top(s, x, z) > h + 0.05 && s.b < h + 0.3 && this.dist(s, x, z, this.o) < 0.03) h = NO; }); return h > NO ? h : null; }
 }
