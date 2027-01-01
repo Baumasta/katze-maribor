@@ -146,6 +146,7 @@
 - Ferne Häuser (`far.ts`): Scheiben `wi` auch bei Tag dunkel, laufen in der Ferne aus (`wf`); Pfützen: Hauskanten (`ak`) im Regen weich.
 - Nachtfarbe des Wassers gilt auch für Teiche; Pfützenspiegel setzt erst ab `gPud` .2 ein (Rasen hat höchstens .25).
 - Katze am Boden: `src/cat/foot.ts` = weicher Kontaktschatten (vier Pfoten, Rumpf; ein Netz je Katze, ohne Tiefenversatz, sonst scheint er durch liegende Katzen). Im Stand trägt `on` in `rig.ts` den Rumpf nach den Pfoten (Blick voraus nur im Laufen), Brust im Sitzen 0,149 m: höher reichen die Vorderbeine nicht bis zum Boden; `hs` = Hinterpfoten treten auch in Posen zum Sitzen vor.
+- Haltungen: `flat` in `acts.ts` = Rückenlage liegt auf, Kopf über dem Boden; Foto-Pose Laib mit stehenden Pfoten (sonst ragen die Knie über den Rücken); beim Männchen treten die Hinterpfoten unter den Körper (`hs`).
 - Als App: `public/manifest.webmanifest`, `src/ui/app.ts` (nur auf der eigenen Seite aktiv, nie im Rahmen des privaten Links), `src/sw.js` (Dateiliste und Version setzt `vite.config.ts` beim Bau ein). `index.html` immer zuerst aus dem Netz, alles andere mit Prüfsumme; eine Fassung wird erst vollständig aktiv, die vorige bleibt für offene Seiten.
 - Katze: `corner`/`veer` drehen sie aus Innenecken, bewegliche Hindernisse sind kein Sprungziel. `main.ts` merkt den Standort (`katze.ort`, 24 h; im Debug nur mit `&ort`).
 

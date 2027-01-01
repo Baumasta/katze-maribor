@@ -7,6 +7,8 @@ const SOFT = ['wig', 'lowF', 'lowH', 'arch', 'sit', 'rear', 'tail', 'hP', 'hY', 
 export interface Act { /** Dauer in s, 0 = bis zum Abbruch */ T: number; /** Bewegung bricht nicht ab */ lock?: boolean; /** Bewegung läuft daneben weiter */ free?: boolean; f: (t: number, P: Pose, /** Zeit seit Beginn, läuft auch beim Verweilen weiter */ c: number) => void }
 const S = Math.sin, tuck = (P: Pose, w: number) => { P.loose.fill(w); P.paw[0] = [0.05, 0.085, -0.13]; P.paw[2] = [-0.05, 0.085, -0.13]; P.paw[1] = [0.035, 0.1, 0.13]; P.paw[3] = [-0.035, 0.1, 0.13]; };
 /** Liegen auf der Seite bzw. dem Rücken: Drehung r, dabei senkt sich die Körpermitte */
+/** auf dem Rücken: Schultern und Becken liegen auf, der Kopf bleibt über dem Boden */
+const flat = (P: Pose, k: number) => { P.up -= 0.03 * k; P.lowF += 0.009 * k; P.hP = -0.62 * k; };
 export const lie = (P: Pose, r: number) => { P.roll = r; P.up = -0.052 * (1 - Math.cos(r)) * 0.5 - 0.045 * Math.abs(S(r)); };
 const TAU = Math.PI * 2, ease = (a: number, b: number, t: number) => { const u = clamp((t - a) / (b - a)); return u * u * (3 - 2 * u); };
 export const ACTS = {
@@ -27,7 +29,7 @@ export const ACTS = {
   /** Krallen am Stamm wetzen */
   scratch: { T: 3.4, f: (t, P) => { const k = smooth(0, 0.35, t) * smooth(3.4, 3.05, t), a = t * 8.5; P.rear = 0.9 * k; P.hP = 0.35 * k; P.tail = 0.55 * k; P.loose[1] = P.loose[3] = k; P.paw[1] = [0.045, 0.36 + 0.05 * S(a), 0.115 + 0.012 * Math.cos(a)]; P.paw[3] = [-0.045, 0.36 - 0.05 * S(a), 0.115 - 0.012 * Math.cos(a)]; } },
   /** auf den Rücken rollen und sich wälzen */
-  wallow: { T: 5, f: (t, P) => { const k = smooth(0, 0.7, t) * smooth(5, 4.35, t), w = S(t * 4.2) * smooth(0.9, 1.3, t) * smooth(4.3, 3.9, t); tuck(P, smooth(0.05, 0.4, t) * smooth(5, 4.6, t)); P.lowF = P.lowH = 0.05 * smooth(0, 0.25, t) * smooth(5, 4.75, t); lie(P, 2.75 * k + w * 0.55); P.wig = w * 0.9; P.hY = -w * 0.5; P.hP = 0.3 * k; P.tail = 0.2; const u = S(t * 5.1) * 0.03; P.paw[1][1] += u; P.paw[3][1] -= u; P.paw[0][2] -= u; P.paw[2][2] += u; } },
+  wallow: { T: 5, f: (t, P) => { const k = smooth(0, 0.7, t) * smooth(5, 4.35, t), w = S(t * 4.2) * smooth(0.9, 1.3, t) * smooth(4.3, 3.9, t); tuck(P, smooth(0.05, 0.4, t) * smooth(5, 4.6, t)); P.lowF = P.lowH = 0.05 * smooth(0, 0.25, t) * smooth(5, 4.75, t); lie(P, 2.75 * k + w * 0.55); flat(P, k); P.wig = w * 0.9; P.hY = -w * 0.5; P.tail = 0.2; const u = S(t * 5.1) * 0.03; P.paw[1][1] += u; P.paw[3][1] -= u; P.paw[0][2] -= u; P.paw[2][2] += u; } },
   /** sitzend die Pfote lecken und übers Gesicht wischen */
   groom: { T: 6.5, f: (t, P) => { const k = smooth(0, 0.8, t) * smooth(6.5, 5.9, t), wipe = smooth(2.6, 3.0, t % 3.4) * smooth(3.4, 3.1, t % 3.4), l = S(t * 11); P.sit = smooth(0, 0.6, t); P.loose[1] = k; P.paw[1] = [lerp(0.02, 0.05, wipe), lerp(0.2, 0.285, wipe) + l * 0.004, lerp(0.125, 0.1, wipe)]; P.hP = k * (lerp(-0.62, -0.35, wipe) + l * 0.07 * (1 - wipe)); P.hR = k * lerp(-0.18, 0.35, wipe); P.hY = 0.12 * k; P.shut = k * 0.8; } },
   /** gestreichelt werden: Schwanz hoch, Kopf in die Hand drücken */
@@ -69,8 +71,8 @@ export const ACTS = {
   pPaw: { T: 0, f: (t, P) => { const k = smooth(0.2, 0.8, t); P.sit = smooth(0, 0.5, t); P.loose[1] = k; P.paw[1] = [0.03, 0.21, 0.19]; P.hR = 0.14 * k; } },
   pBeg: { T: 0, f: (t, P) => { const k = smooth(0, 0.5, t); P.rear = k; P.hP = 0.12 * k; P.tail = -0.1 * k; P.loose[1] = P.loose[3] = k; P.paw[1] = [0.03, 0.262, 0.112]; P.paw[3] = [-0.03, 0.262, 0.112]; } },
   pStretch: { T: 0, f: (t, P) => { const k = smooth(0.1, 0.8, t); P.lowF = 0.058 * k; P.lowH = -0.012 * k; P.hP = 0.3 * k; P.tail = 0.6 * k; P.loose[1] = P.loose[3] = k; P.paw[1] = [0.042, 0.008, 0.128 + 0.075 * k]; P.paw[3] = [-0.042, 0.008, 0.128 + 0.075 * k]; } },
-  pLoaf: { T: 0, f: (t, P) => { const k = smooth(0, 0.6, t); P.lowF = 0.082 * k; P.lowH = 0.088 * k; P.tail = -0.35 * k; P.hP = 0.1 * k; P.shut = 0.3 * k; P.loose.fill(k); P.paw[0] = [0.046, 0.014, -0.06]; P.paw[2] = [-0.046, 0.014, -0.06]; P.paw[1] = [0.03, 0.02, 0.1]; P.paw[3] = [-0.03, 0.02, 0.1]; } },
-  pBack: { T: 0, f: (t, P) => { const k = smooth(0, 0.7, t); tuck(P, smooth(0.05, 0.4, t)); P.lowF = P.lowH = 0.05 * smooth(0, 0.25, t); lie(P, 2.75 * k); P.hP = 0.3 * k; P.hY = -0.25 * k; P.tail = 0.2; } },
+  pLoaf: { T: 0, f: (t, P) => { const k = smooth(0, 0.6, t); P.lowF = 0.076 * k; P.lowH = 0.084 * k; P.tail = -0.35 * k; P.hP = 0.1 * k; P.shut = 0.3 * k; } },
+  pBack: { T: 0, f: (t, P) => { const k = smooth(0, 0.7, t); tuck(P, smooth(0.05, 0.4, t)); P.lowF = P.lowH = 0.05 * smooth(0, 0.25, t); lie(P, 2.75 * k); flat(P, k); P.hY = -0.25 * k; P.tail = 0.2; } },
   pHunch: { T: 0, f: (t, P) => { const k = smooth(0, 0.35, t); P.arch = 0.062 * k; P.lowF = P.lowH = -0.018 * k; P.tail = 1.35 * k; P.puff = k; P.hP = -0.3 * k; P.loose.fill(k); for (let i = 0; i < 4; i++) { const f = i % 2; P.paw[i] = [(i < 2 ? 1 : -1) * (f ? 0.032 : 0.036), 0.004, f ? 0.095 : -0.1]; } } },
 } satisfies Record<string, Act>;
 export type ActName = keyof typeof ACTS;
