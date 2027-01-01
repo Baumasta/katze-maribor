@@ -24,7 +24,8 @@ S.lights_lambert_pars_fragment += `
 vec3 eP(){ return cameraPosition - vViewPosition*mat3(viewMatrix); }
 float eN(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1.,0.),vec2(127.1,311.7)),dot(i+vec2(0.,1.),vec2(127.1,311.7)),dot(i+1.,vec2(127.1,311.7))))*43758.5453); return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y); }`;
 S.lights_lambert_fragment = `
- { float rx=diffuseColor.r-max(diffuseColor.g,diffuseColor.b); if(uE[0].x>.01&&rx>.04){ /* nachts verliert Rot seine Kraft: Dächer und Radwege sonst knallrot */ float l=dot(diffuseColor.rgb,vec3(.45,.4,.15)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l*1.25,l*.92,l*.82),.62*uE[0].x*smoothstep(.04,.2,rx)*smoothstep(.55,.32,diffuseColor.g/diffuseColor.r)); } }
+ { float rx=diffuseColor.r-max(diffuseColor.g,diffuseColor.b); if(uE[0].x>.01&&rx>.012){ /* nachts verliert Rot seine Kraft: Dächer und Radwege sonst knallrot */ float l=dot(diffuseColor.rgb,vec3(.45,.4,.15)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l*1.25,l*.92,l*.82),.62*uE[0].x*max(smoothstep(.04,.2,rx),smoothstep(.35,.7,rx/(diffuseColor.r+.01)))*smoothstep(.55,.32,diffuseColor.g/diffuseColor.r)); }
+  float gx=diffuseColor.g-max(diffuseColor.r,diffuseColor.b); if(uE[0].x>.01&&gx>0.){ /* ebenso Grün: Rasen und Laub im Dunkeln matt statt giftig */ float l=dot(diffuseColor.rgb,vec3(.3,.55,.15)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l*.92,l*1.06,l*.9),.5*uE[0].x*smoothstep(.1,.5,gx/(diffuseColor.g+.01))); } }
 #ifndef NOSNOW
  if(uE[0].z>.005){ vec3 sp=eP(); float up=dot(normal,viewMatrix[1].xyz), n=eN(sp.xz*1.3)*.6+eN(sp.xz*5.1)*.4, k=smoothstep(.1,.75,up)*smoothstep(1.-uE[0].z*1.45,1.25-uE[0].z*1.05,n+.08), sd=length(vViewPosition);
   float su=0.;
