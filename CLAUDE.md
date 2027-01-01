@@ -154,6 +154,7 @@
 - Gehstock (`j2.w` = 4): dreht sich im Gelenkshader gegen den Arm; einfache Autos haben Räder mit Innenseite.
 - Einfache Figur (`manGeo`): Arm setzt mit zwei Ringen rund am Rumpf an.
 - Springbrunnen, die in der Karte nur ein Punkt sind (`jets`), bekommen an Land ein kleines Becken (`dry` in `park.ts`); loses Blatt in `grass.ts` flacher gewölbt.
+- Gemalte Dachziegel (`L.tiles`, `tiles2`): Reihen von unten nach oben zeichnen, sonst verdeckt jede Reihe Rundung und Schattenfuge der vorigen (Niedrig und die ersten Sekunden überall).
 - Als App: `public/manifest.webmanifest`, `src/ui/app.ts` (nur auf der eigenen Seite aktiv, nie im Rahmen des privaten Links), `src/sw.js` (Dateiliste und Version setzt `vite.config.ts` beim Bau ein). `index.html` immer zuerst aus dem Netz, alles andere mit Prüfsumme; eine Fassung wird erst vollständig aktiv, die vorige bleibt für offene Seiten.
 - Katze: `corner`/`veer` drehen sie aus Innenecken, bewegliche Hindernisse sind kein Sprungziel. `main.ts` merkt den Standort (`katze.ort`, 24 h; im Debug nur mit `&ort`).
 
