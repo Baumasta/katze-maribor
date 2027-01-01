@@ -36,7 +36,7 @@ S.lights_fragment_end += `
 #ifdef LAMBERT
  { // Himmelslicht mit Richtung: Sonnenseite warm, Gegenseite kühl, in der Dämmerung kräftiger
   vec3 wn=normalize(normal)*mat3(viewMatrix); float sd=.5+.5*dot(wn.xz,normalize(uE[13].xz+1e-4)), g=uE[13].w; reflectedLight.indirectDiffuse*=mix(mix(vec3(.92,.97,1.07),vec3(.84,.92,1.20),g),mix(vec3(1.06,1.01,.94),vec3(1.46,1.10,.78),g),mix(sd,.5,abs(wn.y)*.7)); }
- if(uE[0].x>.01){ vec3 lp=eP(), ln=normalize(normal)*mat3(viewMatrix), sum=vec3(0.); for(int i=0;i<int(uE[3].w);i++){ vec3 d=uE[4+i].xyz-lp; float q=dot(d,d); if(q>300.) continue; float l=sqrt(q), f=1.-q/300.; sum+=max(dot(ln,d/l),0.)*.85*uE[4+i].w*f*f/(1.+q*.055)+.05*f*uE[4+i].w; } reflectedLight.directDiffuse+=sum*vec3(5.4,3.5,1.7)*uE[0].x*material.diffuseColor; }
+ if(uE[0].x>.01){ vec3 lp=eP(), ln=normalize(normal)*mat3(viewMatrix), sum=vec3(0.); for(int i=0;i<int(uE[3].w);i++){ vec3 d=uE[4+i].xyz-lp; float q=dot(d,d); if(q>300.) continue; float l=sqrt(q), f=1.-q/300.; sum+=max(dot(ln,d/l),0.)*.85*uE[4+i].w*f*f/(1.+q*.055)+.05*f*uE[4+i].w; } sum*=vec3(5.4,3.5,1.7)*uE[0].x; /* helle Flächen (Schnee) nicht überstrahlen */ float sb=dot(material.diffuseColor,vec3(.33)), sl=dot(sum,vec3(.33))*sb; reflectedLight.directDiffuse+=sum*material.diffuseColor*mix(1.,.42/(1.+.35*sl),smoothstep(.35,.75,sb)); }
 #endif`;
 S.emissivemap_fragment += '\n#ifndef GLOWS\n totalEmissiveRadiance*=uE[3].y;\n#endif\n';
 S.lights_lambert_pars_fragment = '#define LAMBERT\n' + S.lights_lambert_pars_fragment;
@@ -47,7 +47,7 @@ S.fog_vertex = S.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = 
 S.fog_pars_fragment = S.fog_pars_fragment.replace('varying float vFogDepth;', 'varying float vFogDepth; varying vec3 vFd;');
 S.fog_fragment = `
 #ifdef USE_FOG
- { float fd=length(vFd), fq=fogDensity*fd*(1.+.35*exp(-max(cameraPosition.y+vFd.y+26.,0.)*.03)), ff; if(uE[2].w>.01) fq+=uE[2].w*.021*min(fd,130.)*exp(-max(cameraPosition.y+vFd.y+26.,0.)*.17); ff=1.-exp(-fq*fq); if(ff>.003){ vec3 fv=vFd/fd; float fs=max(dot(fv,uE[13].xyz),0.); vec3 fc=mix(uE[2].rgb,fogColor,uE[0].x)*(1.-.10*fs)*(1.-.62*uE[0].x)+vec3(.030,.018,.010)*uE[0].x+vec3(1.,.70,.36)*uE[13].w*fs*fs*fs*.42*(1.-uE[0].x);
+ { float fd=length(vFd), fq=fogDensity*fd*(1.+.35*exp(-max(cameraPosition.y+vFd.y+26.,0.)*.03)), ff; if(uE[2].w>.01) fq+=uE[2].w*.021*min(fd,130.)*exp(-max(cameraPosition.y+vFd.y+26.,0.)*.17); ff=1.-exp(-fq*fq); if(ff>.003){ vec3 fv=vFd/fd; float fs=max(dot(fv,uE[13].xyz),0.); vec3 fc=mix(uE[2].rgb,fogColor,uE[0].x)*(1.-.10*fs)*(1.-.62*uE[0].x)+vec3(.030,.018,.010)*uE[0].x+vec3(1.,.70,.36)*uE[13].w*fs*fs*fs*.42*(1.-uE[0].x); /* nachts liegt die Ferne vor dunklen Hügeln, nicht vor dem hellen Himmelsrand */ fc*=1.-.62*uE[0].x*smoothstep(.016,.006,fogDensity);
  #ifdef TONE_MAPPING
   fc=toneMapping(fc);
  #endif
