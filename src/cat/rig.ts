@@ -1,3 +1,4 @@
+import { FootShade } from './foot';
 import { boned } from '../world/textures';
 import * as THREE from 'three';
 import { boneIndex as B, BONES, buildCatGeometry, EYE, catMaterial, catUniforms, newUniforms, REST, restSegments, TAIL_N, TAIL_L } from './model';
@@ -51,7 +52,7 @@ export class CatRig {
     this.group.add(this.mesh); this.group.updateMatrixWorld(true); this.mesh.bind(new THREE.Skeleton(this.bones)); this.bones[B.hed].scale.setScalar(1.13);
     // eigener, einfacher Schattenwerfer ohne Fellschalen
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(co.pos, 3)); sg.setAttribute('skinIndex', new THREE.BufferAttribute(co.si, 4)); sg.setAttribute('skinWeight', new THREE.BufferAttribute(co.sw, 4)); sg.setIndex(new THREE.BufferAttribute(co.tri, 1));
-    const sm = this.caster = new THREE.SkinnedMesh(sg, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); boned(sm); sm.castShadow = true; sm.frustumCulled = false; this.group.add(sm); sm.bind(this.mesh.skeleton, this.mesh.bindMatrix); this.buildFace(g.dist); this.buildCollar(); this.setLook({ name: '', coat: 'tabby', eyes: 'green', collar: 'none' });
+    const sm = this.caster = new THREE.SkinnedMesh(sg, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); boned(sm); sm.castShadow = true; sm.frustumCulled = false; this.group.add(sm); sm.bind(this.mesh.skeleton, this.mesh.bindMatrix); this.group.add(this.foot.mesh); this.buildFace(g.dist); this.buildCollar(); this.setLook({ name: '', coat: 'tabby', eyes: 'green', collar: 'none' });
     const L = (front: boolean, s: number, off: number, name: string): Leg => ({ front, s, off, pos: new V(), from: new V(), swing: false, t: 0, name, lift: 0, sl: 0, t0: 0, free: false, el: new V(), ev: new V(), soft: 0, pole: new V() });
     this.legs = [L(false, 1, 0, 'L'), L(true, 1, 0.25, 'L'), L(false, -1, 0.5, 'R'), L(true, -1, 0.75, 'R')];
   }
@@ -136,7 +137,7 @@ export class CatRig {
   reset(i: RigIn) { this.ez.t = 0; this.first = true; this.update(i, 0.016); }
 
   update(i: RigIn, dt: number) {
-    const S = this.S, C = this.col, cl = i.climb, O = i.pose ?? FLAT; S.clm = damp(S.clm, cl ? 1 : 0, 12, dt); if (cl && !this.claws.length) { const g = this.claw(), m = new THREE.MeshLambertMaterial({ color: '#efe4d2', side: THREE.DoubleSide }); for (const n of ['ftoL', 'ftoR', 'htoL', 'htoR']) { const c = new THREE.Mesh(g, m); this.bones[B[n]].add(c); this.claws.push(c); } } for (const c of this.claws) c.visible = S.clm > 0.3; this.time += dt; const T = this.time, air = i.mode === 'air' ? 1 : 0; dt = Math.min(dt, 0.05);
+    const S = this.S, C = this.col, cl = i.climb, O = i.pose ?? FLAT; const hs = Math.max(i.sit, O.sit); /* auch in Posen (Putzen, Winken) treten die Hinterpfoten zum Sitzen nach vorne */ S.clm = damp(S.clm, cl ? 1 : 0, 12, dt); if (cl && !this.claws.length) { const g = this.claw(), m = new THREE.MeshLambertMaterial({ color: '#efe4d2', side: THREE.DoubleSide }); for (const n of ['ftoL', 'ftoR', 'htoL', 'htoR']) { const c = new THREE.Mesh(g, m); this.bones[B[n]].add(c); this.claws.push(c); } } for (const c of this.claws) c.visible = S.clm > 0.3; this.time += dt; const T = this.time, air = i.mode === 'air' ? 1 : 0; dt = Math.min(dt, 0.05);
     const v = Math.abs(i.v); S.wt = damp(S.wt, smooth(1.0, 1.6, v), 6.5, dt); S.wg = damp(S.wg, smooth(2.8, 3.8, v), 5.5, dt); S.crouch = damp(S.crouch, i.mode === 'crouch' ? 1 : i.mode === 'land' ? (0.5 + 0.75 * (i.hard ?? 0)) * (1 - i.modeT) : 0, i.mode === 'crouch' ? 26 : 16, dt); { const w = i.sit ? 4.8 : 7.5; S.sitV += ((i.sit - S.sit) * w * w - 2 * w * S.sitV) * dt; S.sit = clamp(S.sit + S.sitV * dt); } /* sanft an- und auslaufend hinsetzen */ S.swim = i.swim; const wet = S.swim > 0.5; S.air = damp(S.air, air, air ? 16 : 13, dt);
     // Gewicht: Kurvenlage und Beschleunigung schieben den Rumpf über den Pfoten, nach dem Sprung federn erst die Vorder-, dann die Hinterbeine ein
     { const free = !air && !wet && !cl, ac = this.first || !free ? 0 : clamp((v - S.lv) / Math.max(dt, 0.004), -14, 14); S.lv = v; S.acc = damp(S.acc, ac, 7, dt); S.leanV += ((free ? clamp(i.yawRate * v * 0.05, -0.32, 0.32) : 0) - S.lean) * 95 * dt; S.leanV *= Math.exp(-17 * dt); S.lean += S.leanV * dt;
@@ -145,14 +146,14 @@ export class CatRig {
     if (this.first || air || wet || cl) { this.gv = v; this.gy = i.yawRate; } else { this.gv += clamp(v - this.gv, -14 * dt, 14 * dt); this.gy += clamp(i.yawRate - this.gy, -45 * dt, 45 * dt); } /* Schrittfolge folgt plötzlichem Bremsen und Drehen über einige Bilder, sonst springt die schwingende Pfote */
     const gv = this.gv, gy0 = this.gy, stride = 0.27 + 0.25 * gv, duty = clamp(lerp(0.265, 0.262, S.wg) / stride, 0.12, 0.66); S.stride = stride; S.duty = duty; const Tc = gv > 0.02 ? stride / gv : 0.9;
     const offs = [0, lerp(lerp(0.25, 0.5, S.wt), 0.47, S.wg), lerp(0.5, 0.1, S.wg), lerp(lerp(0.75, 1, S.wt), 0.59, S.wg)];
-    const h = new V(), me = { x: i.x, z: i.z, yaw: i.yaw }; let far = 0; for (const l of this.legs) { this.home(l, i.sit, h, me); far = Math.max(far, hyp(h.x - l.pos.x, h.z - l.pos.z)); }
+    const h = new V(), me = { x: i.x, z: i.z, yaw: i.yaw }; let far = 0; for (const l of this.legs) { this.home(l, hs, h, me); far = Math.max(far, hyp(h.x - l.pos.x, h.z - l.pos.z)); }
     this.bar = cl || i.limb || air || wet ? null : i.y; if (far > 0.045) this.stepNeed = true; else if (far < 0.012) this.stepNeed = false;
     const moving = gv > 0.06; if (!air) this.phase = fract(this.phase + (wet ? dt * (1.15 + v * 0.75) : moving ? dt / Tc : this.stepNeed || this.legs.some((l) => l.swing) ? dt * 1.5 : 0));
     const fx = Math.sin(i.yaw), fz = Math.cos(i.yaw), toW = (x: number, y: number, z: number, o: THREE.Vector3) => o.set(i.x + fx * z + fz * x, i.y + y, i.z + fz * z - fx * x), sup = cl ? (x: number, z: number) => { const d = x - i.x, R = trunkR(cl.t, i.z); return trunkR(cl.t, z) - R - Math.min(0.09, (d * d) / (2 * R)); } : i.limb ? (x: number, z: number) => { const [u, d] = limbNear(i.limb!, x, z), q = limbAt(i.limb!, u, this.lq), e = Math.min(d, q.r * 0.85); return q.y - (q.r - Math.sqrt(q.r * q.r - e * e)); } : (x: number, z: number) => C.support(x, z, i.y + 0.26, 0.03);
     this.slim = damp(this.slim, i.limb ? 1 : 0, 10, dt);
     this.legs.forEach((l, k) => {
       l.off = offs[k]; const p = fract(this.phase - l.off + 1);
-      if (this.first) { this.home(l, i.sit, l.pos, me); l.pos.y = sup(l.pos.x, l.pos.z); l.from.copy(l.pos); l.swing = false; }
+      if (this.first) { this.home(l, hs, l.pos, me); l.pos.y = sup(l.pos.x, l.pos.z); l.from.copy(l.pos); l.swing = false; }
       if (air) { // in der Luft: Beine relativ zum Körper
         const up = i.vy > 0 ? 1 : 0, r = smooth(2.2, -2.2, i.vy); let y: number, z: number; if (l.front) { y = lerp(0.105, 0.03, r); z = lerp(0.2, 0.225, r); } else { y = lerp(-0.06, 0.075, smooth(1.8, -0.4, i.vy)); z = lerp(-0.285, -0.12, smooth(1.8, -0.4, i.vy)); } void up; toW(l.s * 0.036, y, z, h); l.pos.lerp(h, i.modeT < 0.02 ? 0.25 : 1 - Math.exp(-dt * 24)); const g = sup(l.pos.x, l.pos.z); if (l.pos.y < g) l.pos.y = g; l.swing = true; l.t = 0.5; l.from.copy(l.pos); l.lift = damp(l.lift, 0.6, 12, dt); l.free = true; return;
       }
@@ -160,27 +161,27 @@ export class CatRig {
         const a = fract(this.phase + (l.front ? 0 : 0.27) + (l.s > 0 ? 0 : 0.5)) * 6.283, c = Math.cos(a), s = Math.sin(a), k = 0.65 + 0.35 * smooth(0, 0.6, v); if (l.front) toW(l.s * 0.036, 0.062 - s * 0.05 * k, 0.165 + c * 0.062 * k, h); else toW(l.s * 0.04, 0.05 - s * 0.042 * k, -0.165 + c * 0.07 * k, h);
         l.pos.lerp(h, 1 - Math.exp(-dt * 22)); l.swing = true; l.t = 0.5; l.from.copy(l.pos); l.lift = damp(l.lift, s < 0 ? 0.75 : 0.15, 12, dt); l.free = true; return;
       }
-      if (O.loose[k] > 0.02) { const q = O.paw[k]; toW(q[0], q[1], q[2], h); if (!l.swing) l.from.copy(l.pos); l.pos.lerpVectors(l.from, h, smooth(0, 0.9, O.loose[k])); l.swing = true; l.t = 0.98; l.lift = damp(l.lift, 0.5 * O.loose[k], 12, dt); l.free = true; return; }
+      if (O.loose[k] > 0.02) { const q = O.paw[k]; toW(q[0], q[1] - (l.front ? 0.036 * Math.max(S.sit, O.sit) * (1 - O.rear) * smooth(0.06, 0.15, q[1]) : 0), q[2], h); if (!l.swing) l.from.copy(l.pos); l.pos.lerpVectors(l.from, h, smooth(0, 0.9, O.loose[k])); l.swing = true; l.t = 0.98; l.lift = damp(l.lift, 0.5 * O.loose[k], 12, dt); l.free = true; return; }
       const stance = p < duty || (!moving && !this.stepNeed && !l.swing);
       if (stance) { l.free = false; if (l.swing) { l.swing = false; l.pos.y = sup(l.pos.x, l.pos.z); { const d = cl || i.limb ? 0 : sup(l.pos.x + Math.sin(i.yaw) * 0.032, l.pos.z + Math.cos(i.yaw) * 0.032) - l.pos.y; l.sl = Math.abs(d) < 0.034 ? Math.atan(d / 0.032) : 0; } if (!cl) this.onStep?.(l.pos.x, l.pos.y, l.pos.z, i.yaw); } l.t = clamp(p / duty); l.lift = 0; }
       else {
         const T0 = clamp((p - duty) / (1 - duty)); if (!l.swing || l.free) { l.swing = true; l.free = false; l.from.copy(l.pos); l.t0 = T0 > 0.15 ? Math.min(T0, 0.9) : 0; } if (T0 < l.t0) l.t0 = T0; /* beim Abbremsen läuft T0 kurz zurück */ const t = (T0 - l.t0) / (1 - l.t0); l.t = T0; /* t0: Loslaufen mitten in der Schwungphase, die Pfote hebt trotzdem weich ab */
         const rem = moving ? (1 - t) * (1 - duty) * Tc : 0, st = moving ? duty * Tc * 0.5 : 0, yaw = i.yaw + gy0 * (rem + st), ay = i.yaw + gy0 * rem * 0.5, d = gv * (rem + st) * (cl?.back ? -1 : 1);
-        this.home(l, i.sit, h, { x: i.x + Math.sin(ay) * d, z: i.z + Math.cos(ay) * d, yaw }); const e = t * t * (3 - 2 * t), gy = sup(h.x, h.z), H = lerp(lerp(lerp(0.026, 0.02, i.sneak), 0.042, S.wt), 0.062, S.wg) * (moving ? 1 : 0.6);
+        this.home(l, hs, h, { x: i.x + Math.sin(ay) * d, z: i.z + Math.cos(ay) * d, yaw }); const e = t * t * (3 - 2 * t), gy = sup(h.x, h.z), H = lerp(lerp(lerp(0.026, 0.02, i.sneak), 0.042, S.wt), 0.062, S.wg) * (moving ? 1 : 0.6);
         l.pos.x = lerp(l.from.x, h.x, e); l.pos.z = lerp(l.from.z, h.z, e); if (this.bar !== null) C.push(l.pos, 0.012, this.bar, 0.26, 0.3); /* auch unterwegs nicht durch Kanten */ l.lift = Math.sin(Math.PI * Math.pow(t, 0.85)) * (1 - l.t0 * 0.7); const step = Math.abs(gy - l.from.y) * 0.5; l.pos.y = Math.max(lerp(l.from.y, gy, smooth(0, 0.7, t)), sup(l.pos.x, l.pos.z)) + l.lift * (H + step);
       }
     }); this.first = false;
 
     // ---- Rumpf ----
     { let a = 0, b = 0; if (!air && !wet && !cl && !i.limb) for (const l of this.legs) { const y = l.swing ? l.from.y : l.pos.y; if (l.s > 0) a += y; else b += y; } S.tilt = damp(S.tilt, clamp((a - b) / 0.17, -0.34, 0.34) * 0.75, 8, dt); }
-    const ph = this.phase * Math.PI * 2, mv = smooth(0.05, 0.5, v), sit = Math.max(S.sit, O.sit), two = (a: number, b: number) => clamp(Math.max(sup(i.x + fx * a, i.z + fz * a), cl || i.limb ? -99 : sup(i.x + fx * b, i.z + fz * b)) - i.y, -0.16, 0.16), gR = two(-0.13, -0.19), gF = two(0.13, 0.2); S.vy = damp(S.vy, air ? i.vy : 0, air ? 45 : 9, dt); { const w = 19, off = air || wet || O.flip, k = Math.exp(-2 * w * dt); S.gRv = (S.gRv + ((off ? 0 : gR) - S.gR) * w * w * dt) * k; S.gR += S.gRv * dt; S.gFv = (S.gFv + ((off ? 0 : gF) - S.gF) * w * w * dt) * k; S.gF += S.gFv * dt; } const sw = S.swim, sh = i.shake, SH = (o: number) => Math.sin(T * 50 - o) * sh;
+    const ph = this.phase * Math.PI * 2, mv = smooth(0.05, 0.5, v), sit = Math.max(S.sit, O.sit), two = (a: number, b: number) => clamp(Math.max(sup(i.x + fx * a, i.z + fz * a), cl || i.limb ? -99 : sup(i.x + fx * b, i.z + fz * b)) - i.y, -0.16, 0.16), on = (q: number) => { const [a, b] = this.legs.filter((l) => l.front === !!q).map((l) => (l.swing ? sup(l.pos.x, l.pos.z) : l.pos.y) - i.y); return clamp(Math.min(Math.max(a, b), Math.min(a, b) + 0.03), -0.16, 0.16); }, still = air || wet || cl ? 0 : 1 - mv, /* im Stand trägt der Rumpf sich auf den Pfoten; der Blick voraus gilt nur im Laufen, sonst hängen sie vor einer Stufe in der Luft */ gR = lerp(two(-0.13, -0.19), still && on(0), still), gF = lerp(two(0.13, 0.2), still && on(1), still); S.vy = damp(S.vy, air ? i.vy : 0, air ? 45 : 9, dt); { const w = 19, off = air || wet || O.flip, k = Math.exp(-2 * w * dt); S.gRv = (S.gRv + ((off ? 0 : gR) - S.gR) * w * w * dt) * k; S.gR += S.gRv * dt; S.gFv = (S.gFv + ((off ? 0 : gF) - S.gF) * w * w * dt) * k; S.gF += S.gFv * dt; } const sw = S.swim, sh = i.shake, SH = (o: number) => Math.sin(T * 50 - o) * sh;
     const flex = Math.cos(ph - 0.92 * 2 * Math.PI) * S.wg * (1 - S.air); // +1 gebeugt (Hinterbeine unter dem Bauch), -1 gestreckt
     const walkB = Math.cos(ph * 2 - 0.6) * 0.0035 * mv * (1 - S.wt), trotB = Math.cos(ph * 2 - 1.2) * -0.009 * S.wt * (1 - S.wg), galB = Math.cos(ph - 0.2) * 0.016 * S.wg, br = Math.sin(T * 2.1) * 0.0016 * (1 - mv);
     const low = S.crouch * 0.075 + i.sneak * 0.06 * (1 - S.crouch * 0.5) + S.clm * 0.078 + 0.004 * mv + 0.007 * S.wt + 0.012 * S.wg, up = i.vy > 0 ? 1 : 0; void up;
     let hipY = R.pel[1] - low + walkB + trotB + galB + S.gR, cheY = R.tho[1] - low * (1 + 0.1 * i.sneak) - walkB + trotB - galB * 0.6 + S.gF + br, hipZ = R.pel[2] + flex * 0.036 - S.crouch * 0.012, cheZ = R.tho[2] - flex * 0.02;
     const at = S.air * clamp(S.vy * 0.17, -0.3, 0.75), stretchA = S.air * smooth(1.2, 3, S.vy) * 0.03; hipY += -Math.sin(at) * 0.085; cheY += Math.sin(at) * 0.085; hipZ += (1 - Math.cos(at)) * 0.08 - stretchA; cheZ -= (1 - Math.cos(at)) * 0.08 - stretchA * 0.6; if (S.air > 0.01) { hipY -= 0.01 * S.air; cheY += 0.0; }
     hipY += S.dH - S.acc * 0.0015; cheY += S.dF + S.acc * 0.0009; cheZ -= S.acc * 0.0006; hipZ -= S.acc * 0.0005;
-    hipY -= 0.022 * sw; cheY += 0.012 * sw; hipY = lerp(hipY, 0.083 + S.gR, sit); hipZ = lerp(hipZ, -0.088, sit); cheY = lerp(cheY, 0.186 + S.gF + br, sit); cheZ = lerp(cheZ, 0.012, sit);
+    hipY -= 0.022 * sw; cheY += 0.012 * sw; hipY = lerp(hipY, 0.083 + S.gR, sit); hipZ = lerp(hipZ, -0.088, sit); cheY = lerp(cheY, 0.149 + S.gF + br, sit); cheZ = lerp(cheZ, 0.022, sit); /* nicht höher: sonst reichen die Vorderbeine im Sitzen nicht bis zum Boden */
     hipY -= O.lowH; cheY -= O.lowF; if (O.rear > 0.001) { const r = O.rear; hipY = lerp(hipY, 0.112 + S.gR, r); hipZ = lerp(hipZ, -0.075, r); cheY = lerp(cheY, 0.287 + S.gR, r); cheZ = lerp(cheZ, 0.002, r); }
     S.bend = damp(S.bend, clamp(i.yawRate * 0.13, -0.42, 0.42) * (1 - S.air), 7, dt); const sway = Math.sin(ph - 0.5) * 0.0055 * mv * (1 - S.wt);
     const pel = new V(sway - S.bend * 0.05 + S.lean * 0.12 + O.wig * 0.016, hipY, hipZ), tho = new V(-sway * 0.6 + S.bend * 0.015 + S.lean * 0.14, cheY, cheZ), arch = flex * 0.032 + sit * 0.022 + S.crouch * 0.012 - S.air * 0.012 * smooth(1, 3, S.vy) + S.air * 0.012 * smooth(0, -2, S.vy) + O.arch;
@@ -224,10 +225,11 @@ export class CatRig {
     this.uPup.value = damp(this.uPup.value, clamp(0.16 + 0.8 * E[0] + 0.5 * (1 - E[13]) + 0.55 * Math.max(this.keen, this.pr) + 0.14 * E[1]), 5, dt);
     if ((this.blinkT -= dt) < 0) this.blinkT = 2.5 + Math.random() * 4; const bl = this.blinkT < 0.18 ? Math.sin((this.blinkT / 0.18) * Math.PI) : 0, sq = Math.max(bl, O.shut, this.gale * 0.34); for (const l of this.lids) l.rotation.x = lerp(-0.95 + sit * 0.25, 0.65, sq);
     if (cl) trunkFrame(cl.t, cl.a, cl.h, this.group.position, this.group.quaternion); else { this.group.position.set(i.x, i.y, i.z); this.group.rotation.set(0, i.yaw, 0); if (O.roll || O.flip || O.spin || O.up) { const q = this.group.quaternion; q.multiply(this.rq.setFromAxisAngle(Y, O.spin)).multiply(this.rq.setFromAxisAngle(X, -O.flip)).multiply(this.rq.setFromAxisAngle(ZA, O.roll)); this.group.position.y += PIV + O.up; this.group.position.sub(t1.set(0, PIV, 0).applyQuaternion(q)); } }
+    this.foot.update(!cl && !i.limb && !wet && this.caster.visible, this.legs, i.yaw, sup, dt);
     const ez = this.ez; if (ez.t > 0) { ez.t -= dt; const k = smooth(0, 1, 1 - Math.max(0, ez.t) / ez.T); this.group.quaternion.slerpQuaternions(ez.q, this.group.quaternion.clone(), k); this.group.position.lerpVectors(ez.p, this.group.position.clone(), k); } this.debug = `${this.phase.toFixed(2)} wt${S.wt.toFixed(1)} wg${S.wg.toFixed(1)}`; void wrapPi;
   }
   private set(k: number, a: THREE.Vector3, b: THREE.Vector3, side = X) { const o = this.bones[k]; o.position.copy(a); frame(o.quaternion, a, b, side); }
-  private rq = new THREE.Quaternion(); private gv = 0; private gy = 0;
+  private foot = new FootShade(); private rq = new THREE.Quaternion(); private gv = 0; private gy = 0;
   /** Punkt der Ruhelage mit einem Knochen (Strecke a-b) mitbewegen */
   private local(bone: number, p: number[], a: number[], b: number[]) { const o = this.bones[bone]; frame(this.rq, v3(a), v3(b)); return v3(p).sub(v3(a)).applyQuaternion(this.rq.invert()).applyQuaternion(o.quaternion).add(o.position); }
 }
