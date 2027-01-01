@@ -144,6 +144,7 @@
 - Gemalter Kies (`L.gravel`) mit kleineren, ruhigeren Steinen (sonst Tarnmuster auf Niedrig in den ersten Sekunden); `rundgang.js` wartet bei `q=0` auf das Korn (`uKo`).
 - Nachts dämpft `rx` in `env.ts` (Lichtbaustein) nur echtes Rot (Dächer, Radwege), gelbe Fassaden bleiben.
 - Ferne Häuser (`far.ts`): Scheiben `wi` auch bei Tag dunkel, laufen in der Ferne aus (`wf`); Pfützen: Hauskanten (`ak`) im Regen weich.
+- Nachtfarbe des Wassers gilt auch für Teiche; Pfützenspiegel setzt erst ab `gPud` .2 ein (Rasen hat höchstens .25).
 - Als App: `public/manifest.webmanifest`, `src/ui/app.ts` (nur auf der eigenen Seite aktiv, nie im Rahmen des privaten Links), `src/sw.js` (Dateiliste und Version setzt `vite.config.ts` beim Bau ein). `index.html` immer zuerst aus dem Netz, alles andere mit Prüfsumme; eine Fassung wird erst vollständig aktiv, die vorige bleibt für offene Seiten.
 - Katze: `corner`/`veer` drehen sie aus Innenecken, bewegliche Hindernisse sind kein Sprungziel. `main.ts` merkt den Standort (`katze.ort`, 24 h; im Debug nur mit `&ort`).
 
