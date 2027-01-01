@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { rgb, RGB, V3 } from '../world/geo';
 import { clamp, damp, rng, wrapPi, hyp } from '../util';
 import { LEVEL, Pond, ripple, Spray } from '../world/water';
-import { Body, Swarm, swarmMaterial } from './swarm';
+import { Body, Swarm, swarmMaterial, wingOn } from './swarm';
 /** Fische und Enten im Teich */
 interface Fish { x: number; z: number; y: number; yaw: number; v: number; s: number; ph: number; school: number; ox: number; oz: number; col: Float32Array; ty: number; t: number; fear: number }
 interface Duck { x: number; z: number; yaw: number; v: number; ph: number; kind: number; ty: number; t: number; y: number; flap: number; s: number; tick: number; /** 1 = Kopf unter Wasser */ dip: number }
@@ -16,7 +16,8 @@ const duckGeo = (drake: boolean) => { const b = new Body(), body = rgb(drake ? '
   const N = [0.06, 0.12, 0.35, 0]; b.set(0, head, N).loft([[0, 0.045, 0.12, 0.044, 0.04], [0, 0.08, 0.135, 0.03, 0.03], [0, 0.115, 0.145, 0.0235, 0.025], [0, 0.15, 0.155, 0.026, 0.028]], 14); if (drake) b.set(0, rgb('#f2f0e8'), N).loft([[0, 0.089, 0.137, 0.0295, 0.0305], [0, 0.099, 0.14, 0.0275, 0.029]], 14, false);
   b.set(0, head, N).ball([0, 0.168, 0.165], [0.029, 0.03, 0.037], 14, 9); b.set(0, bill, N).loft([[0, 0.163, 0.192, 0.015, 0.012], [0, 0.158, 0.21, 0.013, 0.007], [0, 0.155, 0.232, 0.0145, 0.005], [0, 0.154, 0.243, 0.008, 0.003]], 10); b.set(0, rgb('#0a0a0a'), N); for (const s of [-1, 1]) b.ball([s * 0.026, 0.176, 0.178], [0.005, 0.006, 0.006], 5, 3);
   const F = rgb(drake ? '#9b968b' : '#6a5a45'), F2 = rgb(drake ? '#6f675c' : '#45392b'), BL = rgb('#2f4f96'), WT = rgb('#e8e6de'), BK = rgb('#26221d'); // Flügel mit Schwungfedern und blauem Spiegel
-  for (const s of [-1, 1]) b.set(0, F, [0.06, 0, 0, s]).patch([s * 0.05, 0.088, 0.085], [s * 0.088, 0.02, 0.07], [s * 0.05, 0.026, -0.17], [s * 0.014, 0.075, -0.15], 18, 10, [s * 0.03, 0.012, 0], (u, v) => { const spec = u > 0.5 && u < 0.72 && v > 0.45 && v < 0.85; if (spec) return u < 0.53 || u > 0.69 ? WT : BL; if (u > 0.84) return BK; const t = Math.max(0, Math.cos(v * 31 + Math.floor(u * 9) * 1.6)) * (u > 0.2 ? 0.55 : 0.2); return [F[0] + (F2[0] - F[0]) * t, F[1] + (F2[1] - F[1]) * t, F[2] + (F2[2] - F[2]) * t]; });
+  const DR = [[-0.21, 0.03, 0.02, 0.015], [-0.15, 0.02, 0.06, 0.045], [-0.03, 0.015, 0.093, 0.07], [0.07, 0.02, 0.085, 0.07], [0.13, 0.03, 0.06, 0.055]];
+  for (const s of [-1, 1]) b.set(0, F, [0.06, 0, 0, s]).patch([0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], 32, 12, [s, 0.3, 0], (u, v) => { const spec = u > 0.5 && u < 0.72 && v > 0.45 && v < 0.85; if (spec) return u < 0.53 || u > 0.69 ? WT : BL; if (u > 0.84) return BK; const t = Math.max(0, Math.cos(v * 31 + Math.floor(u * 9) * 1.6)) * (u > 0.2 ? 0.55 : 0.2); return [F[0] + (F2[0] - F[0]) * t, F[1] + (F2[1] - F[1]) * t, F[2] + (F2[2] - F[2]) * t]; }, wingOn(DR, s, 0.088, 0.28, 1.2));
   b.set(0, drake ? WT : F); for (const o of [-0.02, 0, 0.02]) b.loft([[o * 0.7, 0.035, -0.17, 0.014, 0.006], [o * 0.8, 0.044, -0.215, 0.011, 0.004], [o * 0.85, 0.047, -0.23, 0.004, 0.002]], 6); if (drake) b.set(0, BK).loft([[0, 0.06, -0.17, 0.012, 0.006], [0, 0.082, -0.2, 0.009, 0.005], [0, 0.092, -0.185, 0.004, 0.003]], 6);
   return b.build(); };
 /** Entenküken, 9 cm */

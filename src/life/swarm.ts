@@ -1,4 +1,4 @@
-import { hyp } from '../util';
+import { hyp, smooth } from '../util';
 import * as THREE from 'three';
 import { RGB, V3 } from '../world/geo';
 import { GHOST, nearShade } from '../world/field';
@@ -72,6 +72,12 @@ export class Body {
   box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) { const P = (i: number): V3 => [i & 1 ? x1 : x0, i & 2 ? y1 : y0, i & 4 ? z1 : z0]; for (const [a, b, c, d] of [[4, 5, 7, 6], [1, 0, 2, 3], [5, 1, 3, 7], [0, 4, 6, 2], [6, 7, 3, 2], [0, 1, 5, 4]]) this.quad(P(a), P(b), P(c), P(d)); return this; }
   build() { const g = new THREE.BufferGeometry(), f = (n: string, a: number[], k: number) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); f('position', this.p, 3); f('normal', this.n, 3); f('color', this.c, 3); f('uv', this.s.flatMap((v) => [v, 0]), 2); f('j1', this.a, 4); f('j2', this.b, 4); g.setIndex(this.i); return g; }
 }
+/** Form für `patch`: angelegter Flügel, liegt auf der Körperform (Ringe z, Mitte y, Breite, Höhe) und läuft hinten spitz aus */
+export const wingOn = (R: number[][], s: number, z0: number, len: number, k0 = 1) => (u: number, v: number): V3 => {
+  const z = z0 - len * u, n = R.findIndex((q) => q[0] > z), A = R[n < 0 ? R.length - 1 : Math.max(0, n - 1)], B = R[n < 0 ? R.length - 1 : n], t = B === A ? 0 : (z - A[0]) / (B[0] - A[0]), m = (i: number) => A[i] + (B[i] - A[i]) * t;
+  const w = Math.sqrt(Math.min(1, (u + 0.03) / 0.22)) * (1 - 0.72 * smooth(0.4, 1, u)) * 1.5, h = 1.12 - 0.5 * u + (v - 0.5) * w, k = 0.985 + 0.1 * Math.sqrt(Math.max(0, Math.sin(v * Math.PI))) * smooth(0, 0.16, u) * (1 - 0.5 * u);
+  return [s * Math.sin(h) * Math.max(m(2), 0.021 * k0) * k, m(1) + Math.cos(h) * Math.max(m(3), 0.019 * k0) * k, z];
+};
 const QM = new THREE.Matrix4(), QP = new THREE.Vector3(), QS = new THREE.Vector3();
 /** Schwarm gleicher Figuren mit fester Höchstzahl: ein Zeichenaufruf */
 const send = (a: THREE.InstancedBufferAttribute, n: number) => { a.clearUpdateRanges(); a.addUpdateRange(0, n); a.needsUpdate = true; };
