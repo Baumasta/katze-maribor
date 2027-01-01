@@ -37,9 +37,9 @@ export function build(k: Kind) {
     const mid = k.cab[2][0] + 0.75; paint.tube([s * k.w * 0.915, topAt(0) - 0.02, mid], [s * k.w * 0.745, k.roof - 0.02, mid - 0.04], 0.045, 0.04, 6, L.plain, WHITE); paint.box([s * (k.w + 0.08), topAt(0.7) + 0.02, 0.72], 0, -0.09, 0.09, 0, 0.13, -0.05, 0.05, L.plain, WHITE);
     for (const z of [-0.55, 0.42]) rest.box([s * (k.w + 0.004), 0.76, z], 0, -0.012, 0.012, 0, 0.03, -0.09, 0.09, L.plain, CHROME);
     rest.box([s * k.w * 0.68, topAt(k.len / 2 - 0.1) - 0.06, k.len / 2 - 0.05], 0, -0.17, 0.17, -0.05, 0.09, -0.12, 0.05, L.plain, rgb('#878f95')); rest.box([s * k.w * 0.68, topAt(k.len / 2 - 0.1) - 0.06, k.len / 2 - 0.05], 0, -0.1, 0.1, -0.015, 0.06, -0.12, 0.056, L.plain, rgb('#eef2f4')); rest.box([s * k.w * 0.72, 0.68, -k.len / 2 + 0.02], 0, -0.13, 0.13, 0, 0.16, -0.035, 0.1, L.plain, rgb('#a01818'));
-    for (const w of [-wz, wz]) { const x = s * (k.w - 0.1); rest.tube([x - s * 0.1, 0.31, w], [x + s * 0.085, 0.31, w], 0.31, 0.305, 18, L.plain, DARK, true); rest.tube([x, 0.31, w], [x + s * 0.092, 0.31, w], 0.2, 0.19, 10, L.plain, rgb('#a9adb0'), true); rest.tube([x, 0.31, w], [x + s * 0.1, 0.31, w], 0.05, 0.05, 6, L.plain, DARK, true); }
+    for (const w of [-wz, wz]) { const x = s * (k.w - 0.1); rest.tube([x - s * 0.1, 0.31, w], [x + s * 0.085, 0.31, w], 0.31, 0.305, 18, L.plain, DARK, true); /* Innenseite: das Rad gegenüber ist unter dem Wagen zu sehen */ rest.tube([x, 0.31, w], [x - s * 0.1, 0.31, w], 0.3, 0.308, 14, L.plain, DARK, true); rest.tube([x, 0.31, w], [x + s * 0.092, 0.31, w], 0.2, 0.19, 10, L.plain, rgb('#a9adb0'), true); rest.tube([x, 0.31, w], [x + s * 0.1, 0.31, w], 0.05, 0.05, 6, L.plain, DARK, true); }
   }
-  rest.box([0, 0, 0], 0, -k.w * 0.8, k.w * 0.8, 0.24, 0.56, -k.len / 2 + 0.42, k.len / 2 - 0.42, L.plain, rgb('#0d0d0e'), 1, false);
+  rest.box([0, 0, 0], 0, -k.w * 0.8, k.w * 0.8, 0.24, 0.68, -k.len / 2 + 0.42, k.len / 2 - 0.42, L.plain, rgb('#0d0d0e'), 1, false);
   rest.box([0, 0.38, k.len / 2], 0, -0.42, 0.42, 0, 0.2, -0.05, 0.015, L.plain, DARK); for (const s of [-1, 1]) { rest.box([0, s > 0 ? 0.42 : 0.5, (s * k.len) / 2], 0, -0.26, 0.26, 0, 0.11, -0.025, 0.025, L.plain, rgb('#f4f4f2')); rest.box([-0.24, s > 0 ? 0.42 : 0.5, (s * k.len) / 2], 0, -0.02, 0.02, 0, 0.11, -0.028, 0.028, L.plain, rgb('#1c4fa0')); }
   return { paint: paint.build(), rest: rest.build() };
 }
