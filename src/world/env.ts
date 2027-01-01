@@ -35,7 +35,7 @@ S.lights_lambert_fragment = `
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.84,.90)*mix(vec3(1.),vec3(.70,.765,.87),su)*(.93+.1*n)*mix(vec3(.80,.90,1.08),vec3(1.),smoothstep(.15,.95,k)),k);
   if(k>.3&&sd<26.){ // Decke wölbt sich weich über Fugen und Kanten; einzelne Kristalle blitzen beim Vorbeigehen
    vec3 gn=normalize(vNormal); gn*=sign(dot(gn,normal)+1e-4); vec2 q=sp.xz*2.3; float a=eN(q), e=.12; vec2 dr=vec2(eN(q+vec2(e,0.))-a,eN(q+vec2(0.,e))-a)/e; normal=normalize(mix(normal,gn,.72*k)-(viewMatrix*vec4(dr.x,0.,dr.y,0.)).xyz*.30*k*smoothstep(26.,10.,sd));
-   if(sd<9.){ vec2 c=floor(sp.xz*170.); float h=fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453), v=fract(h*57.+dot(normalize(vViewPosition),vec3(9.,7.,5.))+c.x*.37); float gl=7.*su; gl*=clamp(.0075/max(length(fwidth(sp)),1e-4),.12,1.); diffuseColor.rgb*=1.+gl*k*step(.965,h)*smoothstep(.10,.0,abs(v-.5))*smoothstep(9.,2.,sd); } } }
+   if(sd<9.){ vec2 c=floor(sp.xz*170.); float h=fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453), v=fract(h*57.+dot(normalize(vViewPosition),vec3(9.,7.,5.))+c.x*.37); float gl=2.6*su; gl*=clamp(.0075/max(length(fwidth(sp)),1e-4),.12,1.); diffuseColor.rgb*=1.+gl*k*step(.965,h)*smoothstep(.10,.0,abs(v-.5))*smoothstep(9.,2.,sd); } } }
 #endif
 ` + S.lights_lambert_fragment;
 S.lights_fragment_end += `
