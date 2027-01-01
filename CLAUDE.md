@@ -140,8 +140,9 @@
 - Hocken aller Menschen über `soft` (gedämpfte Feder, `util.ts`); `lk.w` = Alter (Nachkomma) + Hand zur Katze + Hand trägt (`Swarm.look`); `palm` in `owner.ts` rechnet dieselben Gelenke wie der Shader in `people.ts` (bei Änderung beide), der Napf hängt daran.
 - Fressen: `actor.stay` = verweilen, solange etwas da ist (`c` = durchlaufende Zeit); Haltung `jaw`/`ear`/`sway`; `uJaw` in `model.ts` senkt das Kinn und färbt die gedehnte Haut als Maul mit Zunge (auch beim Miauen).
 - Nacht: Pfützenspiegel in `textures.ts` (`rw` = Regen verwischt Fenster zu Lichtbahnen); Nebel nachts dunkler (`fc` in `env.ts`, nicht bei dichtem Nebel), Lichtaufschlag ferner Häuser in `far.ts` klein, Laternenlicht auf hellen Flächen gedämpft (`sb`); `rundgang.js` kennt `art=nacht|nachtregen|regen|schnee`.
-- Drau nachts: ab 6–26 m Fenster als Lichtbahnen (`sx`, `lit` in `water.ts`, Richtung aus dem Blick), Wasser und Ufer bläulich statt grün; lose Kiesel und Fugengras (`SUNK` in `grass.ts`) versinken im Schnee.
+- Drau nachts: ab 6–26 m Fenster als Lichtbahnen (`sx`, `lit` in `water.ts`, Richtung aus dem Blick), Wasser und Ufer bläulich statt grün; lose Kiesel und Fugengras (`grass.ts`) versinken im Schnee.
 - Gemalter Kies (`L.gravel`) mit kleineren, ruhigeren Steinen (sonst Tarnmuster auf Niedrig in den ersten Sekunden); `rundgang.js` wartet bei `q=0` auf das Korn (`uKo`).
+- Nachts dämpft `rx` in `env.ts` (Lichtbaustein) nur echtes Rot (Dächer, Radwege), gelbe Fassaden bleiben.
 - Als App: `public/manifest.webmanifest`, `src/ui/app.ts` (nur auf der eigenen Seite aktiv, nie im Rahmen des privaten Links), `src/sw.js` (Dateiliste und Version setzt `vite.config.ts` beim Bau ein). `index.html` immer zuerst aus dem Netz, alles andere mit Prüfsumme; eine Fassung wird erst vollständig aktiv, die vorige bleibt für offene Seiten.
 - Katze: `corner`/`veer` drehen sie aus Innenecken, bewegliche Hindernisse sind kein Sprungziel. `main.ts` merkt den Standort (`katze.ort`, 24 h; im Debug nur mit `&ort`).
 
