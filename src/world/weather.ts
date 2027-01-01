@@ -5,7 +5,7 @@ import type { View } from '../render';
 import type { Life } from '../life/life';
 import type { Mood } from '../audio';
 import { NLAMP, setE, uE } from './env';
-import { CLOUD, HAZE, SUN } from './sky';
+import { CLOUD, HAZE, MURK, SUN } from './sky';
 import { lamps } from './props';
 import { clamp, damp, smooth, hyp } from '../util';
 import { load, save } from '../store';
@@ -65,7 +65,7 @@ export class Weather {
   private calc(dt: number, fp = false) {
     const T = (this.hour - 6) / 14, el = this.hour > 5 && this.hour < 21 ? 43 * Math.sin(Math.PI * T) : -12, D = smooth(-3, 15, el), N = (this.night = 1 - smooth(-7, 3, el)), G = smooth(-6, 2, el) * (1 - smooth(8, 24, el)), cl = this.cloud, V = this.view, moon = el < -1.5, e = ((moon ? 47 : Math.max(el, 3)) * Math.PI) / 180, az = ((moon ? 205 : 90 + T * 14 * 16.9) * Math.PI) / 180;
     SUN.set(Math.sin(az) * Math.cos(e), Math.sin(e), -Math.cos(az) * Math.cos(e)); const grey = (c: THREE.Color, k: number, f: number) => { const l = (c.r * 0.3 + c.g * 0.59 + c.b * 0.11) * f; c.r += (l * 0.97 - c.r) * k; c.g += (l - c.g) * k; c.b += (l * 1.04 - c.b) * k; return c; };
-    const mix3 = (n: THREE.Color, g: THREE.Color, d: THREE.Color) => n.clone().lerp(d, D).lerp(g, G * 0.85), z = grey(mix3(C.zN, C.zG, C.zD), cl * 0.9, 1.05 - 0.4 * this.bolt), h = grey(mix3(C.hN, C.hG, C.hD), cl * 0.85, 0.88 + 0.12 * this.fog + 0.1 * this.cover - 0.26 * this.bolt); HAZE.copy(h); const lum = 0.13 + 0.87 * Math.max(D, G * 0.75);
+    const mix3 = (n: THREE.Color, g: THREE.Color, d: THREE.Color) => n.clone().lerp(d, D).lerp(g, G * 0.85), z = grey(mix3(C.zN, C.zG, C.zD), cl * 0.9, 1.05 - 0.4 * this.bolt), h = grey(mix3(C.hN, C.hG, C.hD), cl * 0.85, 0.88 + 0.12 * this.fog + 0.1 * this.cover - 0.26 * this.bolt); HAZE.copy(h); MURK.value = this.inside ? 0 : this.fog; const lum = 0.13 + 0.87 * Math.max(D, G * 0.75);
     V.sun.color.copy(moon ? C.sN : C.sD.clone().lerp(C.sG, G)); V.sun.intensity = (moon ? 0.95 * smooth(-1.5, -7, el) : 3.45 * smooth(-1.5, 9, el)) * (1 - 0.9 * cl); V.hemi.color.copy(mix3(C.aN, C.aG, C.aD)); V.hemi.groundColor.copy(C.gN.clone().lerp(C.gD, Math.max(D, G * 0.7))); V.hemi.intensity = (0.98 + 1.18 * Math.max(D, G * 0.84)) * (1 + 0.1 * cl * D + 0.12 * this.cover - 0.2 * this.bolt * D) + (this.studio ? 0 : this.storm.glow * (0.7 + 0.5 * D)); const X = 0.98 * (1 + (fp ? 1.15 : 0.22) * N); V.r.toneMappingExposure = dt ? damp(V.r.toneMappingExposure, X, 3, dt) : X;
     if (this.inside) { SUN.set(0.22, 0.94, 0.26).normalize(); V.sun.color.set('#fff6e6'); V.sun.intensity = 1.35 * this.dusk; V.hemi.color.set('#fffaf0'); V.hemi.groundColor.set('#efe8dc'); V.hemi.intensity = 2.5 * this.dusk; }
     const dens = this.inside ? 0 : 0.0021 + 0.0012 * this.mist + 0.0011 * Math.max(this.rain, this.snowing) + (0.0245 - 0.004 * N) * this.fog * this.fog; const fog = V.scene.fog as THREE.FogExp2; fog.color.copy(h); fog.density = dens; const cc = new THREE.Color(1, 1, 1).lerp(col('#ffc9a0'), G * 0.9 * (1 - 0.85 * cl)).multiplyScalar(0.07 + 0.93 * Math.max(D, G * 0.8)); cc.multiplyScalar(1 - 0.5 * this.bolt); CLOUD.set(cc.r, cc.g, cc.b, cl); (this.city.hills as THREE.Mesh<any, THREE.MeshBasicMaterial>).material.color.setScalar(lum);

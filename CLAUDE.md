@@ -160,6 +160,7 @@
 - Fensteraussicht der Räume: `pane` tastet vierfach weich ab, Aufnahmen in `peek` auf Niedrig 640 statt 384 Punkte breit.
 - Teichgrund hat ein eigenes Material `bed` (`city.ts`, Bodenmaterial mit `NOSNOW`): unter Wasser liegt kein Schnee.
 - Pfützen (`gPud`) laufen ab etwa 4° Neigung aus, bei 7° gibt es keine mehr; nass glänzt der Hang weiter.
+- `MURK` in `sky.ts` = dichter Nebel: nachts nimmt der Himmel die Nebelfarbe an (vorher helle Häuser vor schwarzem Himmel).
 - Als App: `public/manifest.webmanifest`, `src/ui/app.ts` (nur auf der eigenen Seite aktiv, nie im Rahmen des privaten Links), `src/sw.js` (Dateiliste und Version setzt `vite.config.ts` beim Bau ein). `index.html` immer zuerst aus dem Netz, alles andere mit Prüfsumme; eine Fassung wird erst vollständig aktiv, die vorige bleibt für offene Seiten.
 - Katze: `corner`/`veer` drehen sie aus Innenecken, bewegliche Hindernisse sind kein Sprungziel. `main.ts` merkt den Standort (`katze.ort`, 24 h; im Debug nur mit `&ort`).
 
